@@ -22,6 +22,7 @@ impl App {
                 json!({
                     "id": tab.id,
                     "kind": tab.kind,
+                    "opened": tab.opened,
                     "group": tab.group,
                     "pin": tab.pin,
                     "picture": tab.look(),
@@ -53,6 +54,7 @@ impl App {
             "kept": self.kept_groups_state(),
             "possible": self.possible_groups_state(),
             "canReopen": self.tabs.has_closed(),
+            "closedToday": self.closed_state(),
         })
     }
 

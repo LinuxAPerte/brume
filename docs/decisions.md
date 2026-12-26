@@ -281,15 +281,16 @@ opening: Brume does not wait for it in the first case, and starts again in the s
 
 ## 32. One grid for the whole interface
 
-A cell is two CSS pixels, so 2, 3 or 4 pixels of the screen at 100, 150 and 200 %. At other scales the
+A cell is two CSS pixels at its normal size, which decision 71 lets the user change, so 2, 3 or 4 pixels of the screen at 100, 150 and 200 %. At other scales the
 interface rounds the cell to whole pixels of the screen. Icons, frames, corners and spaces are whole
 numbers of cells. The characters use cells twice as large, or the same cells when they are small. No
 colour is mixed at the edges, so the drawings stay sharp at every scale.
 
-## 33. The pixel font is for titles only
+## 33. The pixel font is for titles, and for the rest only if the user asks
 
 Departure Mono is sharp only at multiples of 11 cells and hard to read in long texts. Everything else
-uses Atkinson Hyperlegible Mono, made for readers with low vision. Both are under the OFL and are part of
+uses Atkinson Hyperlegible Next, made for readers with low vision. The user can choose pixel letters everywhere in the Pixel
+style: they are then only drawn at the sizes where they are sharp. Both fonts are under the OFL and are part of
 Brume: nothing is downloaded.
 
 ## 34. Drawings made for Brume
@@ -863,8 +864,9 @@ something hides the question; the name stays.
 What is not drawn yet, such as the settings and the error pages, is still the page of the interface, opened when it is needed
 and closed after. The option stays off until it does everything that the page does.
 
-The bars have both styles. In the simple one they take the font of the system, read from its files, and a test compares their
-colours and lengths with `ui/css/simple`. The menu of a tab, the card of a group, the view of every tab and the bookmarks are
+The bars have both styles, but the Pixel one is the former one: the option is only offered, and only counts, in the simple style.
+There they take the font of the system, read from its files, and a test compares their colours and lengths with the sheets of
+`ui/css`. The menu of a tab, the card of a group, the view of every tab and the bookmarks are
 still the page. What the page shows when the mouse rests on a tab or on a group is missing.
 
 The option is also in the settings, as a trial, "Fast bars": it counts from the next start, and `--native` or `--web` wins over
@@ -978,3 +980,31 @@ The key is made once by `scripts/release/nouvelle-cle.ps1` and encrypted by Wind
 copies of Brume already installed refuse every later version: their users must download it by hand. `cle-de-secours.ps1` makes a copy
 for that day. It is a key file of minisign, that only a phrase opens, so it needs neither Windows nor Brume. The phrase is typed in a
 window, twice, and goes straight to the tool: it is not in the command, in a file nor in a message.
+
+## 71. The two styles have one structure and two dresses
+
+Pixel had its own column, menus and settings, with less in them than the simple style. Every new part had to be written twice, or
+was missing in Pixel. Both styles now have the same elements, in the same order: only the sheets change. `ui/css/shared` places
+the parts of both, `ui/css/simple` and `ui/css/pixel` give their colours, corners and icons, and `isSimple()` stays for the few
+things that only one of them has.
+
+Three settings only change Pixel: the size of the cells, the letters and the icons of the sites. They change at once. Brume reads the icon of a site as it did before, and makes its cells itself: a page receives nothing that says which choice
+was made.
+
+Hidden tabs can close by themselves after one, seven or thirty days. It is off until the user asks. A pinned tab, one that makes a
+sound, has a text that was started, is on a site always kept awake, or was never looked at, never closes that way. The time only
+counts while Brume is open, and a tab that closed is found again in the search.
+
+## 72. The movements belong to the interface, and nothing waits for them
+
+A movement only changes how things look: the order of the tabs, the settings and the place of the page change at once, and what is
+typed never waits. Under the mouse, a tab is moved by the interface, and Rust still decides the order each time that it passes the
+half of another one. The mouse is held by the list, since the line of a tab is drawn again when it changes its group.
+
+Another theme uses the view transitions of the engine. The colours come from Rust, after the click, while the engine draws no frame:
+the wait reads the theme with a clock and stops after 300 ms. Where the engine has no such transition, the theme changes at once.
+Nothing moves when Windows asks for fewer animations.
+
+The engine gives no click to a page that it draws twice, and no rule of a style sheet changes this: version 0.4.1 lost them for half a
+second. So the circle ends as soon as the mouse leaves the choice, and what the mouse did before that is given again in the same order, to
+what is under it: `ui/presses.js`.

@@ -171,8 +171,8 @@ fn save(picture: &[u8], path: &Path) {
     let pixels = &picture[picture.len() - (width * height * 4) as usize..];
     let lines = pixels.chunks_exact(width as usize * 4).rev();
     let colours: Vec<u8> = lines
-        .flat_map(|line| line.chunks_exact(4))
-        .flat_map(|pixel| [pixel[2], pixel[1], pixel[0]])
+        .flat_map(|line| line.as_chunks().0)
+        .flat_map(|&[blue, green, red, _]| [red, green, blue])
         .collect();
     let mut file = png::Encoder::new(fs::File::create(path).unwrap(), width, height);
     file.set_color(png::ColorType::Rgb);

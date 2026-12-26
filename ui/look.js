@@ -1,4 +1,4 @@
-// The style of the interface, and the colour that the user chose for the simple one. Brume gives the shades.
+// The style of the interface, its colour and its cells. Brume gives the shades.
 
 import { state } from "./bridge.js";
 
@@ -10,28 +10,48 @@ const NAMES = {
   strong: "--lamp-strong",
   on: "--on-lamp",
   soft: "--lamp-soft",
+  deep: "--lamp-deep",
   edge: "--lamp-edge",
 };
 
-/** Whether this button is in the bar. The other style always shows its own. */
-export const hasButton = (name) => !isSimple() || state.settings.barButtons.includes(name);
+/** Sides of a cell of the lines, then of the drawings, and size of the whole interface: see `LARGE` in `src/app/layout.rs`. */
+const CELLS = { fine: [1, 2, 1], normal: [2, 2, 1], large: [3, 3, 1.2] };
+const cells = () => (isSimple() ? [1, 1, 1] : CELLS[state.settings.cellSize]);
 
-/** A small window only has room for the icons. The same width is in `ui/css/simple/bars.css`. */
-export const isColumnNarrow = () => state.settings.sidebarCollapsed || innerWidth <= 640;
+/** How much larger the engine shows the interface. Brume counts without it. */
+export const zoom = () => cells()[2];
+
+/** The cells and the letters cover whole pixels of the screen at any scale of Windows. */
+export function fitCells() {
+  const { style } = document.documentElement;
+  document.documentElement.toggleAttribute("data-narrow", isWindowNarrow());
+  const [line, dot, larger] = cells();
+  const scale = devicePixelRatio / larger;
+  style.setProperty("--cell", `${Math.round(line * scale) / devicePixelRatio}px`);
+  style.setProperty("--dot", `${Math.round(dot * scale) / devicePixelRatio}px`);
+  style.setProperty("--point", `${1 / devicePixelRatio}px`);
+}
+
+/** Whether this button is in the bar. */
+export const hasButton = (name) => state.settings.barButtons.includes(name);
+
+/** A small window only has room for the icons. */
+const isWindowNarrow = () => innerWidth <= (isSimple() ? 640 : 760);
+export const isColumnNarrow = () => state.settings.sidebarCollapsed || isWindowNarrow();
 
 let former = null;
 
 export function applyLook() {
-  const shades = isSimple() ? state.settings.shades : null;
-  const { tabHeight } = state.settings;
-  const wanted = JSON.stringify([state.settings.style, tabHeight, shades]);
+  const { shades, tabHeight, letters } = state.settings;
+  const wanted = JSON.stringify([state.settings.style, tabHeight, letters, shades]);
   if (wanted === former) return;
   former = wanted;
   const { style, dataset } = document.documentElement;
   dataset.style = state.settings.style;
+  dataset.letters = letters;
   style.setProperty("--tab-height", `${tabHeight}px`);
   for (const [part, name] of Object.entries(NAMES)) {
-    if (shades) style.setProperty(name, `light-dark(${shades[0][part]}, ${shades[1][part]})`);
+    if (shades[0][part]) style.setProperty(name, `light-dark(${shades[0][part]}, ${shades[1][part]})`);
     else style.removeProperty(name);
   }
 }

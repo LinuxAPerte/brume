@@ -1,20 +1,21 @@
-//! Icons are drawn as text in `ui/icons`: `#` is full, `+` is half as strong. Those of the simple style have the same
-//! names, and are paths in `ui/icons/simple`.
+//! Icons are drawn as text in `ui/icons/pixel`: `#` is full, `+` is half as strong. Those of the simple style have the
+//! same names, and are paths in `ui/icons/simple`.
 
-use std::{error::Error, fmt::Write, fs, path::Path};
+use std::{collections::BTreeMap, error::Error, fmt::Write, fs, path::Path};
 
-pub fn write(folder: &Path) -> Result<String, Box<dyn Error>> {
+/// `folder` has the icons of the interface, and `small` those that only the bars drawn here still show.
+pub fn write(folder: &Path, small: &Path) -> Result<String, Box<dyn Error>> {
+    let simple = folder.join("simple");
     let mut code = String::new();
-    for (file, size, prefix) in [
-        ("actions.js", 12, ""),
-        ("things.js", 12, ""),
-        ("small.js", 8, "SMALL_"),
-    ] {
-        let source = fs::read_to_string(folder.join(file))?;
-        for (name, drawing) in drawings(&source) {
-            let rows: Vec<&str> = drawing.trim().lines().map(str::trim).collect();
-            if rows.len() != size || rows.iter().any(|row| row.len() != size) {
-                return Err(format!("{file}: {name} is not {size} by {size}").into());
+    for (drawings, size, prefix) in [(&*folder.join("pixel"), 12, ""), (small, 8, "SMALL_")] {
+        for (name, drawing) in files(drawings)? {
+            let rows: Vec<&str> = drawing.lines().collect();
+            // The bars show none of the icons that only the web interface draws.
+            if rows.len() != size || !simple.join(format!("{name}.svg")).exists() {
+                continue;
+            }
+            if rows.iter().any(|row| row.len() != size) {
+                return Err(format!("{name} is not {size} by {size}").into());
             }
             let bits = |cell: char| {
                 let mut all = [0_u16; 12];
@@ -36,23 +37,17 @@ pub fn write(folder: &Path) -> Result<String, Box<dyn Error>> {
         }
     }
     writeln!(code, "pub mod symbols {{\n    use super::Symbol;\n")?;
-    write_symbols(&mut code, &folder.join("simple"))?;
+    write_symbols(&mut code, &simple)?;
     writeln!(code, "}}")?;
     Ok(code)
 }
 
-/// The ones in colours are pictures of the settings, which the bars do not show.
+/// The ones in colours, and the second names of a drawing, are for the settings, which the bars do not show.
 fn write_symbols(code: &mut String, folder: &Path) -> Result<(), Box<dyn Error>> {
-    let mut files: Vec<_> = fs::read_dir(folder)?
-        .map(|entry| entry.map(|entry| entry.path()))
-        .collect::<Result<_, _>>()?;
-    files.sort();
-    for file in files {
-        let name = file.file_stem().and_then(|name| name.to_str());
-        let Some(name) = name.filter(|name| !name.starts_with("color-")) else {
+    for (name, source) in files(folder)? {
+        if name.starts_with("color-") || source.starts_with("= ") {
             continue;
-        };
-        let source = fs::read_to_string(&file)?;
+        }
         let missing = |what| format!("{name}.svg: no {what}");
         let side = attribute(&source, "viewBox").and_then(|places| places.split(' ').nth(2));
         writeln!(
@@ -73,17 +68,13 @@ fn attribute<'a>(source: &'a str, name: &str) -> Option<&'a str> {
     Some(rest.split_once('"')?.0)
 }
 
-/// Each `name: `drawing`` of a file.
-fn drawings(source: &str) -> Vec<(&str, &str)> {
-    let mut found = Vec::new();
-    let mut rest = source;
-    while let Some(at) = rest.find(": `") {
-        let name = rest[..at].rsplit('\n').next().unwrap_or_default();
-        let name = name.trim().trim_matches('"');
-        rest = &rest[at + 3..];
-        let Some(end) = rest.find('`') else { break };
-        found.push((name, &rest[..end]));
-        rest = &rest[end + 1..];
+/// The name and the text of each file.
+fn files(folder: &Path) -> std::io::Result<BTreeMap<String, String>> {
+    let mut files = BTreeMap::new();
+    for file in fs::read_dir(folder)? {
+        let path = file?.path();
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        files.insert(name.into_owned(), fs::read_to_string(&path)?);
     }
-    found
+    Ok(files)
 }

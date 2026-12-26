@@ -1,0 +1,45 @@
+name: Pull request
+
+# The quick checks of CONTRIBUTING.md, on what a stranger proposes: nothing here can write to the project or read a secret.
+# The tests that open the real browser stay on the computer of the one who proposes, and of the one who accepts.
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      # The folder of this machine has a shortened name, which the tests of the paths do not expect.
+      - run: cargo test --locked --workspace --lib --bins
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev bubblewrap xdg-dbus-proxy
+      - run: cargo clippy --locked --bin brume --test linux -- -D warnings
+      - run: cargo test --locked --bin brume

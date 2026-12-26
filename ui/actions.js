@@ -3,7 +3,6 @@
 
 import { change, send, setting, showsPage, state } from "./bridge.js";
 import { isLinux, t } from "./i18n.js";
-import { isSimple } from "./look.js";
 import { openPanel } from "./panels.js";
 import { openSection } from "./settings.js";
 
@@ -15,7 +14,7 @@ const hasPage = () => state.page?.kind === "page";
 export const ACTIONS = [
   { name: "new-tab", icon: "plus", keys: "Ctrl T" },
   { name: "close-tab", icon: "x", keys: "Ctrl W" },
-  { name: "reopen-tab", icon: "arrow-counter-clockwise", keys: "Ctrl Maj T", when: () => state.tabs.canReopen },
+  { name: "reopen-tab", icon: "reopen", keys: "Ctrl Maj T", when: () => state.tabs.canReopen },
   { name: "reload", icon: "arrow-clockwise", keys: "Ctrl R", when: hasPage },
   { name: "bookmark", icon: "star", keys: "Ctrl D", when: hasPage },
   { name: "bubble", icon: "bubble", keys: "Ctrl Maj B", when: () => isLinux() && hasPage() },
@@ -32,7 +31,6 @@ const SWITCHES = [
   {
     name: "overview",
     icon: "grid",
-    when: isSimple,
     run: () => openPanel("overview"),
   },
   {

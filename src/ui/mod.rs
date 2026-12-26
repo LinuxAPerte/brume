@@ -1,5 +1,7 @@
 //! Files of the interface, embedded in the program.
 
+mod cells;
+
 use std::{
     cell::{Cell, RefCell},
     collections::{HashMap, HashSet},
@@ -29,16 +31,26 @@ macro_rules! files {
 
 const FILES: &[(&str, &str, &[u8])] = files! {
     "/art/coast-day.png" => "image/png",
+    "/art/trait-dark.svg" => "image/svg+xml",
+    "/art/trait-light.svg" => "image/svg+xml",
     "/art/coast-night.png" => "image/png",
+    "/art/gesture-block.png" => "image/png",
+    "/art/gesture-forget.png" => "image/png",
+    "/art/gesture-hold.png" => "image/png",
+    "/art/gesture-isolate.png" => "image/png",
     "/art/logo.png" => "image/png",
     "/art/look/cells-dark.webp" => "image/webp",
     "/art/look/cells-light.webp" => "image/webp",
-    "/art/look/narrow-dark.webp" => "image/webp",
-    "/art/look/narrow-light.webp" => "image/webp",
+    "/art/look/cells-narrow-dark.webp" => "image/webp",
+    "/art/look/cells-narrow-light.webp" => "image/webp",
+    "/art/look/cells-top-dark.webp" => "image/webp",
+    "/art/look/cells-top-light.webp" => "image/webp",
     "/art/look/simple-dark.webp" => "image/webp",
     "/art/look/simple-light.webp" => "image/webp",
-    "/art/look/top-dark.webp" => "image/webp",
-    "/art/look/top-light.webp" => "image/webp",
+    "/art/look/simple-narrow-dark.webp" => "image/webp",
+    "/art/look/simple-narrow-light.webp" => "image/webp",
+    "/art/look/simple-top-dark.webp" => "image/webp",
+    "/art/look/simple-top-light.webp" => "image/webp",
     "/art/trait-asleep-still.png" => "image/png",
     "/art/trait-asleep.png" => "image/png",
     "/art/trait-cle-still.png" => "image/png",
@@ -63,16 +75,21 @@ const FILES: &[(&str, &str, &[u8])] = files! {
     "/art/trait-signet.png" => "image/png",
     "/art/trait-waiting-still.png" => "image/png",
     "/art/trait-waiting.png" => "image/png",
-    "/fonts/atkinson-hyperlegible-mono.woff2" => "font/woff2",
+    "/fonts/atkinson-hyperlegible-next.woff2" => "font/woff2",
     "/fonts/departure-mono.woff2" => "font/woff2",
 };
 
 const BACKDROP: &str = "new-tab";
 
+/// Start of the name of the icon of a closed tab, which is asked for like the one of a bookmark but is only in memory.
+const CLOSED: &str = "closed";
+
 /// Icons of the open pages and pictures of the closed ones, in memory, and icons of the bookmarks, on disk.
 pub struct Icons {
     pages: RefCell<HashMap<u32, Vec<u8>>>,
     pictures: RefCell<HashMap<u32, Vec<u8>>>,
+    /// The icons that the style in cells has already shown, by the end of their address.
+    cells: cells::Drawn,
     version: Cell<u32>,
     folder: PathBuf,
     /// Names of the files in the folder. Asking Windows for each bookmark would take too long.
@@ -113,6 +130,7 @@ impl Icons {
             kept: RefCell::new(kept.collect()),
             pages: RefCell::default(),
             pictures: RefCell::default(),
+            cells: cells::Drawn::default(),
             version: Cell::default(),
             backdrop: Cell::new(folder.with_file_name(BACKDROP).exists().then_some(0)),
             folder,
@@ -137,6 +155,7 @@ impl Icons {
     /// Replaces the icon of a tab and returns its version, which is never used twice: the interface
     /// would show the old image again.
     pub fn set(&self, tab: u32, icon: Vec<u8>) -> Option<u32> {
+        self.cells.forget(&format!("tabs/{tab}"));
         let mut pages = self.pages.borrow_mut();
         if icon.is_empty() {
             pages.remove(&tab);
@@ -145,6 +164,24 @@ impl Icons {
         self.version.set(self.version.get() + 1);
         pages.insert(tab, icon);
         Some(self.version.get())
+    }
+
+    /// Forgets the icons of the other tabs.
+    pub fn retain(&self, is_wanted: impl Fn(u32) -> bool) {
+        self.pages.borrow_mut().retain(|tab, _| {
+            let stays = is_wanted(*tab);
+            if !stays {
+                self.cells.forget(&format!("tabs/{tab}"));
+            }
+            stays
+        });
+    }
+
+    /// Name of the icon of a closed tab: its own, or the one of the bookmark of `url`.
+    pub fn closed_name(&self, tab: u32, url: &str) -> Option<String> {
+        let is_known = self.pages.borrow().contains_key(&tab);
+        let own = is_known.then(|| format!("{CLOSED}{tab}"));
+        own.or_else(|| self.kept_name(url))
     }
 
     /// The icon of a tab, as a PNG file.
@@ -183,6 +220,7 @@ impl Icons {
             let written = fs::create_dir_all(&self.folder)
                 .and_then(|()| fs::write(self.folder.join(&name), icon));
             if written.is_ok() {
+                self.cells.forget(&format!("bookmarks/{name}"));
                 self.kept.borrow_mut().insert(name);
             }
         }
@@ -191,6 +229,7 @@ impl Icons {
     pub fn forget(&self, url: &str) {
         let name = file_name(url);
         let _ = fs::remove_file(self.folder.join(&name));
+        self.cells.forget(&format!("bookmarks/{name}"));
         self.kept.borrow_mut().remove(&name);
     }
 
@@ -207,18 +246,33 @@ impl Icons {
     }
 }
 
-/// Finds a file of the interface or an icon.
-pub fn content(path: &str, icons: &Icons) -> Option<Content> {
+/// Finds a file of the interface or an icon. With `?cells=<number>`, the icon is drawn in this number of cells on a side.
+pub fn content(address: &str, icons: &Icons) -> Option<Content> {
+    let (path, query) = address.split_once('?').unwrap_or((address, ""));
     timeline::mark_name("the interface asks for", path);
-    let icon = |body| {
+    let cells = query
+        .split('&')
+        .find_map(|part| part.strip_prefix("cells="));
+    let icon = |name: &str, file: &dyn Fn() -> Option<Vec<u8>>| {
+        let body = match cells {
+            Some(side) => {
+                let side = side
+                    .parse()
+                    .ok()
+                    .filter(|side| cells::SIDES.contains(side))?;
+                icons.cells.get(name, side, file)?
+            }
+            None => file()?,
+        };
         Some(Content {
             mime: "image/png",
             body,
         })
     };
-    if let Some(rest) = path.strip_prefix("/icons/tabs/") {
+    let of_closed = || path.strip_prefix("/icons/bookmarks/")?.strip_prefix(CLOSED);
+    if let Some(rest) = path.strip_prefix("/icons/tabs/").or_else(of_closed) {
         let tab = rest.split('/').next()?.parse().ok()?;
-        return icon(icons.pages.borrow().get(&tab)?.clone());
+        return icon(&format!("tabs/{tab}"), &|| icons.of_tab(tab));
     }
     if let Some(rest) = path.strip_prefix("/pictures/") {
         let tab = rest.split('/').next()?.parse().ok()?;
@@ -237,7 +291,9 @@ pub fn content(path: &str, icons: &Icons) -> Option<Content> {
     if let Some(name) = path.strip_prefix("/icons/bookmarks/") {
         let is_plain = name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.');
         return if is_plain {
-            icon(fs::read(icons.folder.join(name)).ok()?)
+            icon(&format!("bookmarks/{name}"), &|| {
+                fs::read(icons.folder.join(name)).ok()
+            })
         } else {
             None
         };
@@ -351,6 +407,65 @@ mod tests {
         assert_eq!(icons.set(1, vec![3]), Some(3));
         icons.set(1, Vec::new());
         assert!(content("/icons/tabs/1/2", &icons).is_none());
+    }
+
+    #[test]
+    fn the_icon_of_a_closed_tab_stays_until_it_is_forgotten() {
+        let logo = include_bytes!("../../assets/icons/32.png").to_vec();
+        let icons = Icons::new(std::env::temp_dir().join("brume-no-icons"));
+        icons.set(1, logo.clone());
+        icons.set(12, logo.clone());
+        let name = icons.closed_name(12, "https://example.com/").unwrap();
+        let address = format!("/icons/bookmarks/{name}");
+        assert_eq!(content(&address, &icons).unwrap().body, logo);
+        assert!(content(&format!("{address}?cells=12"), &icons).is_some());
+        assert!(content("/icons/bookmarks/closed", &icons).is_none());
+        icons.retain(|tab| tab == 1);
+        assert!(content(&address, &icons).is_none());
+        assert!(content(&format!("{address}?cells=12"), &icons).is_none());
+        assert_eq!(icons.closed_name(12, "https://example.com/"), None);
+        assert!(content("/icons/tabs/1/1", &icons).is_some());
+    }
+
+    #[test]
+    fn an_icon_can_be_asked_for_in_cells() {
+        let folder = std::env::temp_dir().join(format!("brume-cells-{}", std::process::id()));
+        let logo = include_bytes!("../../assets/icons/64.png").to_vec();
+        let url = "https://example.com/";
+        let icons = Icons::new(folder.clone());
+        icons.set(1, logo.clone());
+        icons.keep(1, url);
+        let kept = format!("/icons/bookmarks/{}", icons.kept_name(url).unwrap());
+        let body = |address: &str| Some(content(address, &icons)?.body);
+        for address in ["/icons/tabs/1/1", &kept] {
+            assert_eq!(body(address).unwrap(), logo);
+            assert_eq!(body(&format!("{address}?")).unwrap(), logo);
+            for side in [12, 16] {
+                let drawn = body(&format!("{address}?cells={side}")).unwrap();
+                assert_eq!(image_type(&drawn), Some("image/png"));
+                assert_eq!(drawn[16..24], [0, 0, 0, side, 0, 0, 0, side]);
+            }
+            for other in ["", "0", "13", "64", "-12", "x", "99999999999999999999"] {
+                assert_eq!(body(&format!("{address}?cells={other}")), None, "{other}");
+            }
+        }
+        assert!(body("/index.html?demo").is_some());
+
+        // The drawing goes with the icon, and follows it.
+        icons.set(1, vec![1]);
+        assert_eq!(body("/icons/tabs/1/2?cells=12"), None);
+        icons.keep(1, url);
+        assert_eq!(body(&format!("{kept}?cells=12")), None);
+        icons.set(1, logo);
+        assert!(body("/icons/tabs/1/3?cells=12").is_some());
+        icons.keep(1, url);
+        assert!(body(&format!("{kept}?cells=12")).is_some());
+        icons.set(1, Vec::new());
+        icons.forget(url);
+        for address in ["/icons/tabs/1/3", &kept] {
+            assert_eq!(body(&format!("{address}?cells=12")), None);
+        }
+        fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

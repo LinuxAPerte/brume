@@ -2,19 +2,10 @@
 
 .icon {
   flex: none;
-  width: calc(var(--cell) * 12);
-  height: calc(var(--cell) * 12);
+  width: var(--icon);
+  height: var(--icon);
   fill: currentcolor;
   shape-rendering: crispedges;
-}
-
-.icon.is-small {
-  width: calc(var(--cell) * 8);
-  height: calc(var(--cell) * 8);
-}
-
-.icon .is-soft {
-  opacity: 0.38;
 }
 
 /* As wide as an icon, so that everything lines up in a list. */
@@ -87,7 +78,7 @@
 
 /* One pixel of a stroke is two cells wide; one when it is small. */
 .drawing {
-  --pixel: calc(var(--cell) * 2);
+  --pixel: calc(var(--dot) * 2);
 
   display: block;
   flex: none;
@@ -98,7 +89,7 @@
 }
 
 .drawing.is-small {
-  --pixel: var(--cell);
+  --pixel: var(--dot);
 }
 
 /* A stroke does not fill the end of its drawing. */
@@ -107,7 +98,7 @@
 }
 
 .coast {
-  --pixel: calc(var(--cell) * 2);
+  --pixel: calc(var(--dot) * 2);
 
   position: absolute;
   right: 0;
@@ -134,6 +125,6 @@
 
 @media (max-height: 640px) {
   .coast {
-    --pixel: var(--cell);
+    --pixel: var(--dot);
   }
 }

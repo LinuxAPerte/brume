@@ -13,11 +13,12 @@ fn main() -> Result<(), Box<dyn Error>> {
             interface.join(folder).display()
         );
     }
+    println!("cargo::rerun-if-changed=icons");
     let out = env::var("OUT_DIR")?;
     let out = Path::new(&out);
     fs::write(
         out.join("icons.rs"),
-        icons::write(&interface.join("icons"))?,
+        icons::write(&interface.join("icons"), Path::new("icons"))?,
     )?;
     fs::write(
         out.join("texts.rs"),

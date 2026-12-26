@@ -1,4 +1,5 @@
-//! The simple style. The pictures prove nothing, and are only made when asked for: `BRUME_PICTURES` names their folder.
+//! The simple style. The pictures prove nothing, and are only made when asked for: `BRUME_PICTURES` names their folder,
+//! `BRUME_PICTURES_SETTINGS` has the settings to change, in JSON, and `BRUME_PICTURES_SCALE` the scale of Windows.
 
 mod bars;
 
@@ -112,6 +113,14 @@ const FILM: Place = (
     "#4b4f6b",
 );
 
+const CLOSED: Place = (
+    "cloture",
+    "🚧",
+    "Barrières pour festivals",
+    "#d9a441",
+    "#7a4d12",
+);
+
 /// A page of our own drawing, with the name of the site, a large title and three cards.
 fn drawn((name, icon, title, first, second): Place) -> String {
     let mut cards = String::new();
@@ -128,7 +137,7 @@ fn drawn((name, icon, title, first, second): Place) -> String {
     }
     format!(
         "<!doctype html><meta charset=utf-8><title>{title}</title>
-<link rel=icon href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text x='50' y='84' font-size='84' text-anchor='middle'>{icon}</text></svg>\">
+<link rel=icon href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text x='50' y='84' font-size='84' text-anchor='middle'>{icon}\u{fe0f}</text></svg>\">
 <style>body{{margin:0;font:17px/26px 'Segoe UI Variable Text','Segoe UI',system-ui;background:#fff;color:#1a1c20}}
 header{{display:flex;flex-direction:column;justify-content:end;box-sizing:border-box;height:62vh;padding:40px 48px;color:#fff;background:linear-gradient(0deg,rgb(0 0 0/45%),transparent 70%),linear-gradient(160deg,{first},{second})}}
 h1{{max-width:15ch;margin:0 0 14px;font-size:64px;line-height:1.05;letter-spacing:-.03em}}header p{{margin:0;font-size:20px}}
@@ -194,7 +203,15 @@ impl Scene<'_> {
 }
 
 fn pages() -> Vec<Place> {
-    [&WEEKEND[..], &FESTIVAL, &READING, &HOME, &PINNED, &[FILM]].concat()
+    [
+        &WEEKEND[..],
+        &FESTIVAL,
+        &READING,
+        &HOME,
+        &PINNED,
+        &[FILM, CLOSED],
+    ]
+    .concat()
 }
 
 fn with_scene(settings: Value, act: impl Fn(&Scene)) {
@@ -216,6 +233,12 @@ fn with_scenes(settings: Value, acts: &[&dyn Fn(&Scene)]) {
         .as_object_mut()
         .unwrap()
         .extend(settings.as_object().unwrap().clone());
+    if let Ok(asked) = env::var("BRUME_PICTURES_SETTINGS") {
+        let asked: Value = serde_json::from_str(&asked).unwrap();
+        let known = chosen.as_object_mut().unwrap();
+        known.extend(asked.as_object().unwrap().clone());
+    }
+    let scale = env::var("BRUME_PICTURES_SCALE").unwrap_or("1".into());
     let profile = Profile::new("", chosen);
     // The proxy leads every name to this site, as if each one had its own.
     let names: Vec<_> = pages()
@@ -232,7 +255,7 @@ fn with_scenes(settings: Value, acts: &[&dyn Fn(&Scene)]) {
         proxy.settings()["proxyPort"]
     );
     for (index, act) in acts.iter().enumerate() {
-        let browser = profile.start_with(&["--engine-options", &engine]);
+        let browser = profile.start_with(&["--engine-options", &engine, "--scale", &scale]);
         let scene = Scene { browser };
         act(&scene);
         if index + 1 < acts.len() {
@@ -262,12 +285,24 @@ fn fill(scene: &Scene) {
         "group",
         json!({ "action": "move", "tab": film, "group": null }),
     );
+    // One page plays, and then has no picture. A tab keeps its own while it sleeps.
+    wait_until("the pictures of the pages", || {
+        scene.browser.send("previews", json!({}));
+        let missing = "S.tabs.list.filter((tab) => tab.kind === 'page' && !tab.picture).length";
+        scene.browser.get(missing).as_u64() <= Some(1)
+    });
+}
+
+fn rest(scene: &Scene) {
     for name in ["passeur", "marees", "notes", "expo", "fougeres", "livres"] {
         let tab = scene.tab(name);
         scene
             .browser
             .send("group", json!({ "action": "sleep", "tab": tab }));
     }
+    scene
+        .browser
+        .until("S.tabs.list.filter((tab) => tab.sleep === 'closed').length >= 6");
 }
 
 fn fold(scene: &Scene, names: &[&str]) {
@@ -286,7 +321,13 @@ fn the_simple_style_as_it_is() {
         with_scene(json!({ "theme": theme }), |scene| {
             let interface = scene.browser.interface();
             fill(scene);
+            interface.eval("document.getElementById('overview-button').click()");
+            scene.save(&format!("{theme}-overview"));
+            interface.eval("document.getElementById('overview-button').click()");
+            rest(scene);
             fold(scene, &["À lire", "Maison"]);
+            scene.open(CLOSED);
+            scene.browser.run("close-tab");
             scene.show("cotesauvage");
             scene.save(&format!("{theme}-window"));
             scene.browser.run("palette");
@@ -305,18 +346,12 @@ fn the_simple_style_as_it_is() {
             interface.eval("document.querySelector('.menu-branch button').click()");
             scene.save(&format!("{theme}-tab-menu"));
             interface.eval("document.querySelector('.backdrop').onpointerdown({})");
-            interface.eval("document.getElementById('overview-button').click()");
-            // Every page has its picture but the one that plays, and the new tab.
-            scene
-                .browser
-                .until("S.tabs.list.filter((tab) => !tab.picture).length <= 2");
-            scene.save(&format!("{theme}-overview"));
-            interface.eval("document.getElementById('overview-button').click()");
             fold(scene, &["Festival", "À lire", "Maison"]);
             scene.browser.set("sidebarCollapsed", json!(true));
             scene.show("bivouacs");
             interface.eval("document.querySelectorAll('.group-head')[2].onpointerenter({ currentTarget: document.querySelectorAll('.group-head')[2] })");
-            interface.until("document.querySelector('.group-card')");
+            interface.until("document.querySelector('.group-card .tab')");
+            interface.eval("document.querySelectorAll('.group-card .tab')[1].dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); 0");
             scene.save(&format!("{theme}-narrow"));
             scene.browser.set("sidebarCollapsed", json!(false));
             scene.browser.run("new-tab");
@@ -332,6 +367,7 @@ fn the_settings_as_they_are() {
         with_scene(json!({ "theme": theme }), |scene| {
             let interface = scene.browser.interface();
             fill(scene);
+            rest(scene);
             fold(scene, &["À lire", "Maison"]);
             for name in ["trains", "courrier", "gites", "festival", "livres", "radio"] {
                 let login = json!({
@@ -345,9 +381,22 @@ fn the_settings_as_they_are() {
             interface.click(".toast .icon-button");
             interface.until("document.querySelector('.home-card')");
             scene.save(&format!("{theme}-settings"));
-            for (index, page) in ["look", "tabs", "privacy", "sites", "passwords", "downloads"]
-                .iter()
-                .enumerate()
+            for (index, page) in [
+                "look",
+                "tabs",
+                "privacy",
+                "sites",
+                "passwords",
+                "downloads",
+                "memory",
+                "mullvad",
+                "bookmarks",
+                "moving",
+                "system",
+                "about",
+            ]
+            .iter()
+            .enumerate()
             {
                 interface.eval(&format!(
                     "document.querySelectorAll('.home-card')[{index}].click()"
@@ -359,6 +408,14 @@ fn the_settings_as_they_are() {
                     scene.browser.set("sidebarCollapsed", json!(false));
                 }
                 scene.save(&format!("{theme}-settings-{page}"));
+                if *page == "tabs" {
+                    scene.browser.set("accent", json!("#e0357f"));
+                    interface.eval("document.querySelector('.settings-page').scrollTop = 9999; 0");
+                    scene.save(&format!("{theme}-settings-tabs-end"));
+                    interface.eval("document.querySelector('.settings-page').scrollTop = 0; 0");
+                    scene.save(&format!("{theme}-settings-tabs-pink"));
+                    scene.browser.set("accent", json!("#1f3df0"));
+                }
                 interface.eval("document.querySelector('.settings-head h1 button').click()");
                 interface.until("document.querySelector('.home-card')");
             }
@@ -380,15 +437,16 @@ fn the_styles_side_by_side() {
             .interface()
             .eval("document.querySelector('.demo-banner').remove(), window.dispatchEvent(new Event('resize'))");
         let scene = Scene { browser };
-        scene.save(&format!("look-simple-{theme}"));
-        scene.browser.set("sidebarCollapsed", json!(true));
-        scene.save(&format!("look-narrow-{theme}"));
-        scene.browser.set("tabLayout", json!("horizontal"));
-        scene.save(&format!("look-top-{theme}"));
-        scene.browser.set("tabLayout", json!("vertical"));
-        scene.browser.set("sidebarCollapsed", json!(false));
-        scene.browser.set("style", json!("cells"));
-        scene.save(&format!("look-cells-{theme}"));
+        for style in ["simple", "cells"] {
+            scene.browser.set("style", json!(style));
+            scene.save(&format!("{style}-{theme}"));
+            scene.browser.set("sidebarCollapsed", json!(true));
+            scene.save(&format!("{style}-narrow-{theme}"));
+            scene.browser.set("tabLayout", json!("horizontal"));
+            scene.save(&format!("{style}-top-{theme}"));
+            scene.browser.set("tabLayout", json!("vertical"));
+            scene.browser.set("sidebarCollapsed", json!(false));
+        }
         scene.browser.close();
     }
 }
@@ -400,6 +458,7 @@ fn the_messages_as_they_are() {
         with_scene(json!({ "theme": theme }), |scene| {
             let interface = scene.browser.interface();
             fill(scene);
+            rest(scene);
             fold(scene, &["Festival", "Maison"]);
             scene.show("cotesauvage");
             for panel in ["menu", "downloads", "mullvad"] {

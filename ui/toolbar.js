@@ -5,9 +5,9 @@ import { send, setting, state, view } from "./bridge.js";
 import { h } from "./dom.js";
 import { hasNewFailure, overallProgress } from "./downloads.js";
 import { t } from "./i18n.js";
-import { hasButton, isSimple } from "./look.js";
+import { hasButton } from "./look.js";
 import { mullvadButton } from "./mullvad.js";
-import { icon, iconButton, progress, smallIcon } from "./parts.js";
+import { icon, iconButton, progress } from "./parts.js";
 import { togglePanel } from "./panels.js";
 import { newTabButton, tabList } from "./tabs.js";
 
@@ -58,9 +58,8 @@ function downloadsButton() {
   );
 }
 
-/** Buttons of the simple style that are only there when the user wants them. */
+/** Buttons that are only there when the user wants them. */
 function wantedButtons() {
-  if (!isSimple()) return null;
   return [
     hasButton("reopen") &&
       iconButton("clock", t("action.reopen-tab"), run("reopen-tab"), {
@@ -106,7 +105,7 @@ function windowControls() {
         tabindex: "-1",
         onclick: () => send("window", { action }),
       },
-      smallIcon(symbol),
+      icon(symbol, "is-small"),
     );
   return h(
     "div",
@@ -133,7 +132,7 @@ export function toolbar(hasWindowControls) {
   return h(
     "header",
     { class: "toolbar", "data-drag": "", key: "toolbar", "aria-label": t("nav.toolbar") },
-    isSimple() && hasWindowControls && columnButton(),
+    hasWindowControls && columnButton(),
     navigation(),
     // The new tab page has its own field, larger.
     state.page?.kind === "new-tab" ? h("span", { class: "address-rest", key: "address" }) : addressBar(),

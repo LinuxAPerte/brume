@@ -2,30 +2,16 @@
 
 import { change, state, view } from "./bridge.js";
 import { h } from "./dom.js";
-import { t } from "./i18n.js";
-import { isSimple } from "./look.js";
+import { isToday, sinceThen, t } from "./i18n.js";
 import { backdrop, closePanel, keepFocus } from "./panels.js";
 import { icon } from "./parts.js";
 import { moveInResults, resultList, showCurrent } from "./results.js";
-import { groupName } from "./simple/column.js";
-import { lookAt } from "./simple/look-at.js";
+import { groupName } from "./column.js";
+import { isSimple } from "./look.js";
+import { lookAt } from "./look-at.js";
 import * as suggest from "./suggest.js";
 
 const LIST = "palette-results";
-
-function groups(text) {
-  const isEmpty = !text.trim();
-  if (isSimple()) return groupsWithPlaces(text, isEmpty);
-  // The title of the group already says it.
-  const plain = (items) => items.map((item) => ({ ...item, hint: null }));
-  const found = [
-    { title: t("palette.tabs"), items: plain(suggest.tabs(text, isEmpty ? 5 : 6)) },
-    { title: t("palette.bookmarks"), items: isEmpty ? [] : plain(suggest.bookmarks(text, 6)) },
-    { title: t("palette.actions"), items: suggest.actions(text, isEmpty ? 20 : 6) },
-  ];
-  if (!isEmpty) found.push({ title: t("palette.web"), items: [suggest.typed(text, {})] });
-  return found;
-}
 
 /** The part of a title that the user typed stands out. */
 function marked(title, text) {
@@ -37,7 +23,7 @@ function marked(title, text) {
   return [title.slice(0, start), h("mark", {}, title.slice(start, end)), title.slice(end)];
 }
 
-/** Where the tab is, in the simple style. */
+/** Where the tab is. */
 function tabPlace({ pin, group, sleep }) {
   const known = state.tabs.groups.find((one) => one.id === group);
   return [pin !== null && t("tab.is-pinned"), known && groupName(known), sleep === "closed" && t("tab.is-asleep")]
@@ -45,7 +31,11 @@ function tabPlace({ pin, group, sleep }) {
     .join(", ");
 }
 
-function groupsWithPlaces(text, isEmpty) {
+const closedTitle = () =>
+  t(state.tabs.closedToday.every((tab) => isToday(tab.closed)) ? "palette.closed-today" : "palette.closed-lately");
+
+function groups(text) {
+  const isEmpty = !text.trim();
   const placed = (items) =>
     items.map(({ detail, tab, ...item }) => ({
       ...item,
@@ -57,6 +47,7 @@ function groupsWithPlaces(text, isEmpty) {
   const typed = !isEmpty && { ...suggest.typed(text, {}), title: t("palette.look-up", { text: text.trim() }), detail: null, icon: icon("globe") };
   return [
     { title: t("palette.open-tabs"), items: placed(suggest.tabs(text, isEmpty ? 5 : 6)) },
+    { title: closedTitle(), items: placed(suggest.closedTabs(text, isEmpty ? 4 : 5)) },
     { title: t("palette.bookmarks"), items: isEmpty ? [] : placed(suggest.bookmarks(text, 6)) },
     { title: t("palette.actions"), items: suggest.actions(text, isEmpty ? 20 : 6) },
     { title: t("palette.web"), items: typed ? [typed] : [] },
@@ -89,7 +80,7 @@ export function palette() {
       h(
         "div",
         { class: "palette-field" },
-        isSimple() ? icon("magnifying-glass") : h("span", { class: "prompt-sign", "aria-hidden": "true" }, "›"),
+        icon("magnifying-glass"),
         h("input", {
           class: "field-text",
           type: "text",
@@ -108,9 +99,12 @@ export function palette() {
           onkeydown: (event) => moveInResults(event, items.length, current, choose, run),
         }),
       ),
-      isSimple()
-        ? h("div", { class: "palette-body" }, resultList(LIST, t("palette.title"), shown, current, run), items[current]?.tab && lookAt(items[current].tab))
-        : resultList(LIST, t("palette.title"), shown, current, run),
+      h(
+        "div",
+        { class: "palette-body" },
+        resultList(LIST, t("palette.title"), shown, current, run),
+        items[current]?.tab && lookAt(items[current].tab, !isSimple() && t("tab.opened", { when: sinceThen(items[current].tab.opened) })),
+      ),
     ),
   ];
 }

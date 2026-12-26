@@ -138,7 +138,7 @@ impl App {
         };
         self.park_tab(tab);
         self.policy.forget(id);
-        self.icons.set(id, Vec::new());
+        self.forget_closed_icons();
         self.icons.forget_picture(id);
         match self.tabs.active_id() {
             Some(_) if !is_active => {}
@@ -158,18 +158,6 @@ impl App {
         for other in others {
             self.ask_to_close(other);
         }
-    }
-
-    pub(super) fn reopen_tab(&mut self) {
-        let Some(closed) = self.tabs.take_closed() else {
-            return;
-        };
-        let Ok(url) = Url::parse(&closed.url) else {
-            return;
-        };
-        let id = self.tabs.add(Kind::Page, Some(closed.index)).id;
-        self.open(id, &url);
-        self.select_tab(id);
     }
 
     pub(super) fn duplicate_tab(&mut self, id: TabId) {

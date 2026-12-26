@@ -2,10 +2,27 @@
 
 Status values: done, in progress, blocked, to do.
 
-## Version 0.4.1
+## To help
+
+Known, open, and not started: tell in an issue that you take one.
+
+| Where | What is seen |
+| --- | --- |
+| `behind::loading::a_tab_opened_behind_loads_before_it_is_chosen` | This test fails about every other time, in both styles: a page opened behind is sometimes about 50 pixels taller than the one that is shown |
+| `names::a_page_does_not_hold_back_the_one_that_the_user_opens` | This test fails about once in 35, and nobody knows why |
+| `blocker::what_a_page_asked_for_does_not_count_for_the_next_one` | This test fails about once in 60, and nobody knows why |
+| `handover::tests::the_keyboard_leaves_an_engine_that_waits` | This test often fails among the others, and never alone. It opens a window on the desktop: another window that takes the keyboard may be the reason |
+| `names::a_page_does_not_read_an_address_typed_before_the_interface_is_there` | This test fails about once in 50 on a busy computer, in version 0.4.0 too: the Ctrl key that it imitates is lost, so the letters go to the page. With real keys, no letter went to the page in 652 words of version 0.4.0 |
+| Fast bars | The preview of a tab, the closed tabs, the groups in the menu of a tab and "All tabs" in the main menu are missing. Three comparisons that `cargo test` leaves out stay red until then: `same_menus::the_main_menu_is_the_same`, `same_menus::the_menu_of_a_tab_is_the_same` and `same_palette::the_palette_is_the_same` |
+| Memory in the Pixel style | Its drawings take about 50 MB more in the process that draws |
+
+## Version 0.4.2
 
 | Step | Content | Status |
 | --- | --- | --- |
+| Pixel style | One structure for both styles, new icons, menus, settings and page of all the tabs | done |
+| Movements | The held tab follows the mouse, the pages and choices of the settings move, another theme opens in a circle | done |
+| Logo in the taskbar | After an update, Windows still showed the former one | done on Windows |
 | Letters typed at the opening | On Windows, 21 words out of 652 lost letters on an overloaded computer. None went to the page | to do |
 | Two sudden stops in a row | The data of the session before stay in `engine.gone-…` when the start that erases them is stopped too | to do |
 | Slow start after an update | Once in 15 trials, Brume took more than a minute to come back | to do |
@@ -15,7 +32,7 @@ Status values: done, in progress, blocked, to do.
 | Step | Content | Status |
 | --- | --- | --- |
 | Simple style | Tabs in groups on the side, pinned sites, all the tabs at once, a colour to choose, settings by pages | done |
-| Pixel style | The former one stays, in the same program, and changes at once in the settings | done |
+| Pixel style | The same parts as the simple one with its own look, and its size, letters and icons to choose | done |
 | Installer | The choice of the style with real pictures, and a trial with example pages and without the network | done on Windows |
 | New versions | Announced by Brume, checked with a signature, installed after a click | done on Windows; on Linux, the page of the version opens |
 | Bars drawn in Rust | The bar and the column of the Simple style | in progress, behind an option |
@@ -52,7 +69,7 @@ The content of each step is described in the [specification](spec.md).
 | --- | --- | --- |
 | - | [Feasibility study of Servo](archive/servo-feasibility.md) | archived, engine dropped |
 | 0 | WebView2 checks: DRM, erasure, interception, proxy, interface | done |
-| 1 | Project base, CI file for Windows (not pushed), window showing a page, visual base (colours, font, icons, themes) | done |
+| 1 | Project base, CI file for Windows, window showing a page, visual base (colours, font, icons, themes) | done |
 | 2 | Address bar and navigation | done |
 | 3 | Tabs, vertical and horizontal layouts | done |
 | 4 | Command palette, shortcuts, bookmarks, new tab page, settings | done |

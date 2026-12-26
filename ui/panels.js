@@ -34,10 +34,15 @@ export function closePanel() {
  * can still be closed, even if the page asks again and again.
  */
 export function backdrop(onclose, { isDim = false, ofPage = false, key = "backdrop" } = {}) {
-  const page = ofPage && document.getElementById("content")?.getBoundingClientRect();
+  const page = document.getElementById("content")?.getBoundingClientRect();
+  const [top, start] = ofPage && page ? [page.top, page.left] : [0, 0];
   return h("div", {
     class: `backdrop ${isDim ? "is-dim" : ""}`,
-    vars: { "--top": page ? `${page.top}px` : "0", "--start": page ? `${page.left}px` : "0" },
+    vars: {
+      "--top": `${top}px`,
+      "--start": `${start}px`,
+      "--page": page && `${page.left}px ${page.top}px / ${page.width}px ${page.height}px`,
+    },
     key,
     onpointerdown: onclose,
     // The focus stays where it is.

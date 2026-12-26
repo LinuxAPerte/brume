@@ -153,6 +153,11 @@ fn parse(arguments: impl Iterator<Item = String>) -> Result<StartOptions, String
                     last_closed,
                 });
             }
+            "--forget-after" => {
+                let seconds = value()?.parse().map(Duration::from_secs);
+                options.forget_after =
+                    Some(seconds.map_err(|_| "A number of seconds is expected.")?);
+            }
             _ if argument.starts_with('-') => return Err(format!("Unknown option: {argument}")),
             _ => options.address = Some(argument),
         }
@@ -192,6 +197,8 @@ mod tests {
         assert_eq!(delays.map(|delays| delays.last_closed.as_secs()), Some(30));
         let delays = parsed(&["--sleep-after", "5,1,2"]).unwrap().sleep_delays;
         assert_eq!(delays.map(|delays| delays.last_closed.as_secs()), Some(2));
+        let options = parsed(&["--forget-after", "7"]).unwrap();
+        assert_eq!(options.forget_after, Some(Duration::from_secs(7)));
         let options = parsed(&["--choose-styles", "pixel,simple"]).unwrap();
         assert_eq!(options.chosen_styles, [Style::Cells, Style::Simple]);
         // The interface that Brume draws itself is an option. The last word wins, for the one who wants the other.
@@ -217,6 +224,8 @@ mod tests {
             &["--engine-options"],
             &["--sleep-after", "5"],
             &["--sleep-after", "5,1,2,3"],
+            &["--forget-after"],
+            &["--forget-after", "day"],
         ] {
             assert!(parsed(wrong).is_err(), "{wrong:?}");
         }

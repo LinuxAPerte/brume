@@ -1,4 +1,4 @@
-// What protects the user, on one page of the simple style.
+// What protects the user, on one page.
 
 import { send, setting, state } from "../bridge.js";
 import { h } from "../dom.js";
@@ -14,7 +14,8 @@ export const always = () => h("span", { class: "always" }, icon("done"), t("sett
 function guard(name, symbol, control, facts) {
   return h(
     "section",
-    { class: "guard", key: name },
+    { class: "guard", "data-part": name, key: name },
+    h("span", { class: "guard-scene", "aria-hidden": "true" }, h("span", {}, name === "forget" ? null : t(`guard.${name}-scene`))),
     icon(symbol),
     h("h2", {}, t(`guard.${name}`)),
     control,
@@ -74,7 +75,7 @@ export function privacyPage() {
     h(
       "section",
       { class: "rows", key: "exceptions" },
-      !isLinux() && row("cookie", t("settings.stay-connected"), null, chips(keptSites)),
+      !isLinux() && row("stay", t("settings.stay-connected"), null, chips(keptSites)),
       row(
         "camera",
         t("settings.permissions"),

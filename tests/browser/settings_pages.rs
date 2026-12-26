@@ -29,19 +29,16 @@ pub fn is_simple(browser: &Browser) -> bool {
     browser.get("S.settings.style") == "simple"
 }
 
-/// Opens the settings where the choices of `card` are: on a page of their own in the simple style, on the only page in the
-/// other one.
+/// Opens the settings where the choices of `card` are.
 pub fn open_settings<'a>(browser: &'a Browser, card: &str) -> Page<'a> {
     if browser.get("S.page?.kind") != "settings" {
         browser.run("settings");
     }
     let interface = browser.interface();
-    if is_simple(browser) {
-        interface.until("document.querySelector('.settings-head')");
-        interface.eval("document.querySelector('.settings-head h1 button')?.click()");
-        press_card(&interface, card);
-        interface.until("document.querySelector('.settings-head h1 button')");
-    }
+    interface.until("document.querySelector('.settings-head')");
+    interface.eval("document.querySelector('.settings-head h1 button')?.click()");
+    press_card(&interface, card);
+    interface.until("document.querySelector('.settings-head h1 button')");
     interface
 }
 
@@ -54,44 +51,46 @@ fn press_card(interface: &Page, name: &str) {
 
 #[test]
 fn every_page_of_the_settings_opens_and_the_search_finds_them() {
-    let profile = Profile::new("", simple(json!({ "language": "english" })));
-    let browser = profile.start();
-    browser.run("settings");
-    let interface = browser.interface();
-    interface.until("document.querySelectorAll('.home-card').length === 12");
-    for index in 0..12 {
-        interface.eval(&format!(
-            "document.querySelectorAll('.home-card')[{index}].click()"
-        ));
-        interface.until("document.querySelector('.settings-head h1 button')");
-        assert_eq!(
-            interface.eval("document.querySelector('.settings-body').children.length > 1"),
-            true
-        );
-        interface.click(".settings-head h1 button");
-        interface.until("document.querySelector('.home-card')");
-    }
-    interface.eval(
+    for settings in in_each_style(json!({ "language": "english" })) {
+        let profile = Profile::new("", settings);
+        let browser = profile.start();
+        browser.run("settings");
+        let interface = browser.interface();
+        interface.until("document.querySelectorAll('.home-card').length === 12");
+        for index in 0..12 {
+            interface.eval(&format!(
+                "document.querySelectorAll('.home-card')[{index}].click()"
+            ));
+            interface.until("document.querySelector('.settings-head h1 button')");
+            assert_eq!(
+                interface.eval("document.querySelector('.settings-body').children.length > 1"),
+                true
+            );
+            interface.click(".settings-head h1 button");
+            interface.until("document.querySelector('.home-card')");
+        }
+        interface.eval(
         "{ const field = document.querySelector('.small-search input'); field.value = 'encrypt';
            field.dispatchEvent(new Event('input', { bubbles: true })); }",
     );
-    interface.until("document.querySelector('.home-results')");
-    press_card(&interface, "Require encryption");
-    interface.until("document.querySelector('.is-privacy #https')");
-    interface.click("#https");
-    browser.until("S.settings.httpsOnly === false");
+        interface.until("document.querySelector('.home-results')");
+        press_card(&interface, "Require encryption");
+        interface.until("document.querySelector('.is-privacy #https')");
+        interface.click("#https");
+        browser.until("S.settings.httpsOnly === false");
 
-    // Coming back to the settings starts from the first page.
-    browser.run("close-tab");
-    browser.run("settings");
-    interface.until("document.querySelector('.home-quick')");
-    press_card(&interface, "Passwords");
-    let login = json!({ "action": "keep", "site": "lamp.example", "username": "ann", "password": "tide-5093" });
-    browser.send("vault", login);
-    interface.until("document.querySelector('.login-card h2')?.innerText === 'lamp.example'");
-    let card = interface.eval("document.querySelector('.settings-page').innerText");
-    assert!(!card.as_str().unwrap().contains("tide-5093"));
-    browser.close();
+        // Coming back to the settings starts from the first page.
+        browser.run("close-tab");
+        browser.run("settings");
+        interface.until("document.querySelector('.home-quick')");
+        press_card(&interface, "Passwords");
+        let login = json!({ "action": "keep", "site": "lamp.example", "username": "ann", "password": "tide-5093" });
+        browser.send("vault", login);
+        interface.until("document.querySelector('.login-card h2')?.innerText === 'lamp.example'");
+        let card = interface.eval("document.querySelector('.settings-page').innerText");
+        assert!(!card.as_str().unwrap().contains("tide-5093"));
+        browser.close();
+    }
 }
 
 #[test]
@@ -197,27 +196,18 @@ fn a_click_in_the_index_moves_the_page_and_not_the_window() {
         let browser = profile.start_with(&["--web"]);
         let interface = browser.interface();
         browser.run("settings");
-        let (index, chosen) = if is_simple(&browser) {
-            (".home-card", 2)
-        } else {
-            (".settings-index button", 3)
-        };
-        interface.until(&format!("document.querySelector('{index}')"));
+        interface.until("document.querySelector('.home-card')");
         let is_whole = || {
             let sizes = interface.eval("[document.body.scrollHeight, innerHeight]");
             assert_eq!(sizes[0], sizes[1]);
         };
         is_whole();
-        interface.eval(&format!(
-            "document.querySelectorAll('{index}')[{chosen}].click()"
-        ));
-        if is_simple(&browser) {
-            // The click opens a page at its top, so its last choice is what the page has to move for.
-            interface.until("document.querySelector('.settings-page.is-privacy .option')");
-            interface.eval(
-                "[...document.querySelectorAll('.settings-page .option')].at(-1).scrollIntoView()",
-            );
-        }
+        interface.eval("document.querySelectorAll('.home-card')[2].click()");
+        // The click opens a page at its top, so its last choice is what the page has to move for.
+        interface.until("document.querySelector('.settings-page.is-privacy .option')");
+        interface.eval(
+            "[...document.querySelectorAll('.settings-page .option')].at(-1).scrollIntoView()",
+        );
         interface.until("document.querySelector('.settings-page').scrollTop > 0");
         is_whole();
         assert_eq!(interface.eval("document.body.scrollTop"), 0);

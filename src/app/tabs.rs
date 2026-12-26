@@ -7,15 +7,24 @@ use std::time::Instant;
 pub use groups::{Group, GroupId};
 
 use super::tab::{Kind, Tab, TabId};
+use crate::clock;
 
-/// Tabs kept in memory for "reopen closed tab".
-const MAX_CLOSED: usize = 25;
+/// Closed tabs kept in memory: more than what is usually closed in a day.
+const MAX_CLOSED: usize = 200;
 
-/// What is needed to open a closed tab again.
+/// What is needed to open a closed tab again, and to find it in a list.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ClosedTab {
+    /// The one that the tab had. No other tab ever has it.
+    pub id: TabId,
     pub url: String,
+    /// Empty when it was not the one of this address.
+    pub title: String,
+    /// The same for its icon.
+    pub has_icon: bool,
     pub index: usize,
+    /// Milliseconds since 1970.
+    pub time: u64,
 }
 
 #[derive(Default)]
@@ -66,15 +75,18 @@ impl Tabs {
     }
 
     pub fn select(&mut self, id: TabId) {
+        let now = Instant::now();
         if self.get(id).is_some() && self.active != Some(id) {
             if let Some(left) = self.active_mut() {
-                left.sleep.hidden_since = Some(Instant::now());
+                left.sleep.hidden_since = Some(now);
+                left.last_needed = now;
             }
             self.last_left = self.active;
             self.active = Some(id);
         }
         if let Some(tab) = self.active_mut() {
             tab.was_chosen = true;
+            tab.last_needed = now;
             tab.has_news = false;
         }
     }
@@ -112,9 +124,16 @@ impl Tabs {
         let tab = self.list.remove(index);
         // A bubble leaves nothing behind.
         if tab.kind == Kind::Page && !tab.shown_url().is_empty() && tab.bubble.is_none() {
+            let url = tab.shown_url();
+            // The page on screen, and its name, can be those of another site until this one arrives.
+            let is_arrived = tab.url.is_empty() || tab.url == url;
             self.closed.push(ClosedTab {
-                url: tab.shown_url().to_owned(),
+                id,
+                url: url.to_owned(),
+                title: if is_arrived { tab.shown_title() } else { "" }.to_owned(),
+                has_icon: is_arrived && tab.icon.is_some(),
                 index,
+                time: clock::milliseconds(),
             });
             if self.closed.len() > MAX_CLOSED {
                 self.closed.remove(0);
@@ -143,8 +162,18 @@ impl Tabs {
         Some(tab)
     }
 
+    /// The last one first.
+    pub fn closed(&self) -> impl Iterator<Item = &ClosedTab> {
+        self.closed.iter().rev()
+    }
+
     pub fn take_closed(&mut self) -> Option<ClosedTab> {
         self.closed.pop()
+    }
+
+    pub fn take_closed_tab(&mut self, id: TabId) -> Option<ClosedTab> {
+        let index = self.closed.iter().position(|closed| closed.id == id)?;
+        Some(self.closed.remove(index))
     }
 
     pub fn has_closed(&self) -> bool {
@@ -167,106 +196,7 @@ impl Tabs {
         };
         tab.map(|tab| tab.id)
     }
-
-    pub fn reorder(&mut self, id: TabId, index: usize) {
-        if let Some(from) = self.position(id) {
-            let tab = self.list.remove(from);
-            self.list.insert(index.min(self.list.len()), tab);
-        }
-    }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn tabs(count: usize) -> Tabs {
-        let mut tabs = Tabs::default();
-        for number in 0..count {
-            let tab = tabs.add(Kind::Page, None);
-            tab.url = format!("https://example.com/{number}");
-        }
-        tabs.select(1);
-        tabs
-    }
-
-    fn order(tabs: &Tabs) -> Vec<TabId> {
-        tabs.iter().map(|tab| tab.id).collect()
-    }
-
-    #[test]
-    fn closing_selects_the_neighbour() {
-        let mut tabs = tabs(3);
-        tabs.select(2);
-        tabs.close(2);
-        assert_eq!(tabs.active_id(), Some(3));
-        tabs.close(3);
-        assert_eq!(tabs.active_id(), Some(1));
-        tabs.close(1);
-        assert_eq!(tabs.active_id(), None);
-    }
-
-    #[test]
-    fn the_last_tab_left_stays_the_same_when_nothing_was_left() {
-        let mut tabs = tabs(3);
-        let is_hidden = |tabs: &Tabs, id| tabs.get(id).unwrap().sleep.hidden_since.is_some();
-        assert_eq!(tabs.last_left(), None);
-        tabs.select(2);
-        assert_eq!(tabs.last_left(), Some(1));
-        assert!(is_hidden(&tabs, 1));
-        tabs.select(2);
-        assert_eq!(tabs.last_left(), Some(1));
-        assert!(!is_hidden(&tabs, 2));
-        tabs.close(2);
-        tabs.select(3);
-        assert_eq!(tabs.last_left(), Some(1));
-    }
-
-    #[test]
-    fn closing_a_child_goes_back_to_its_opener() {
-        let mut tabs = tabs(3);
-        let place = tabs.position_after(1);
-        let child = tabs.add(Kind::Page, place);
-        child.opener = Some(1);
-        let child = child.id;
-        assert_eq!(order(&tabs), [1, child, 2, 3]);
-        assert_eq!(tabs.position_after(1), Some(2));
-        tabs.select(child);
-        tabs.close(child);
-        assert_eq!(tabs.active_id(), Some(1));
-    }
-
-    #[test]
-    fn closed_tabs_come_back_in_reverse_order() {
-        let mut tabs = tabs(3);
-        tabs.close(1);
-        tabs.close(3);
-        assert_eq!(
-            tabs.take_closed(),
-            Some(ClosedTab {
-                url: "https://example.com/2".into(),
-                index: 1
-            })
-        );
-        assert_eq!(
-            tabs.take_closed(),
-            Some(ClosedTab {
-                url: "https://example.com/0".into(),
-                index: 0
-            })
-        );
-        assert_eq!(tabs.take_closed(), None);
-    }
-
-    #[test]
-    fn moving_around() {
-        let mut tabs = tabs(3);
-        assert_eq!(tabs.neighbour(-1), Some(3));
-        assert_eq!(tabs.neighbour(1), Some(2));
-        assert_eq!(tabs.at_shortcut(1), Some(2));
-        assert_eq!(tabs.at_shortcut(8), Some(3));
-        assert_eq!(tabs.at_shortcut(5), None);
-        tabs.reorder(1, 9);
-        assert_eq!(order(&tabs), [2, 3, 1]);
-    }
-}
+mod tests;

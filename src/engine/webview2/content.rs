@@ -22,13 +22,13 @@ pub const ORIGIN: &str = "https://brume.invalid";
 /// Host of `ORIGIN`. The engine must never look for it on the network.
 pub(super) const HOST: &str = "brume.invalid";
 
-/// Answers every request of the interface with `source`, which receives the path.
+/// Answers every request of the interface with `source`, which receives the path and what follows `?`.
 pub(super) fn interface(source: Source) -> Answers {
     Answers {
         policy: POLICY,
         source: Box::new(move |uri| {
             let path = uri.strip_prefix(ORIGIN)?;
-            source(path.split(['?', '#']).next().unwrap_or_default())
+            source(path.split('#').next().unwrap_or_default())
         }),
     }
 }

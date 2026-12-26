@@ -1,0 +1,207 @@
+/* Pixel: the bar, the page under it and the column. Edges and spaces are whole cells. */
+
+:root[data-style="cells"] {
+  --column: clamp(220px, 30vw, 304px);
+
+  [data-colour="0"] {
+    --group: #2fc487;
+  }
+
+  [data-colour="1"] {
+    --group: #6f98ff;
+  }
+
+  [data-colour="2"] {
+    --group: #c583f5;
+  }
+
+  [data-colour="3"] {
+    --group: #f79a3e;
+  }
+
+  /* The line around the page is a shadow: the page itself fills the whole card. */
+  main,
+  .is-vertical main {
+    margin: var(--cell) calc(12px + var(--cell)) calc(12px + var(--cell)) var(--cell);
+    border: 0;
+    border-radius: var(--cell);
+    box-shadow:
+      0 0 0 var(--cell) var(--line-strong),
+      0 0 0 30px var(--mist);
+  }
+
+  .is-horizontal main {
+    margin-left: calc(12px + var(--cell));
+  }
+
+  .is-bare main {
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  main > * {
+    border-radius: var(--cell);
+  }
+
+  /* Bar */
+
+  .toolbar {
+    padding-left: 12px;
+  }
+
+  .toolbar .icon-button {
+    width: 40px;
+    height: 40px;
+    color: var(--ink);
+  }
+
+  .is-vertical > .toolbar:has(+ .sidebar:not(.is-collapsed)) .column-button {
+    margin-right: calc(var(--column) - 12px - 40px);
+  }
+
+  .address {
+    max-width: 660px;
+  }
+
+  .address-box {
+    height: 42px;
+    padding: 0 2px 0 10px;
+    border: var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--raised);
+    font-size: 15px;
+  }
+
+  .address-box:hover {
+    background: color-mix(in oklab, var(--raised), var(--ink) 4%);
+  }
+
+  .address .icon-button,
+  .site-button,
+  .chip {
+    height: 34px;
+    border-radius: var(--radius);
+    font-size: 15px;
+  }
+
+  .address .icon-button {
+    width: 36px;
+    margin: 0;
+    color: var(--ink-soft);
+  }
+
+  .chip {
+    color: var(--ink);
+    font-weight: 650;
+  }
+
+  .readable strong {
+    font-weight: 600;
+  }
+
+  .window-controls,
+  .tab-strip .window-controls {
+    align-self: stretch;
+    height: auto;
+    margin: 0 8px 0 10px;
+  }
+
+  .window-control {
+    width: 44px;
+  }
+
+  /* At the top */
+
+  .tab-strip {
+    height: 52px;
+    padding: 8px 0 0 12px;
+  }
+
+  .tab-strip .tab {
+    height: 44px;
+  }
+
+  .tab-strip .tab.is-active {
+    box-shadow: inset 0 calc(var(--cell) * -2) 0 var(--lamp-fill);
+  }
+
+  .is-horizontal .toolbar {
+    height: var(--bar);
+  }
+}
+
+/* Narrow: only the icons. */
+:root[data-style="cells"] .sidebar.is-collapsed {
+  width: 72px;
+  padding: 2px 12px 0;
+
+  .tabs {
+    margin: 0 -12px;
+    padding: 0 12px;
+  }
+
+  .find-tab {
+    height: 42px;
+    border-radius: var(--radius);
+  }
+
+  .pin,
+  .tab,
+  .new-tab {
+    width: 48px;
+    height: 42px;
+    padding: 0;
+    border-radius: var(--radius);
+    justify-content: center;
+  }
+
+  .pin .site-icon {
+    width: var(--icon);
+    height: var(--icon);
+    line-height: var(--icon);
+  }
+
+  .group-head {
+    width: 48px;
+    height: 50px;
+  }
+
+  .group-tiles {
+    grid-template-columns: 16px 16px;
+    gap: 4px;
+    width: 48px;
+    height: 48px;
+    padding: 4px;
+    border: var(--cell) solid var(--group);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .group-head:hover .group-tiles {
+    background: color-mix(in srgb, var(--group) 35%, var(--mist));
+  }
+
+  .group-tiles :is(.site-icon, .icon, .wait) {
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+  }
+
+  .group-tabs::before {
+    top: 2px;
+    bottom: 2px;
+    left: -8px;
+  }
+
+  .group-tabs::after {
+    content: none;
+  }
+
+  .column-foot {
+    height: 52px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}

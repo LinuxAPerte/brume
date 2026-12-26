@@ -3,7 +3,6 @@
 import { change, send, state, view } from "./bridge.js";
 import { h } from "./dom.js";
 import { percent, t } from "./i18n.js";
-import { isSimple } from "./look.js";
 import { icon, iconButton } from "./parts.js";
 import { openPanel, togglePanel } from "./panels.js";
 import { moveInResults, resultList, showCurrent } from "./results.js";
@@ -128,7 +127,7 @@ export function searchField() {
     h(
       "div",
       { class: "search-box" },
-      isSimple() ? icon("magnifying-glass") : h("span", { class: "prompt-sign", "aria-hidden": "true" }, "›"),
+      icon("magnifying-glass"),
       input,
     ),
     suggestions,

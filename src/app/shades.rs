@@ -1,4 +1,7 @@
-//! The colours of the simple style that come from the one of the user. What is written with them can always be read.
+//! The colours that come from the one of the user: here those of the simple style, and in `cells` those of the other one.
+//! What is written with them can always be read.
+
+pub(super) mod cells;
 
 use serde::Serialize;
 
@@ -16,10 +19,12 @@ pub(super) struct Shades {
     edge: Colour,
 }
 
-/// What is behind the colours. The same values are in `ui/css/simple/theme.css`.
+/// What is behind the colours. The same values are in the `theme.css` of each style.
 struct Ground {
     is_light: bool,
     ink: &'static str,
+    /// What is written on a strong colour, in the light.
+    paper: &'static str,
     behind: [&'static str; 3],
     /// Lightness and strength of the faint shade.
     soft: (f64, f64),
@@ -28,16 +33,17 @@ struct Ground {
 const LIGHT: Ground = Ground {
     is_light: true,
     ink: "#16181d",
+    paper: "#ffffff",
     behind: ["#f1f2f5", "#fafafb", "#ffffff"],
     soft: (0.935, 0.045),
 };
 const DARK: Ground = Ground {
     is_light: false,
     ink: "#14161a",
+    paper: "#ffffff",
     behind: ["#1b1c20", "#212226", "#2b2c31"],
     soft: (0.35, 0.055),
 };
-const WHITE: &str = "#ffffff";
 
 /// Contrast that the rules for readable texts ask for.
 const READABLE: f64 = 4.5;
@@ -174,18 +180,23 @@ fn shades_on(accent: &str, ground: &Ground) -> Shades {
             text,
         };
     }
-    let is_for_white = contrast(accent, WHITE) >= 3.2;
-    let fill = if is_for_white {
-        readable(accent, &[WHITE], step)
+    let is_for_paper = contrast(accent, ground.paper) >= 3.2;
+    let fill = if is_for_paper {
+        readable(accent, &[ground.paper], step)
     } else {
         accent.to_owned()
     };
-    let strong = Seen::of(&fill).lighter(if is_for_white { -0.06 } else { 0.05 });
+    let strong = Seen::of(&fill).lighter(if is_for_paper { -0.06 } else { 0.05 });
     // A pale colour keeps its own look, with an edge that can be seen.
     let has_edge = contrast(&fill, first) >= 3.0;
     Shades {
         strong: strong.shown(),
-        on: if is_for_white { WHITE } else { ground.ink }.into(),
+        on: if is_for_paper {
+            ground.paper
+        } else {
+            ground.ink
+        }
+        .into(),
         edge: if has_edge { &fill } else { &text }.clone(),
         soft,
         fill,

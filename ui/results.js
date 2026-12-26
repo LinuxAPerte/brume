@@ -1,6 +1,7 @@
 // A text field with a list of results driven by the arrow keys.
 
 import { h } from "./dom.js";
+import { icon } from "./icons/index.js";
 
 /**
  * Keys that move in the list. Returns `true` when the key was used.
@@ -61,6 +62,7 @@ function row(list, item, index, isCurrent, run) {
     item.place && h("span", { class: "result-place" }, item.place),
     item.detail && h("span", { class: "result-detail" }, item.detail),
     item.hint && h("span", { class: "result-hint" }, item.hint),
+    isCurrent && icon("enter", "is-cue"),
   );
 }
 

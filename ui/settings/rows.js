@@ -1,23 +1,22 @@
-// Rows of the settings, the same in both styles.
+// Rows of the settings.
 
 import { stroke } from "../art.js";
 import { send, setting, state, view } from "../bridge.js";
 import { h } from "../dom.js";
-import { date, t } from "../i18n.js";
-import { isSimple } from "../look.js";
+import { t } from "../i18n.js";
 import { button, icon, option, toggle } from "../parts.js";
 import { siteList } from "../sites.js";
 
 export function choice(id, value, values, onchange, icons = {}) {
   return h(
     "div",
-    { class: "choice", role: "radiogroup", "aria-labelledby": `${id}-label`, key: id },
+    { class: "choice", "data-choice": id, role: "radiogroup", "aria-labelledby": `${id}-label`, key: id },
     values.map((name) =>
       h(
         "label",
-        { class: name === value ? "is-chosen" : "", key: name },
+        { class: name === value ? "is-chosen" : "", "data-value": name, key: name },
         h("input", { type: "radio", name: id, checked: name === value, onchange: () => onchange(name) }),
-        isSimple() && icons[name] && icon(icons[name]),
+        icons[name] && icon(icons[name]),
         h("span", { class: "steady", "data-text": t(`${id}.${name}`) }, t(`${id}.${name}`)),
       ),
     ),
@@ -29,7 +28,7 @@ export function choiceRow(id, title, detail, value, values, onchange, icons = {}
   return h(
     "div",
     { class: "option", key: id },
-    isSimple() && icons.row && icon(icons.row),
+    icons.row && icon(icons.row),
     h("div", { class: "option-text" }, h("span", { id: `${id}-label` }, title), detail && h("p", {}, detail)),
     choice(id, value, values, onchange, icons),
   );
@@ -40,52 +39,10 @@ export function switchRow(id, title, detail, name, symbol) {
   return option(id, title, detail, toggle(id, isOn, (value) => setting(name, value)), symbol);
 }
 
-export function filterState() {
-  const { blocker } = state;
-  if (blocker.updating) return t("filters.updating");
-  if (blocker.phase === "failed") return t("filters.failed");
-  if (!blocker.updated) return t("filters.missing");
-  const text = t("filters.ready", { count: blocker.filters, date: date(blocker.updated) });
-  return blocker.updateFailed ? `${text} ${t("filters.update-failed")}` : text;
-}
-
-const filterRow = () =>
-  h(
-    "div",
-    { class: "option", key: "filters" },
-    h(
-      "div",
-      { class: "option-text" },
-      h("span", {}, t("filters.title")),
-      h("p", { role: "status" }, filterState()),
-    ),
-    button(t("filters.update"), () => send("update-filters"), {
-      disabled: state.blocker.updating || state.blocker.phase !== "ready",
-    }),
-  );
-
 export const connection = () => [
-  switchRow("https", t("settings.https"), t("settings.https-detail"), "httpsOnly", "shield-lock"),
+  switchRow("https", t("settings.https"), t("settings.https-detail"), "httpsOnly", "encrypt"),
   switchRow("links", t("settings.links"), t("settings.links-detail"), "cleanLinks", "link"),
 ];
-
-export function privacy() {
-  return [
-    switchRow("blocker", t("settings.blocker"), t("settings.blocker-detail"), "blocker"),
-    filterRow(),
-    connection(),
-    h(
-      "div",
-      { class: "option", key: "erase" },
-      h(
-        "div",
-        { class: "option-text" },
-        h("span", {}, t("settings.erase")),
-        h("p", {}, t("settings.erase-detail")),
-      ),
-    ),
-  ];
-}
 
 export function memoryRow() {
   const { memorySaver } = state.settings;
@@ -99,6 +56,17 @@ export function memoryRow() {
     { row: "moon" },
   );
 }
+
+export const forgottenRow = () =>
+  choiceRow(
+    "forgotten",
+    t("settings.close-forgotten"),
+    t("settings.close-forgotten-detail"),
+    state.settings.closeForgotten,
+    ["never", "day", "week", "month"],
+    (value) => setting("closeForgotten", value),
+    { row: "calendar" },
+  );
 
 export const memory = () => [memoryRow(), siteList("awake", state.settings.awakeSites)];
 

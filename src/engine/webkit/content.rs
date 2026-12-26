@@ -13,13 +13,13 @@ pub(super) const BRIDGE: &str = include_str!("bridge.js");
 /// Name of the handler that `bridge.js` writes to.
 pub(super) const HANDLER: &str = "brume";
 
-/// Answers every request of `context` with `source`, which receives the path.
+/// Answers every request of `context` with `source`, which receives the path and what follows `?`.
 pub(super) fn serve(context: &webkit::WebContext, source: Source) {
     context.register_uri_scheme(SCHEME, move |request| {
         let address = request.uri().unwrap_or_default();
         let content = address
             .strip_prefix(ORIGIN)
-            .and_then(|path| source(path.split(['?', '#']).next().unwrap_or_default()));
+            .and_then(|path| source(path.split('#').next().unwrap_or_default()));
         match content {
             Some(content) => answer(request, content),
             None => request.finish_error(&mut glib::Error::new(

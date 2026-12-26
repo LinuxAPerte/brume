@@ -1,0 +1,184 @@
+/* Pixel: what opens above the page. The shadows are sharp, and the chosen line is full of the colour. */
+
+:root[data-style="cells"] {
+  .menu {
+    min-width: 316px;
+  }
+
+  /* A long menu goes up as far as it needs. */
+  .menu:not(.is-above, .is-branch) {
+    translate: 0 round(down, min(0px, 100vh - var(--y) - 100% - 8px), var(--cell));
+  }
+
+  /* Whole in a small window. Without `--start` this is not valid, and `--end` decides alone. */
+  .popover:not(.is-centred) {
+    left: clamp(8px, var(--start), 100vw - 392px);
+  }
+
+  .menu-item,
+  .menu-row {
+    height: 38px;
+    padding: 0 10px;
+    border-radius: var(--radius-small);
+  }
+
+  .menu-item > .icon {
+    color: var(--ink-soft);
+  }
+
+  .menu-item > .icon:last-child {
+    width: var(--icon);
+    height: var(--icon);
+  }
+
+  .menu-item:is(:hover, :focus-visible):not(:disabled),
+  .menu-item[aria-expanded="true"] {
+    background: var(--lamp-fill);
+    color: var(--on-lamp);
+  }
+
+  .menu-item:is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) :is(.icon, kbd) {
+    color: inherit;
+  }
+
+  .menu-item:focus-visible {
+    outline: none;
+  }
+
+  .menu kbd {
+    font-size: 12.5px;
+  }
+
+  .menu hr {
+    height: var(--cell);
+    margin: 6px 4px;
+    border: 0;
+    background: var(--line);
+  }
+
+  .menu.is-branch {
+    min-width: 228px;
+  }
+
+  .menu-colour {
+    width: 16px;
+    height: 16px;
+    margin: 0 4px;
+    border-radius: var(--radius-small);
+  }
+
+  .update-card {
+    border: var(--border-strong);
+  }
+
+  /* Search: the tabs stay clear, and only the page goes dark. */
+
+  .backdrop.is-dim {
+    background: linear-gradient(rgb(8 10 18 / 45%) 0 0) var(--page) no-repeat;
+  }
+
+  .palette {
+    left: clamp(16px, 50% - 368px, 100% - 864px);
+    width: min(848px, 100% - 32px);
+    max-height: min(600px, 100vh - var(--place) - 24px);
+    border-radius: var(--radius);
+  }
+
+  .palette-body {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 14px;
+  }
+
+  .palette-field {
+    gap: 14px;
+    height: 68px;
+    padding: 0 18px;
+    border-bottom: var(--border-strong);
+  }
+
+  .palette-field .field-text {
+    font: 400 var(--title-size)/32px "Departure Mono", monospace;
+  }
+
+  .palette .result-title {
+    padding: 12px 10px 6px;
+    font-size: 14.5px;
+    font-weight: 650;
+  }
+
+  .palette .result {
+    height: 46px;
+    padding: 0 10px;
+    border-radius: var(--radius);
+    font-size: 16px;
+  }
+
+  .palette-body .result:has(.result-place) {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    height: 54px;
+  }
+
+  .palette-body .result > .icon:first-child {
+    margin: 0 4px;
+  }
+
+  .palette .result[aria-selected="true"] {
+    background: var(--lamp-fill);
+    color: var(--on-lamp);
+  }
+
+  .palette .result .site-icon {
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    line-height: 32px;
+  }
+
+  .palette mark {
+    font-weight: 800;
+  }
+
+  .palette-body .result .result-place {
+    font-size: 14px;
+  }
+
+  .is-cue {
+    margin-left: auto;
+  }
+
+  /* The list of a group, and a look at a page */
+
+  .tile-page {
+    border: var(--border-strong);
+    border-radius: var(--radius);
+  }
+
+  .group-card.is-list {
+    left: max(8px, min(var(--x) + 4px, 100% - 692px));
+    width: min(676px, 100% - 16px);
+  }
+
+  .group-card .group-body {
+    grid-template-columns: minmax(0, 1fr) 292px;
+  }
+
+  .group-card header {
+    min-height: 40px;
+    color: var(--ink-soft);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .group-card .tab {
+    height: 38px;
+  }
+
+  .group-card .tab.is-active {
+    background: var(--mist);
+  }
+
+  .look-at strong {
+    font-size: 16px;
+    font-weight: 680;
+  }
+}

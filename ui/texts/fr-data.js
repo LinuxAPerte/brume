@@ -75,8 +75,6 @@ export const FR_DATA = {
   "import.clear": "Effacer",
 
   "vault.title": "Mots de passe",
-  "vault.detail":
-    "Chiffrés sur ce PC pour votre compte Windows. Sur la page d’un site, la clé dans la barre d’adresse remplit le formulaire.",
   "vault.empty": "Aucun mot de passe enregistré.",
   "vault.filter": "Chercher un site ou un nom",
   "vault.no-name": "sans nom",

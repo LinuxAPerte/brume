@@ -43,14 +43,8 @@
   gap: 8px;
 }
 
-.import-tools .input,
-.vault-filter {
+.import-tools .input {
   flex: 1 1 200px;
-}
-
-.vault-filter {
-  width: 100%;
-  margin-top: 12px;
 }
 
 /* The buttons that end the assistant stay in sight under a long list. */
@@ -142,20 +136,6 @@
 .vault-help {
   padding-top: 12px;
   color: var(--ink-soft);
-}
-
-.logins-list li {
-  flex-wrap: wrap;
-  /* The same height with its icons and with its question, if the name of the site leaves enough room. */
-  min-height: 40px;
-  gap: 2px 8px;
-  padding-block: 4px;
-}
-
-/* The site is what the user looks for. */
-.logins-list .answer {
-  max-width: 40%;
-  text-align: right;
 }
 
 .revealed {

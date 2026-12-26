@@ -75,8 +75,6 @@ export const EN_DATA = {
   "import.clear": "Erase",
 
   "vault.title": "Passwords",
-  "vault.detail":
-    "Encrypted on this PC for your Windows account. On a site’s page, the key in the address bar fills the form.",
   "vault.empty": "No saved passwords.",
   "vault.filter": "Search for a site or a name",
   "vault.no-name": "no name",

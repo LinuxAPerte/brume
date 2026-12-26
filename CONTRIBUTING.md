@@ -21,7 +21,7 @@ they accept or not. An answer can take several days. A refusal is about the chan
 ## Report a problem
 
 First look at the [open issues](https://github.com/LinuxAPerte/brume/issues): someone may have written it already. If not,
-[open one](https://github.com/LinuxAPerte/brume/issues/new) with:
+[open one](https://github.com/LinuxAPerte/brume/issues/new/choose) with:
 
 1. what you did, step by step;
 2. what you expected;
@@ -81,8 +81,11 @@ On Windows:
 ```powershell
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo test --workspace --no-fail-fast
 ```
+
+A few tests are known to fail now and then: they are in [the list of what is open to help](docs/roadmap.md#to-help). Any other red
+test comes from the change.
 
 On Linux, the tests need `xvfb openbox xdotool dbus`, and only these run:
 

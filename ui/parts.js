@@ -2,10 +2,10 @@
 
 import { change, state } from "./bridge.js";
 import { h } from "./dom.js";
-import { icon, smallIcon } from "./icons/index.js";
+import { icon } from "./icons/index.js";
 import { isSimple } from "./look.js";
 
-export { icon, smallIcon };
+export { icon };
 
 /** Button made of an icon. `label` is read aloud and shown on hover. */
 export function iconButton(name, label, onclick, props = {}) {
@@ -13,7 +13,7 @@ export function iconButton(name, label, onclick, props = {}) {
   return h(
     "button",
     { type: "button", title: label, "aria-label": label, onclick, ...rest, class: `icon-button ${extra}` },
-    isSmall ? smallIcon(name) : icon(name),
+    icon(name, isSmall ? "is-small" : ""),
   );
 }
 
@@ -48,12 +48,12 @@ export function toggle(id, isOn, onchange, props = {}) {
   });
 }
 
-/** A line with a text, a detail and the control it names. Only the simple style shows the icon. */
+/** A line with a text, a detail and the control it names. */
 export function option(id, title, detail, control, symbol) {
   return h(
     "div",
     { class: "option", key: id },
-    isSimple() && symbol && icon(symbol),
+    symbol && icon(symbol),
     h(
       "div",
       { class: "option-text" },
@@ -64,29 +64,39 @@ export function option(id, title, detail, control, symbol) {
   );
 }
 
-/** Icon of a site, or the first letter of its name. */
-export function siteIcon(source, name) {
-  if (source) return h("img", { class: "site-icon", src: source, alt: "", key: source });
+/** Icons that could not be drawn in cells. */
+const lost = new Set();
+
+/** Icon of a site, or the first letter of its name. `cells` is how many it has on each side, in this style. */
+export function siteIcon(source, name, cells = 12) {
+  const inCells = !isSimple() && state.settings.siteIcons === "cells";
+  if (source && !(inCells && lost.has(source))) {
+    const onerror = () => {
+      lost.add(source);
+      change({});
+    };
+    return inCells
+      ? h("img", { class: "site-icon in-cells", src: `${source}?cells=${cells}`, alt: "", key: `${source}-${cells}`, onerror })
+      : h("img", { class: "site-icon", src: source, alt: "", key: source });
+  }
   const letter = (name ?? "").replace(/^www\./, "").trim().charAt(0).toUpperCase();
   return letter
     ? h("span", { class: "site-icon letter", "aria-hidden": "true", key: "letter" }, letter)
     : icon("globe");
 }
 
-export function tabIcon(tab) {
+export function tabIcon(tab, cells) {
   if (tab.veiled) return icon("eye-slash");
-  if (tab.kind === "settings") return icon(isSimple() ? "color-gear" : "gear");
-  if (tab.kind === "new-tab") {
-    return isSimple() ? h("img", { class: "site-icon", src: "art/logo.png", alt: "", key: "logo" }) : icon("mist");
-  }
+  if (tab.kind === "settings") return icon("color-gear");
+  if (tab.kind === "new-tab") return h("img", { class: "site-icon", src: "art/logo.png", alt: "", key: "logo" });
   if (tab.loading) return h("span", { class: "wait", key: "wait" });
   if (tab.problem) return icon("warning");
   if (tab.bubble) return icon("bubble");
-  return siteIcon(tab.icon && `icons/tabs/${tab.id}/${tab.icon}`, host(tab.url));
+  return siteIcon(tab.icon && `icons/tabs/${tab.id}/${tab.icon}`, host(tab.url), cells);
 }
 
-export function bookmarkIcon(bookmark) {
-  return siteIcon(bookmark.icon && `icons/bookmarks/${bookmark.icon}`, bookmark.title);
+export function bookmarkIcon(bookmark, cells) {
+  return siteIcon(bookmark.icon && `icons/bookmarks/${bookmark.icon}`, bookmark.title, cells);
 }
 
 export function host(address) {

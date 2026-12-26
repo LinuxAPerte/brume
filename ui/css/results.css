@@ -133,16 +133,6 @@
   font-size: 15px;
 }
 
-/* The sign of a terminal that waits. */
-.prompt-sign {
-  flex: none;
-  width: calc(var(--cell) * 12);
-  color: var(--lamp);
-  font: var(--title);
-  filter: url("#sharp");
-  text-align: center;
-}
-
 .palette .results {
   padding: 0 6px;
   scroll-padding: 40px 0 14px;

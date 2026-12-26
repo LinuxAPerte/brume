@@ -233,7 +233,7 @@ mod tests {
 
     #[test]
     fn the_groups_have_the_colours_of_the_page() {
-        let css = include_str!("../../ui/css/simple/column.css");
+        let css = include_str!("../../ui/css/shared/column.css");
         for (number, group) in GROUPS.iter().enumerate() {
             let start = format!("[data-colour=\"{number}\"] {{");
             let (_, rest) = css.split_once(&start).unwrap();

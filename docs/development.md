@@ -18,7 +18,7 @@ The interface is embedded in the binary. There is no other build step.
 ```
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo test --workspace --no-fail-fast
 cargo deny check
 ```
 
@@ -48,7 +48,7 @@ cargo test --features update-tests --test browser updates::
 Without the option, only the tests of what the real program refuses run. Both write the same `brume.exe`: do not run them at the
 same time in one folder of builds.
 
-They must all pass before each commit. `cargo-deny` checks the licences, the sources and the known
+They must all pass before each commit, except those of [the list of what is open to help](roadmap.md#to-help). `cargo-deny` checks the licences, the sources and the known
 vulnerabilities of the dependencies, with the rules of `deny.toml`.
 
 ## Speed
@@ -163,9 +163,10 @@ film is not measured hidden, and its ten tabs are measured with the first one in
 | `--browsers-dir <folder>` | Looks for the other browsers in the folders `Local` and `Roaming` of this one, instead of those of the user |
 | `--scale <number>` | Draws the interface at this scale, from 0.5 to 4, whatever the screen is |
 | `--sleep-after <seconds>,<seconds>[,<seconds>]` | Times after which a hidden tab stops if it cannot be closed, and is closed if it can, instead of those of the settings. The third one is for the last tab that was left. For tests only |
+| `--forget-after <seconds>` | Time after which a forgotten tab is closed, instead of the one of the settings, if they ask for it. For tests only |
 | `--memory-file <file>` | Reads the part of free memory in this file, as a percentage, instead of asking the system. For tests only |
 | `--engine-options <text>` | Adds options to the command line of the engine, under Windows and without the Mullvad mode. The last `--enable-features` replaces the others. For measures only |
-| `--native` | Brume draws its bars itself instead of asking the engine for a page. Unfinished, and off by default: see decision 65. The settings have it too, and `--web` wins over them |
+| `--native` | Brume draws its bars itself instead of asking the engine for a page. Unfinished, and off by default: see decision 65. The settings have it too, for the simple style, and `--web` wins over them |
 | `--web` | The interface is a page of the engine. It is so without this option, unless the settings ask for the other; the last one of the two wins |
 | `--style <simple or pixel>` | Shows this style, whatever the settings say |
 | `--choose-styles <first>[,<second>]` | Writes in the settings the styles that the user chose, the first one being shown, then ends without a window. For the installer |
@@ -277,6 +278,14 @@ $env:BRUME_FORMER_SETUP = "dist\0.3.0\brume-0.3.0-setup.exe"
 cargo test -p brume-setup --test setup -- --include-ignored
 ```
 
+Another one installs several versions one over the other, then opens every page of the settings of the last one, and changes its theme
+and its style:
+
+```
+$env:BRUME_SETUPS = "dist\0.4.0\brume-0.4.0-setup.exe;dist\0.4.2\brume-0.4.2-setup.exe"
+cargo test -p brume --test browser upgrade:: -- --ignored
+```
+
 A new installation shows the page of the styles, and so does an update of a version older than 0.4 when the user asks for it.
 Its pictures, in `installer/images`, are those of the real program. After a change of the interface, make them again:
 
@@ -297,6 +306,7 @@ and `{"id":2,"ask":"parts"}` what can be used and where. `{"id":3,"press":"Menu"
 
 ## Interface
 
-The colours, sizes and durations are in `ui/css/theme.css`. Texts are in `ui/texts`, with the same
-keys in each language: a test checks it. A new file in `ui` must be added to the table in
-`src/ui/mod.rs`.
+The colours, sizes and durations are in `ui/css/theme.css`. Then come `ui/css/simple/theme.css` for the simple style, `ui/css/shared`
+for the parts of both, and `ui/css/pixel`. Texts are in `ui/texts`, with the same
+keys in each language: a test checks it. A script is found by the `import` of another one, and a style sheet by its line in
+`ui/index.html`. A new picture or font must be added to the table in `src/ui/mod.rs`.

@@ -18,7 +18,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
-  # The former program is the one of the trial where the page had heard letters: the test must see them there.
+  # The former program is the one of a trial where the page had heard letters: the test must see them there. Its commit is a
+  # variable of the project, since the public history starts later. Without it, the test says that it proves nothing.
   letters:
     if: ${{ startsWith(github.ref_name, 'ci/letters') || startsWith(github.ref_name, 'ci/version') }}
     runs-on: windows-latest
@@ -37,7 +38,7 @@ jobs:
         if: ${{ startsWith(matrix.part, 'former') }}
         with:
           persist-credentials: false
-          ref: 2e04d3c1d6490ba8d41f2d386713d614410e41d8
+          ref: ${{ vars.FORMER_PROGRAM }}
           path: former
       - run: ./scripts/ci/letters.ps1 ${{ matrix.part }}
         shell: pwsh

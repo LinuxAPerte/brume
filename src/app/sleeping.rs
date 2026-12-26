@@ -34,8 +34,8 @@ impl App {
     }
 
     fn delays_of(&self, tab: &Tab) -> Option<Delays> {
-        let is_wanted = tab.sleep.is_wanted;
-        let usual = || is_wanted.then(|| Delays::of(MemorySaver::default()))?;
+        let is_wanted = || tab.sleep.is_wanted || self.is_forgotten(tab);
+        let usual = || is_wanted().then(|| Delays::of(MemorySaver::default()))?;
         let delays = self.delays().or_else(usual)?;
         let is_chosen = self.shortage.hurries(tab.id);
         Some(if is_chosen {
@@ -50,7 +50,7 @@ impl App {
     }
 
     /// Furthest step that this tab can reach without losing anything that the browser knows of.
-    fn deepest_step(&self, tab: &Tab) -> Step {
+    pub(super) fn deepest_step(&self, tab: &Tab) -> Step {
         let Ok(url) = Url::parse(&tab.url) else {
             return Step::Awake;
         };
@@ -71,6 +71,10 @@ impl App {
             answers.is_some_and(|answers| answers.get(&Permission::Notifications) == Some(&true));
         if is_messenger(&url) || notifies {
             return Step::Light;
+        }
+        // Its view is gone already, and nothing was being written in the page.
+        if tab.sleep.step == Step::Closed {
+            return Step::Closed;
         }
         let is_linked =
             |other: &Tab| other.opener == Some(tab.id) && other.has_opener && other.view.is_some();
@@ -125,6 +129,7 @@ impl App {
     /// Called every few seconds.
     pub(super) fn let_tabs_sleep(&mut self) {
         self.look_at_memory();
+        self.close_forgotten_tabs();
         let tabs: Vec<_> = self.tabs.iter().map(|tab| tab.id).collect();
         for id in tabs {
             let Some(tab) = self.tabs.get(id) else {

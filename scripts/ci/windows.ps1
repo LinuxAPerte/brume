@@ -74,9 +74,6 @@ elseif ($part -eq 'drawn') {
     # Last, once nothing is proved any more: real pictures for the page that presents the project.
     $seconds = [Math]::Min(240, (Get-Left) - 20)
     if ($seconds -gt 60) {
-        Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" "`r`n127.0.0.1 boutique.example facture.example pisteur.example"
-        # A service of this machine keeps the port 80. Without it, the addresses of the pictures show another port.
-        net stop http /y 2>&1 | Out-Host
         foreach ($try in 1, 2) {
             Step 'the pictures of the presentation' {
                 As-User "set BRUME_PICTURES=$root\results\pictures&& `"$browser`" --exact --ignored --show-output portraits::the_program_as_it_is" "portraits-$try" $seconds
@@ -107,7 +104,7 @@ else {
     # The first commands of README.md.
     Step 'the commands of the page' {
         Push-Location target\dist
-        Get-FileHash brume-0.4.0-setup.exe | Format-List | Out-Host
+        Get-FileHash brume-*-setup.exe | Format-List | Out-Host
         Get-ChildItem | Select-Object Length, Name | Out-Host
         Pop-Location
     }

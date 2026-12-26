@@ -9,7 +9,7 @@ use super::{
     App,
     tab::{Kind, Tab, TabId},
 };
-use crate::{privacy::site::site_of, storage::settings::Style};
+use crate::privacy::site::site_of;
 
 /// Fewer loose tabs can be seen at once.
 const MANY: usize = 20;
@@ -46,7 +46,7 @@ impl App {
     /// How many tabs would go in how many groups.
     pub(super) fn possible_groups_state(&self) -> Value {
         let groups = self.possible_groups();
-        if groups.is_empty() || self.settings.style != Style::Simple {
+        if groups.is_empty() {
             return Value::Null;
         }
         json!({ "groups": groups.len(), "tabs": groups.values().map(Vec::len).sum::<usize>() })
@@ -69,7 +69,7 @@ impl App {
 
     /// The other tab where this page already is.
     pub(super) fn where_it_is_open(&self, url: &Url) -> Option<TabId> {
-        if !self.settings.offer_open_tab || self.settings.style != Style::Simple {
+        if !self.settings.offer_open_tab {
             return None;
         }
         let wanted = self.chosen(url).url;

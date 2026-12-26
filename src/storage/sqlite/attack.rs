@@ -195,7 +195,7 @@ fn sums(content: &mut [u8], page: usize) {
     let big = content[3] & 1 == 1;
     let mut s = [0u32; 2];
     let add = |bytes: &[u8], s: &mut [u32; 2]| {
-        for p in bytes.chunks_exact(8) {
+        for p in bytes.as_chunks::<8>().0 {
             let w = |at: usize| {
                 let w: [u8; 4] = p[at..at + 4].try_into().unwrap();
                 if big {

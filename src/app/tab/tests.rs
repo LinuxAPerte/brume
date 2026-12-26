@@ -12,6 +12,13 @@ fn navigation(id: u64, url: &str) -> Navigation {
 }
 
 #[test]
+fn knows_when_it_was_opened() {
+    let before = clock::milliseconds();
+    let tab = Tab::new(1, Kind::Page);
+    assert!((before..=clock::milliseconds()).contains(&tab.opened));
+}
+
+#[test]
 fn counts_blocked_requests_by_host() {
     let mut tab = Tab::new(1, Kind::Page);
     for host in ["a.example", "b.example", "a.example"] {

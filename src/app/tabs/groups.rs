@@ -8,7 +8,7 @@ use crate::app::tab::{Tab, TabId};
 
 pub type GroupId = u32;
 
-/// Number of colours in `ui/css/simple/tabs.css`.
+/// Number of colours in `ui/css/shared/column.css`.
 const COLOURS: u8 = 4;
 /// Longer names are cut.
 const MAX_NAME: usize = 40;

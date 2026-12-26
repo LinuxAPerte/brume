@@ -1,0 +1,137 @@
+/* What moves in the settings, and when the theme changes. The pixels go by steps, the simple style glides. */
+
+:root {
+  --glide: 220ms steps(6);
+}
+
+:root[data-style="simple"] {
+  --glide: 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* What glides goes under what stays, which keeps the clicks. The held tab goes above them. */
+.tabs {
+  isolation: isolate;
+}
+
+.tabs :is(.tab, .group-head, .new-tab) {
+  position: relative;
+  z-index: 1;
+}
+
+.tabs .tab[data-held] {
+  z-index: 2;
+  box-shadow: var(--shadow);
+  transition: none;
+}
+
+:root[data-style="simple"] .tab[data-held] {
+  box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
+}
+
+/* `reveal.js` opens the new theme in a circle above the former one. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.settings-content > *,
+.settings-body > * {
+  animation: rise var(--glide) backwards;
+}
+
+:is(.settings-content, .settings-body) > :nth-child(2) {
+  animation-delay: 35ms;
+}
+
+:is(.settings-content, .settings-body) > :nth-child(3) {
+  animation-delay: 70ms;
+}
+
+:is(.settings-content, .settings-body) > :nth-child(n + 4) {
+  animation-delay: 105ms;
+}
+
+/* The mark of the choice slides to the new one. */
+@supports (anchor-name: --chosen) {
+  .choice {
+    position: relative;
+    anchor-scope: --chosen;
+    isolation: isolate;
+  }
+
+  .choice::before,
+  .settings-index::before {
+    position: absolute;
+    z-index: -1;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    border-radius: var(--radius);
+    content: "";
+    transition: inset var(--glide);
+  }
+
+  .choice::before {
+    background: var(--lamp-fill);
+    position-anchor: --chosen;
+  }
+
+  .choice label.is-chosen,
+  :root[data-style="simple"] .choice label.is-chosen {
+    background: none;
+    box-shadow: none;
+    anchor-name: --chosen;
+  }
+
+  :root[data-style="simple"] .choice::before {
+    border-radius: 7px;
+    background: light-dark(#ffffff, #5b5e68);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+  }
+
+  .settings-index {
+    isolation: isolate;
+  }
+
+  .settings-index::before {
+    background: var(--raised);
+    box-shadow: inset calc(var(--cell) * 2) 0 0 var(--lamp-fill);
+    position-anchor: --section;
+  }
+
+  .settings-index button[aria-current="true"] {
+    background: none;
+    box-shadow: none;
+    anchor-name: --section;
+  }
+}
+
+.choice label {
+  transition:
+    background var(--fast) var(--ease),
+    color var(--glide);
+}
+
+/* The pixels already have keys that go down. */
+:root[data-style="simple"] {
+  :is(.home-card, .picture-choice, .settings-page .button, .accents button) {
+    transition:
+      background var(--fast) var(--ease),
+      box-shadow var(--glide),
+      scale var(--glide);
+  }
+
+  :is(.home-card, .picture-choice, .settings-page .button, .accents button):active:not(:disabled) {
+    scale: 0.97;
+  }
+
+  .picture-choice input {
+    transition: box-shadow var(--glide);
+  }
+}

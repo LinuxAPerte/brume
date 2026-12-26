@@ -1,20 +1,16 @@
 //! Real pictures of the program for the page that presents the project. They prove nothing, and are only made when asked for:
 //! `BRUME_PICTURES` names their folder.
 
-use std::{env, fs, net::TcpListener, path::Path, thread, time::Duration};
+use std::{env, fs, path::Path, thread, time::Duration};
 
 use serde_json::json;
 
 use crate::{
     harness::{Browser, profile::Profile, wait_until},
+    proxy::Proxy,
     sealed::type_in,
     server::{Answer::*, Site},
 };
-
-/// The names ending with `.example` must be this computer: scripts/ci/windows.ps1 says it to the machine of GitHub.
-const OPTIONS: [&str; 2] = ["--scale", "2"];
-/// The port that an address does not show. Windows may keep it: the pictures then show another one.
-const PORT: u16 = 80;
 
 const ACCOUNT: &str = "<!doctype html><meta charset=utf-8><title>TITLE</title><style>
 body { font: 17px system-ui; margin: 0; padding: 34px 0; background: #fff; color: #0a0b12; }
@@ -44,24 +40,21 @@ fn the_program_as_it_is() {
         ("english", "Create your account", "Send"),
     ] {
         let account = ACCOUNT.replace("TITLE", title).replace("SEND", send);
-        let is_free = TcpListener::bind(("127.0.0.1", PORT)).is_ok();
-        let site = Site::start_at(
-            if is_free { PORT } else { 0 },
-            &[
-                ("/compte", Page(account.leak())),
-                ("/facture", Page(INVOICE)),
-                ("/facture.pdf.exe", File),
-            ],
-        );
+        let site = Site::start(&[
+            ("/compte", Page(account.leak())),
+            ("/facture", Page(INVOICE)),
+            ("/facture.pdf.exe", File),
+        ]);
         let sites = ["boutique.example", "facture.example", "pisteur.example"];
         let settings = json!({ "language": language, "theme": "light", "httpSites": sites });
         let profile = Profile::new("", settings);
-        let browser = profile.start_with(&OPTIONS);
+        // The proxy leads these names to this computer.
+        let proxy = Proxy::start(&sites.map(|name| (name, 80, site.address())));
+        let port = &proxy.settings()["proxyPort"];
+        let engine = format!("--proxy-server=socks5://127.0.0.1:{port}");
+        let browser = profile.start_with(&["--scale", "2", "--engine-options", &engine]);
 
-        let url = |host: &str, path: &str| match site.address().port() {
-            PORT => format!("http://{host}{path}"),
-            port => format!("http://{host}:{port}{path}"),
-        };
+        let url = |host: &str, path: &str| format!("http://{host}{path}");
         let view = browser.open(&url("boutique.example", "/compte"));
         type_in(&view, "#field", "lea@exemple.fr");
         browser.until("S.page.sealed.length");
@@ -78,8 +71,10 @@ fn the_program_as_it_is() {
             "download",
             json!({ "id": browser.get("S.downloads[0].id"), "action": "delete" }),
         );
+        browser.kill();
 
         // The real lists, from the sites that make them.
+        let browser = profile.start_with(&["--scale", "2"]);
         browser.send("update-filters", json!(null));
         wait_until("the filter lists", || {
             browser.get("S.blocker.filters > 1000 && !S.blocker.updating") == json!(true)
@@ -87,15 +82,16 @@ fn the_program_as_it_is() {
         browser.run("settings");
         browser
             .interface()
-            .until("document.getElementById('section-privacy')");
+            .until("document.querySelectorAll('.home-card').length > 2");
         browser
             .interface()
-            .eval("document.getElementById('section-privacy').scrollIntoView()");
+            .eval("document.querySelectorAll('.home-card')[2].click(); 0");
+        browser
+            .interface()
+            .until("document.querySelector('.guards')");
         save(&browser, folder, &format!("{language}-privacy"));
         browser.interface().eval(
-            "[...document.querySelectorAll('.option-text span')]
-               .find((one) => ['Effacement à la fermeture', 'Clear on exit'].includes(one.textContent))
-               .scrollIntoView({ block: 'center' })",
+            "document.querySelector('[data-part=\"forget\"]').scrollIntoView({ block: 'center' })",
         );
         save(&browser, folder, &format!("{language}-erased"));
         println!("filters: {}", browser.get("S.blocker.filters"));

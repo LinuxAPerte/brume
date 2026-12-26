@@ -1,4 +1,4 @@
-// First page of the settings in the simple style: the state of each part, and a search among all the choices.
+// First page of the settings: the state of each part, and a search among all the choices.
 
 import { change, setting, state, view } from "../bridge.js";
 import { h } from "../dom.js";
@@ -50,12 +50,12 @@ const STATES = {
 const ICONS = {
   look: "brush",
   tabs: "tabs",
-  privacy: "shield",
+  privacy: "privacy",
   sites: "tunnel",
   passwords: "keys",
   downloads: "download",
   memory: "gauge",
-  mullvad: "lock",
+  mullvad: "mullvad",
   bookmarks: "book",
   moving: "sync",
   system: "laptop",
@@ -70,7 +70,11 @@ const CHOICES = [
   ["look", "settings.place"],
   ["look", "settings.tab-height", "settings.tab-height-detail"],
   ["look", "settings.bar-buttons"],
+  ["look", "settings.cells"],
+  ["look", "settings.letters"],
+  ["look", "settings.site-icons"],
   ["tabs", "settings.offer-groups", "settings.offer-groups-detail"],
+  ["tabs", "settings.close-forgotten", "settings.close-forgotten-detail"],
   ["tabs", "settings.offer-open-tab", "settings.offer-open-tab-detail"],
   ["tabs", "settings.hover-preview", "settings.hover-preview-detail"],
   ["tabs", "settings.keep-groups", "settings.keep-groups-detail"],
@@ -104,7 +108,7 @@ const CHOICES = [
 function card(name) {
   return h(
     "button",
-    { type: "button", class: "home-card", key: name, onclick: () => openSection(name) },
+    { type: "button", class: "home-card", "data-part": name, key: name, onclick: () => openSection(name) },
     icon(`color-${ICONS[name]}`),
     h("span", {}, h("b", {}, t(`settings.${name}`)), h("small", {}, STATES[name]())),
     icon("caret-right"),
@@ -114,7 +118,7 @@ function card(name) {
 function quick(name, symbol, control) {
   return h(
     "section",
-    { class: "home-quick", key: name },
+    { class: "home-quick", "data-part": name, key: name },
     icon(symbol),
     h("div", {}, h("b", {}, t(`guard.${name}`)), h("small", {}, t(`guard.${name}-short`))),
     control,

@@ -417,8 +417,6 @@ export const EN = {
   "theme.light": "Light",
   "theme.dark": "Dark",
   "settings.layout": "Tabs",
-  "layout.vertical": "On the side",
-  "layout.horizontal": "At the top",
   "settings.language": "Language",
   "settings.language-detail": "Sites see it too. Changing the language reloads the open pages.",
   "language.system": "Same as Windows",
@@ -427,7 +425,6 @@ export const EN = {
   "settings.blocker": "Block ads and trackers",
   "settings.blocker-detail": "Can be turned off for one site, from the address bar.",
   "filters.title": "Filter lists",
-  "filters.ready": "{count} filters, updated on {date}.",
   "filters.updating": "Updating…",
   "filters.missing": "No list yet: nothing is blocked.",
   "filters.failed": "The blocker could not start. Restart Brume.",
@@ -480,5 +477,5 @@ export const EN = {
   "about.warning":
     "Experimental software, not recommended for banking or sensitive accounts. Brume reduces tracking, it does not hide you.",
   "about.licences":
-    "Brume is free software (MPL 2.0). WebView2 and the DRM module belong to Microsoft and Google and are not free software. Atkinson Hyperlegible Mono and Departure Mono fonts (OFL).",
+    "Brume is free software (MPL 2.0). WebView2 and the DRM module belong to Microsoft and Google and are not free software. Atkinson Hyperlegible and Departure Mono fonts (OFL). Pixel icons: pixelarticons (MIT) and Pixel Icon by HackerNoon (CC BY 4.0).",
 };

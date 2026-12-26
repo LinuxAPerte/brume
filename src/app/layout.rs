@@ -9,7 +9,11 @@ use super::{
     fullscreen::{NOTICE_TIMER, Notices},
     tab::TabId,
 };
-use crate::{engine::view::Bounds, platform::window::WindowEvent, storage::settings::Style};
+use crate::{
+    engine::view::{Bounds, Corners},
+    platform::window::WindowEvent,
+    storage::settings::{CellSize, Style},
+};
 
 /// Height left free above the page while the interface has not told the place of its bars: the height of one bar and of the
 /// line around the page.
@@ -17,6 +21,8 @@ const UNKNOWN_BARS: f64 = 50.0;
 
 /// Of the page in the simple style, in logical pixels: `--radius-large` of `ui/css/simple/theme.css` without the line.
 const PAGE_RADIUS: f64 = 11.0;
+/// How much larger the interface is with large cells. The same number is in `ui/look.js`.
+const LARGE: f64 = 1.2;
 
 /// Space used by the interface around the page, in logical pixels.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
@@ -180,10 +186,15 @@ impl App {
             y,
             width: (width - x - physical(insets.right)).max(0),
             height: (height - y - physical(insets.bottom)).max(0),
-            radius: if self.settings.style == Style::Simple && !self.is_fullscreen() {
-                physical(PAGE_RADIUS)
-            } else {
-                0
+            corners: match self.settings.style {
+                _ if self.is_fullscreen() => Corners::Whole,
+                Style::Simple => Corners::Round(physical(PAGE_RADIUS)),
+                // The same lines are in `ui/look.js`.
+                Style::Cells => Corners::Notched(physical(match self.settings.cell_size {
+                    CellSize::Fine => 1.0,
+                    CellSize::Normal => 2.0,
+                    CellSize::Large => 3.0,
+                })),
             },
         }
     }
@@ -199,7 +210,7 @@ impl App {
                 y: 0,
                 width,
                 height,
-                radius: 0,
+                corners: Corners::Whole,
             });
         }
         if let Some(view) = self.tabs.active().and_then(|tab| tab.view.as_ref()) {
@@ -380,6 +391,16 @@ impl App {
                 None => self.window.focus(),
             },
         }
+    }
+
+    /// The size of the cells also is the one of the page around, as the interface tells again where it goes.
+    pub(super) fn size_interface(&self) {
+        let is_large =
+            self.settings.style == Style::Cells && self.settings.cell_size == CellSize::Large;
+        if let Some(view) = &self.interface {
+            view.set_zoom(if is_large { LARGE } else { 1.0 });
+        }
+        self.place_views();
     }
 
     pub(super) fn set_insets(&mut self, insets: Insets, is_fullscreen: bool) {

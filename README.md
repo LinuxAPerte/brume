@@ -14,7 +14,7 @@
 > your important accounts.
 
 <p align="center">
-  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-setup.exe"><img src="docs/images/readme/download-windows-en.png" height="54" alt="Download for Windows"></a>
+  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-setup.exe"><img src="docs/images/readme/download-windows-en.png" height="54" alt="Download for Windows"></a>
   <a href="#install-it-on-linux"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/download-linux-en-dark.png"><img src="docs/images/readme/download-linux-en.png" height="54" alt="Download for Linux"></picture></a>
 </p>
 
@@ -33,7 +33,7 @@ Some sites send your email address elsewhere before you even click. Brume holds 
 
 You see where it comes from and whether it is signed. You decide.
 
-<img src="docs/images/readme/erased-en.png" width="100%" alt="Close it, and it is all erased. A stroke rubs out a page. Picture of the setting Clear on exit.">
+<img src="docs/images/readme/erased-en.png" width="100%" alt="Close it, and it is all erased. A stroke rubs out a page. Picture of the settings: cookies, cache and history go away when Brume closes.">
 
 A site can stay signed in on Windows, not yet on Linux.
 
@@ -45,7 +45,7 @@ You choose when you install it, you can try it before, and you change whenever y
 
 | Simple | Pixel |
 | --- | --- |
-| <img src="docs/images/readme/style-simple-en.png" alt="Brume in the Simple style: the tabs in groups of colours on the side, and a page about a trip."> | <img src="docs/images/readme/style-pixel-en.png" alt="The same page in the Pixel style: squares, the letters of a typewriter and blue."> |
+| <img src="docs/images/readme/style-simple-en.png" alt="Brume in the Simple style: the tabs in groups of colours on the side, and a page about a trip."> | <img src="docs/images/readme/style-pixel-en.png" alt="The same page in the Pixel style: the same groups, with squares, cut corners and blue."> |
 
 ![A blue stroke of mist](docs/images/readme/strip.png)
 
@@ -65,11 +65,11 @@ With ten sites, Brume and Brave are even. Brume opens faster than Edge (0.9 s ag
 
 You need Windows 10 or 11, 64-bit. Brume was only tried on Windows 11 and Windows Server 2025.
 
-1. **Download** [brume-0.4.0-setup.exe][exe].
+1. **Download** [brume-0.4.2-setup.exe][exe].
 2. **Check it.** In the Downloads folder, right-click in an empty place, then "Open in Terminal". Type:
 
    ```powershell
-   Get-FileHash brume-0.4.0-setup.exe
+   Get-FileHash brume-0.4.2-setup.exe
    ```
 
    The long line that appears must be the same as in [SHA256SUMS.txt][sums]. **If not, delete the file.**
@@ -88,24 +88,24 @@ You need a 64-bit PC. Download your file, then open a terminal in the folder whe
 
 | Your system | The file | What to type |
 | --- | --- | --- |
-| **Ubuntu, Debian, Kali, Mint** | [.deb][deb] | `sudo apt install ./brume_0.4.0_amd64.deb` |
-| **Fedora** | [.rpm][rpm] | `sudo dnf install ./brume-0.4.0-1.x86_64.rpm` |
+| **Ubuntu, Debian, Kali, Mint** | [.deb][deb] | `sudo apt install ./brume_0.4.2_amd64.deb` |
+| **Fedora** | [.rpm][rpm] | `sudo dnf install ./brume-0.4.2-1.x86_64.rpm` |
 | **Arch** | [PKGBUILD][arch] and [the archive][tar] | `makepkg -si` |
 | **Gentoo, openSUSE** | | [The commands are in the guide](docs/linux.md#3-install) |
-| **Another one** | [AppImage][appimage] | `chmod +x brume-0.4.0-x86_64.AppImage`, then `./brume-0.4.0-x86_64.AppImage` |
-| **With a window** | [setup.run][setup] | `sh brume-0.4.0-linux-setup.run` |
+| **Another one** | [AppImage][appimage] | `chmod +x brume-0.4.2-x86_64.AppImage`, then `./brume-0.4.2-x86_64.AppImage` |
+| **With a window** | [setup.run][setup] | `sh brume-0.4.2-linux-setup.run` |
 
 Check the file, update, uninstall, repair, and the list of what was tried: everything is in the **[Linux guide](docs/linux.md)**.
 If Brume does not open, type `brume --check`.
 
-[deb]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume_0.4.0_amd64.deb
-[rpm]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-1.x86_64.rpm
-[arch]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/PKGBUILD
-[tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-linux-x86_64.tar.gz
-[appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-x86_64.AppImage
-[setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-linux-setup.run
-[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-setup.exe
-[sums]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/SHA256SUMS.txt
+[deb]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume_0.4.2_amd64.deb
+[rpm]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-1.x86_64.rpm
+[arch]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/PKGBUILD
+[tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-x86_64.tar.gz
+[appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-x86_64.AppImage
+[setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-setup.run
+[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-setup.exe
+[sums]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/SHA256SUMS.txt
 
 ![A blue stroke of mist](docs/images/readme/strip.png)
 
@@ -157,7 +157,7 @@ day, Brume takes its lists of filters. On Windows, the engine of Microsoft also 
   <img src="docs/images/readme/contribute-en.png" width="100%" alt="Come contribute. Code, tests, translations, ideas. A chart of blue squares that goes up, with one orange square: You.">
 </picture>
 
-You do not need to know how to program. [Tell a problem or an idea](https://github.com/LinuxAPerte/brume/issues/new), correct a
+You do not need to know how to program. [Tell a problem or an idea](https://github.com/LinuxAPerte/brume/issues/new/choose), correct a
 [translation](ui/texts), or [send code](CONTRIBUTING.md). I am alone on this project: an answer can take several days.
 
 <a href="https://github.com/LinuxAPerte/brume"><img src="docs/images/readme/star-en.png" width="100%" alt="Like Brume? Leave a star. A big full star, at night, above the coast."></a>

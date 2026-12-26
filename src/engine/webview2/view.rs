@@ -297,7 +297,7 @@ impl View {
         self.host
             .set_bounds(bounds.x, bounds.y, bounds.width, bounds.height);
         self.host
-            .round_corners(bounds.width, bounds.height, bounds.radius);
+            .cut_corners(bounds.width, bounds.height, bounds.corners);
         let area = RECT {
             left: 0,
             top: 0,

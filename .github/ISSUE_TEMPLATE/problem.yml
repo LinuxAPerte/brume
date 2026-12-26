@@ -1,0 +1,49 @@
+name: A problem / Un problème
+description: Something in Brume does not work. / Quelque chose ne marche pas dans Brume.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or French. Hide your name, your e-mail address and your private sites.
+        **A security problem never goes here**: use the [private form](https://github.com/LinuxAPerte/brume/security/advisories/new).
+
+        En français ou en anglais. Cachez votre nom, votre adresse e-mail et vos sites privés.
+        **Un problème de sécurité ne s'écrit jamais ici** : utilisez le [formulaire privé](https://github.com/LinuxAPerte/brume/security/advisories/new).
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did, step by step / Ce que vous avez fait, étape par étape
+      placeholder: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what you expected / Ce qui s'est passé, et ce que vous attendiez
+      description: A picture helps. / Une image aide.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Brume / Version de Brume
+      description: At the end of the settings. / À la fin des réglages.
+      placeholder: 0.4.2
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System / Système
+      description: On Linux, `brume --report` gives it. / Sous Linux, `brume --report` le donne.
+      placeholder: Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: style
+    attributes:
+      label: Style
+      options: [Simple, Pixel, Both / Les deux, I do not know / Je ne sais pas]

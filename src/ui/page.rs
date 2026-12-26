@@ -107,3 +107,16 @@ fn the_addresses_of_a_style_sheet_start_from_the_page() {
     let page = assembled("addresses", &[("main.js", "")]).unwrap();
     assert!(page.contains("url(\"b.png\")"));
 }
+
+#[test]
+fn each_icon_of_the_simple_style_is_drawn_in_cells_too() {
+    let page = content("/index.html", &Icons::new(PathBuf::new())).unwrap();
+    let page = String::from_utf8(page.body).unwrap();
+    let mut names = page
+        .split("<symbol id=\"icon-")
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next());
+    assert!(names.clone().count() > 100);
+    let missing = names.find(|name| !page.contains(&format!("<symbol id=\"cell-{name}\"")));
+    assert_eq!(missing, None);
+}

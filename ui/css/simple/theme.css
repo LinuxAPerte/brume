@@ -24,6 +24,8 @@
 
   --weight: 400;
   --bar: 56px;
+  /* Every corner is as round as it says. */
+  --cut: 100px;
   --radius: 8px;
   --radius-large: 12px;
   --title: 650 20px / 28px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -53,8 +55,7 @@
 
   h1,
   h2,
-  h3,
-  .prompt-sign {
+  h3 {
     filter: none;
     letter-spacing: -0.015em;
   }
@@ -79,6 +80,11 @@
 
   .site-icon.letter {
     line-height: 18px;
+  }
+
+  .guard-scene,
+  .icon.is-cue {
+    display: none;
   }
 
   /* A page is on its way. */
@@ -150,6 +156,7 @@
 
   .input {
     height: 34px;
+    padding: 6px 10px;
     border-color: transparent;
     background: var(--field);
   }
@@ -163,17 +170,17 @@
   }
 
   .switch {
+    --knob: 18px;
+
     width: 42px;
+    height: 24px;
     border: 0;
     border-radius: 12px;
     background: color-mix(in srgb, var(--ink) 26%, transparent);
   }
 
   .switch::before {
-    top: 3px;
-    bottom: 3px;
     left: 3px;
-    width: 18px;
     border-radius: 50%;
     background: #ffffff;
     box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
@@ -187,6 +194,10 @@
   .switch:checked::before {
     background: var(--on-lamp);
     transform: translateX(18px);
+  }
+
+  .switch:checked::after {
+    content: none;
   }
 
   .switch:checked:is(:hover, :active):not(:disabled) {
@@ -221,7 +232,11 @@
   }
 
   .choice label {
+    display: block;
+    min-height: 0;
     padding: 5px 13px;
+    border: 0;
+    color: var(--ink-soft);
     border-radius: 7px;
   }
 
@@ -235,5 +250,10 @@
   select {
     height: 34px;
     border-radius: var(--radius);
+  }
+
+  /* The end of a long menu stays in the window. */
+  .menu:not(.is-above, .is-branch) {
+    max-height: calc(100% - min(var(--y), 100% - 60px) - 8px);
   }
 }

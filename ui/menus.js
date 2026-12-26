@@ -4,7 +4,7 @@ import { ACTIONS, keys, label } from "./actions.js";
 import { change, send, state, view } from "./bridge.js";
 import { h } from "./dom.js";
 import { isLinux, percent, t } from "./i18n.js";
-import { isSimple } from "./look.js";
+import { zoom } from "./look.js";
 import { copy, icon, iconButton } from "./parts.js";
 import { backdrop, closePanel, openPanel } from "./panels.js";
 import { open } from "./suggest.js";
@@ -169,7 +169,7 @@ export function mainMenu() {
     action("new-tab"),
     action("reopen-tab"),
     palette,
-    isSimple() && overview,
+    overview,
     LINE,
     zoomRow(),
     action("fullscreen"),
@@ -247,7 +247,7 @@ export function pageMenu() {
   const isPlain = !link && !image && !isSelected && !editable;
   const words = selection?.trim() ?? "";
   const short = words.length > 24 ? `${words.slice(0, 24).trim()}…` : words;
-  return menu("page", target, close, [
+  return menu("page", { x: target.x / zoom(), y: target.y / zoom() }, close, [
     ...(link
       ? [
           opensLink && { label: t("menu.open-link"), icon: "plus", run: () => openFromMenu(false, false) },
@@ -284,36 +284,6 @@ export function pageMenu() {
 
 function openFromMenu(image, background) {
   send("open-from-menu", { image, background });
-}
-
-export function tabMenu() {
-  const { x, y, tab: id } = view.panel;
-  const tab = state.tabs.list.find((known) => known.id === id);
-  if (!tab) return null;
-  const isPage = tab.kind === "page";
-  return menu("tab", { x, y }, closePanel, [
-    isPage && { label: t("tab.duplicate"), icon: "copy", run: () => send("duplicate-tab", { id }) },
-    isPage && {
-      label: t(tab.muted ? "tab.unmute" : "tab.mute"),
-      icon: tab.muted ? "speaker-high" : "speaker-slash",
-      run: () => send("mute-tab", { id, muted: !tab.muted }),
-    },
-    LINE,
-    { label: t("tab.close"), icon: "x", run: () => send("close-tab", { id }) },
-    {
-      label: t("tab.close-others"),
-      icon: "close-others",
-      isDisabled: state.tabs.list.length < 2,
-      run: () => send("close-other-tabs", { id }),
-    },
-    LINE,
-    {
-      label: t("action.reopen-tab"),
-      icon: "arrow-counter-clockwise",
-      isDisabled: !state.tabs.canReopen,
-      run: () => send("run", { action: "reopen-tab" }),
-    },
-  ]);
 }
 
 export function bookmarkMenu() {

@@ -8,6 +8,7 @@ mod behind;
 mod blocking;
 mod bookmark_files;
 mod bubble;
+mod closed;
 mod commands;
 mod crashes;
 mod demo;
@@ -16,6 +17,7 @@ mod early;
 mod exit;
 mod fatal;
 mod file_checks;
+mod forgotten;
 mod free_path;
 mod fullscreen;
 mod graphics;
@@ -64,7 +66,7 @@ mod visits;
 mod work;
 mod zoom;
 
-use std::{path::PathBuf, rc::Rc};
+use std::{path::PathBuf, rc::Rc, time::Duration};
 
 pub use sleep::Delays as SleepDelays;
 pub use start::{Ended, keep_styles, start};
@@ -98,6 +100,8 @@ pub struct StartOptions {
     pub chosen_styles: Vec<Style>,
     /// Stands for the times after which the hidden tabs sleep.
     pub sleep_delays: Option<SleepDelays>,
+    /// Stands for the time after which a forgotten tab is closed, when the settings ask for it.
+    pub forget_after: Option<Duration>,
     /// The tests drive the browser through its standard input.
     pub is_steered: bool,
     /// Brume draws its bars itself.

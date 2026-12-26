@@ -6,7 +6,7 @@ use brume_native::{Column, Id, Part, Rect, Theme};
 use common::{Screen, merge};
 use serde_json::{Value, json};
 
-const CSS: &str = include_str!("../../ui/css/simple/column.css");
+const CSS: &str = include_str!("../../ui/css/shared/column.css");
 const THEME: &str = include_str!("../../ui/css/simple/theme.css");
 
 fn screen(changes: Value) -> Screen {
@@ -36,7 +36,7 @@ fn pin(id: u32) -> Id {
 #[test]
 fn the_lengths_are_those_of_the_page() {
     let screen = screen(json!({}));
-    let column = length(CSS, ":root[data-style=\"simple\"]", "--column");
+    let column = length(CSS, ":root[data-style]", "--column");
     let bar = length(THEME, ":root[data-style=\"simple\"]", "--bar");
     let page = screen.interface.page_area();
     // Inside the line of its card.
@@ -222,7 +222,7 @@ fn a_new_tab_has_its_field_and_its_cards() {
 /// The palette says where each tab is, and shows what the chosen one looks like.
 #[test]
 fn the_palette_shows_the_chosen_tab() {
-    const PANELS: &str = include_str!("../../ui/css/simple/panels.css");
+    const PANELS: &str = include_str!("../../ui/css/shared/panels.css");
     let mut screen = screen(json!({}));
     screen.change("tabs", json!({ "active": 1, "groups": [{ "id": 1, "name": "Sea" }], "list": [
         { "id": 1, "kind": "page", "title": "Here", "url": "https://here.test/" },

@@ -29,7 +29,7 @@ export const EN_LINUX = {
   "error.proxy-sign-in-text": "The proxy wants a user name and a password, that Brume cannot give.",
   "about.version": "Brume {version}, with {engine}.",
   "about.licences":
-    "Brume is free software (MPL 2.0), and so is WebKitGTK. Atkinson Hyperlegible Mono and Departure Mono fonts (OFL).",
+    "Brume is free software (MPL 2.0), and so is WebKitGTK. Atkinson Hyperlegible and Departure Mono fonts (OFL). Pixel icons: pixelarticons (MIT) and Pixel Icon by HackerNoon (CC BY 4.0).",
 };
 
 export const FR_LINUX = {
@@ -62,5 +62,5 @@ export const FR_LINUX = {
     "Le proxy veut un nom d’utilisateur et un mot de passe, que Brume ne peut pas donner.",
   "about.version": "Brume {version}, avec {engine}.",
   "about.licences":
-    "Brume est un logiciel libre (MPL 2.0), et WebKitGTK aussi. Polices Atkinson Hyperlegible Mono et Departure Mono (OFL).",
+    "Brume est un logiciel libre (MPL 2.0), et WebKitGTK aussi. Polices Atkinson Hyperlegible et Departure Mono (OFL). Icônes en pixels : pixelarticons (MIT) et Pixel Icon de HackerNoon (CC BY 4.0).",
 };

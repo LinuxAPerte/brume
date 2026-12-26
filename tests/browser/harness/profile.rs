@@ -162,7 +162,7 @@ impl Profile {
     pub fn wants_fast_bars(&self) -> bool {
         let settings = fs::read(self.data().join("settings.json")).unwrap_or_default();
         let settings: Value = serde_json::from_slice(&settings).unwrap_or_default();
-        settings["fastBars"] == true
+        settings["fastBars"] == true && settings["style"] == "simple"
     }
 
     pub fn start(&self) -> Browser<'_> {

@@ -3,7 +3,7 @@
 import { availableActions } from "./actions.js";
 import { send, state, view } from "./bridge.js";
 import { bookmarkIcon, icon, shortAddress, tabIcon } from "./parts.js";
-import { t } from "./i18n.js";
+import { date, isToday, t, time } from "./i18n.js";
 
 /** Lower case and without accents. */
 export const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -29,7 +29,7 @@ function best(items, query, limit) {
   const words = plain(query).split(/\s+/).filter(Boolean);
   if (!words.length) return items.slice(0, limit);
   return items
-    .map((item) => ({ item, points: score(words, item.title, item.detail) }))
+    .map((item) => ({ item, points: score(words, item.title, item.address ?? item.detail) }))
     .filter(({ points }) => points > 0)
     .sort((a, b) => b.points - a.points)
     .slice(0, limit)
@@ -42,7 +42,7 @@ export function open(address, event) {
   send("navigate", { input: address, newTab: Boolean(event?.altKey) || background, background });
 }
 
-/** Each result has a `key`, an `icon`, a `title`, an optional `detail`, and `run(event)`. */
+/** Each result has a `key`, an `icon`, a `title`, an optional `detail`, the `address` that it hides, and `run(event)`. */
 export function tabs(query, limit) {
   const items = state.tabs.list
     .filter((tab) => tab.id !== state.tabs.active && tab.kind !== "new-tab")
@@ -55,6 +55,19 @@ export function tabs(query, limit) {
       hint: t("suggest.tab"),
       run: () => send("select-tab", { id: tab.id }),
     }));
+  return best(items, query, limit);
+}
+
+/** Closed since Brume was opened: nothing about them is written on the disk. */
+export function closedTabs(query, limit) {
+  const items = state.tabs.closedToday.map((tab) => ({
+    key: `closed-${tab.id}`,
+    icon: bookmarkIcon(tab),
+    title: tab.title || shortAddress(tab.url),
+    detail: t(isToday(tab.closed) ? "tab.closed-at" : "tab.closed-on", { time: isToday(tab.closed) ? time(tab.closed) : date(tab.closed / 1000) }),
+    address: bareAddress(tab.url),
+    run: () => send("group", { action: "reopen", id: tab.id }),
+  }));
   return best(items, query, limit);
 }
 

@@ -221,7 +221,7 @@ impl App {
                 match opened {
                     Ok(()) => {
                         app.apply_theme();
-                        app.place_views();
+                        app.size_interface();
                     }
                     // Also what happens when the engine stops during its start.
                     Err(error) => app.restart_or_fail(Fatal::Interface(error.message())),

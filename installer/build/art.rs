@@ -47,9 +47,9 @@ pub fn write(interface: &Path, out: &Path) -> Result<(), Box<dyn Error>> {
             drawing.delays,
         )?;
     }
-    let things = fs::read_to_string(interface.join("icons").join("things.js"))?;
     for name in ICONS {
-        let cells = icon(&things, name).ok_or_else(|| format!("no icon {name}"))?;
+        let drawing = interface.join("icons/pixel").join(format!("{name}.txt"));
+        let cells = icon(&fs::read_to_string(drawing)?).ok_or_else(|| format!("no icon {name}"))?;
         writeln!(
             code,
             "pub static ICON_{}: Icon = {cells:?};",
@@ -65,17 +65,12 @@ fn constant(name: &str) -> String {
 }
 
 /// The strength of each cell, 0 to 2, of an icon written as text.
-fn icon(source: &str, name: &str) -> Option<[u8; 144]> {
-    let start = [format!("\n  \"{name}\": `\n"), format!("\n  {name}: `\n")]
-        .iter()
-        .find_map(|key| Some(source.find(key)? + key.len()))?;
-    let cells: Vec<u8> = source[start..]
+fn icon(source: &str) -> Option<[u8; 144]> {
+    let cells = source
         .chars()
-        .take_while(|&cell| cell != '`')
         .filter_map(|cell| ['.', '+', '#'].iter().position(|&kind| kind == cell))
-        .map(|strength| strength as u8)
-        .collect();
-    cells.try_into().ok()
+        .map(|strength| strength as u8);
+    cells.collect::<Vec<_>>().try_into().ok()
 }
 
 struct Drawing {

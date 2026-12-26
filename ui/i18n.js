@@ -63,6 +63,17 @@ export function size(bytes) {
 }
 
 /** The day and the month stay together. */
+/** In milliseconds, like the two that follow. */
+export const isToday = (moment) => new Date(moment).toDateString() === new Date().toDateString();
+
+export const time = (moment) => new Date(moment).toLocaleTimeString(language(), { timeStyle: "short" });
+
+export function sinceThen(moment) {
+  const minutes = Math.max(1, Math.round((Date.now() - moment) / 60_000));
+  const [count, unit] = minutes < 60 ? [minutes, "minute"] : minutes < 1440 ? [Math.round(minutes / 60), "hour"] : [Math.round(minutes / 1440), "day"];
+  return new Intl.RelativeTimeFormat(language(), { numeric: "always" }).format(-count, unit);
+}
+
 export function date(seconds) {
   const text = new Date(seconds * 1000).toLocaleString(language(), {
     dateStyle: "long",

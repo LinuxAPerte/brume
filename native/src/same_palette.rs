@@ -126,7 +126,7 @@ fn the_palette_is_the_same() {
                                 "tabLayout": if is_odd { "vertical" } else { "horizontal" },
                             },
                             "page": page, "bookmarks": bookmarks,
-                            "tabs": { "active": 1, "canReopen": is_odd, "list": tabs },
+                            "tabs": { "active": 1, "canReopen": is_odd, "list": tabs, "groups": [], "pins": [] },
                             "window": { "focused": true, "veil": if is_odd { json!("window") } else { Value::Null } },
                         },
                     }));

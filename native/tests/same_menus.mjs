@@ -38,6 +38,7 @@ Object.defineProperty(globalThis, "navigator", {
 const load = (name) => import(new URL(name, pathToFileURL(`${process.argv[2]}/`)));
 const { state, view } = await load("bridge.js");
 const menus = await load("menus.js");
+const { tabMenu } = await load("tab-menu.js");
 
 const text = (node) => (node.tag ? node.children.map(text).join("") : String(node));
 const find = (node, tag) => node.children.filter((child) => child.tag === tag);
@@ -81,7 +82,7 @@ const answers = JSON.parse(readFileSync(0, "utf8")).map(({ state: parts, menu })
   view.panel = menu;
   const shown = {
     main: menus.mainMenu,
-    "tab-menu": menus.tabMenu,
+    "tab-menu": tabMenu,
     "bookmark-menu": menus.bookmarkMenu,
     page: menus.pageMenu,
   }[menu.name]();

@@ -5,6 +5,8 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+import { outlines } from "./icons.mjs";
+
 let sent = [];
 let giving = null;
 const box = { left: 0, top: 0, right: 0, bottom: 0, width: 0 };
@@ -61,7 +63,7 @@ function shown(node) {
   if (tag === "button") {
     const [icon, name] = children;
     const waits = props["data-gives"] !== undefined;
-    return [{ icon: icon.children.map((path) => path.props?.d ?? "") }, { account: name, waits, ...asked(node) }];
+    return [{ icon: outlines(icon) }, { account: name, waits, ...asked(node) }];
   }
   return ["h2", "p"].includes(tag) ? [{ text: text(node) }] : children.flatMap(shown);
 }

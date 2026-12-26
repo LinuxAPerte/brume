@@ -1,0 +1,122 @@
+/* The icons of the sites, and the letters, in cells. */
+
+:root[data-style="cells"] {
+  .site-icon {
+    width: var(--icon);
+    height: var(--icon);
+    margin: 0;
+    line-height: var(--icon);
+  }
+
+  .site-icon.in-cells {
+    filter: var(--icon-edge);
+    image-rendering: pixelated;
+  }
+
+  /* White icons stay visible by day, and black ones by night. */
+  --icon-edge-colour: light-dark(#2b3350, #56609a);
+  --icon-edge: drop-shadow(1px 0 var(--icon-edge-colour)) drop-shadow(-1px 0 var(--icon-edge-colour)) drop-shadow(0 1px var(--icon-edge-colour))
+    drop-shadow(0 -1px var(--icon-edge-colour));
+}
+
+/* One size for every text, as the letters are only whole at some of them. */
+:root[data-style="cells"][data-letters="cells"] {
+  --text-size: round(14.5px, calc(var(--point) * 11));
+
+  :not(h1, h1 *, h2, .new-tab-logo *, .guard-scene *) {
+    font-size: var(--text-size) !important;
+  }
+
+  :is(.accents, .bar-buttons) h2 {
+    font-size: var(--text-size) !important;
+  }
+
+  .find-tab {
+    padding: 0 6px;
+  }
+
+  @container (width < 17.5em) {
+    :is(.find-tab, .new-tab) kbd {
+      display: none;
+    }
+  }
+
+  @container (width < 13em) {
+    .sidebar:not(.is-collapsed) .find-tab .icon {
+      display: none;
+    }
+  }
+
+  .column-foot p {
+    min-width: 0;
+    line-height: 1;
+  }
+
+  .menu {
+    max-width: 496px;
+  }
+
+  .menu:not(.is-branch, .is-end) {
+    left: round(down, min(var(--x), max(8px, 100% - 680px)), var(--cell));
+  }
+
+  .bar-buttons > div {
+    grid-template-columns: repeat(auto-fit, minmax(max(9.5em, 18%), 1fr));
+  }
+
+  .favourites ul {
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  }
+
+  @container page (800px <= width < 62em) {
+    .home-brume {
+      padding-right: 264px;
+    }
+
+    .home-brume::after {
+      width: 240px;
+    }
+  }
+
+  @container page (width < 60em) {
+    .home-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .guards,
+    .logins-page {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @container page (width < 40em) {
+    .home-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rows > .option {
+      flex-wrap: wrap;
+
+      .option-text {
+        flex-basis: 14em;
+      }
+    }
+  }
+
+  .palette-field input {
+    font-size: var(--title-size) !important;
+  }
+
+  *,
+  ::placeholder {
+    font-family: "Departure Mono", monospace !important;
+    font-weight: 400 !important;
+    letter-spacing: 0 !important;
+  }
+}
+
+:root[data-style="cells"] [data-choice="letters"] [data-value="cells"] {
+  font-family: "Departure Mono", monospace;
+  font-size: var(--text-size, round(14.5px, calc(var(--point) * 11)));
+  font-weight: 400;
+}

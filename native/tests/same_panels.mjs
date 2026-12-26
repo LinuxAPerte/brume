@@ -5,6 +5,8 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+import { outlines } from "./icons.mjs";
+
 let sent = [];
 let giving = null;
 const box = { left: 0, top: 0, right: 0, bottom: 0, width: 0 };
@@ -84,7 +86,7 @@ function shown(node, submit) {
   const { tag, props = {}, children } = node;
   if (tag === "img") return props.class.includes("is-stroke") ? [{ stroke: /trait-([a-z]+)/.exec(props.src)[1] }] : [];
   if (props.class === "file-check") return checked(node);
-  if (tag === "svg") return [{ icon: children.map((path) => path.props?.d ?? "") }];
+  if (tag === "svg") return [{ icon: outlines(node) }];
   if (props.role === "progressbar") return [{ progress: props["aria-valuenow"] }];
   if (tag === "form") submit = () => props.onsubmit({ preventDefault() {}, target: page });
   if (tag === "input") return [field(props["aria-label"], props)];

@@ -14,6 +14,9 @@ use std::{
 use base64::{Engine, engine::general_purpose::STANDARD};
 use sha2::{Digest, Sha256};
 
+#[path = "symbols.rs"]
+mod symbols;
+
 /// The object that holds what each script gives to the others. Only the tests read it from outside.
 const FILES: &str = "FILES";
 
@@ -83,7 +86,7 @@ pub fn assemble(root: &Path) -> Result<Interface> {
         }
     }
     let page = insert(&page, "</head>", &format!("<style>{style}</style>\n"))?;
-    let page = insert(&page, "</body>", &symbols(root, &mut files)?)?;
+    let page = insert(&page, "</body>", &symbols::symbols(root, &mut files)?)?;
     // At the end: the elements of the page are there when it runs.
     let page = insert(&page, "</body>", &format!("<script>{script}</script>\n"))?;
     Ok(Interface {
@@ -92,40 +95,6 @@ pub fn assemble(root: &Path) -> Result<Interface> {
         page,
         files,
     })
-}
-
-/// The icons of the simple style. Each one is a symbol that `ui/icons/index.js` uses by its name.
-fn symbols(root: &Path, known: &mut Vec<String>) -> Result<String> {
-    let folder = root.join("icons/simple");
-    if !folder.exists() {
-        return Ok(String::new());
-    }
-    let files = fs::read_dir(&folder).map_err(|error| format!("icons/simple: {error}"))?;
-    let mut names: Vec<_> = files
-        .filter_map(|file| file.ok()?.file_name().into_string().ok())
-        .collect();
-    names.sort();
-    let mut symbols = String::new();
-    for file in names {
-        let text = read(&folder, &file)?;
-        let symbol = file
-            .strip_suffix(".svg")
-            .zip(
-                text.trim()
-                    .strip_prefix("<svg xmlns=\"http://www.w3.org/2000/svg\""),
-            )
-            .and_then(|(name, rest)| Some((name, rest.strip_suffix("</svg>")?)))
-            .ok_or(format!("icons/simple/{file} is not understood"))?;
-        let _ = write!(
-            symbols,
-            "<symbol id=\"icon-{}\"{}</symbol>",
-            symbol.0, symbol.1
-        );
-        known.push(format!("icons/simple/{file}"));
-    }
-    Ok(format!(
-        "<svg class=\"filters\" width=\"0\" height=\"0\">{symbols}</svg>\n"
-    ))
 }
 
 /// The end of the lines does not depend on the system: the engine would compute another SHA-256.
@@ -154,10 +123,10 @@ fn style_sheet(text: &str, path: &str) -> Result<String> {
     if text.contains("@import") {
         return Err(format!("{path}: `@import` would ask for another file"));
     }
-    Ok(format!(
-        "\n/* {path} */\n{}",
-        text.replace("url(\"../", "url(\"")
-    ))
+    // The addresses start from the folder of the sheet, and in the page from the one of the interface.
+    let above = "../".repeat(path.matches('/').count());
+    let text = text.replace(&format!("url(\"{above}"), "url(\"");
+    Ok(format!("\n/* {path} */\n{text}"))
 }
 
 /// The scripts in the order in which an engine runs them: each one after those that it imports.

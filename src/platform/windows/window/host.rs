@@ -2,12 +2,16 @@
 
 use windows::Win32::{
     Foundation::HWND,
-    Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn},
+    Graphics::Gdi::{
+        CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, RGN_OR, SetWindowRgn,
+    },
     UI::{
         Input::KeyboardAndMouse::{EnableWindow, GetFocus, IsWindowEnabled},
         WindowsAndMessaging::*,
     },
 };
+
+use crate::engine::view::Corners;
 
 /// Child window holding one web view. Destroyed when dropped.
 pub struct ViewHost(pub(super) HWND);
@@ -32,12 +36,30 @@ impl ViewHost {
         };
     }
 
-    /// Cuts the corners of the window, or gives them back when `radius` is zero.
-    pub fn round_corners(&self, width: i32, height: i32, radius: i32) {
-        // SAFETY: the region belongs to the window once it is given.
+    pub fn cut_corners(&self, width: i32, height: i32, corners: Corners) {
+        // SAFETY: the region belongs to the window once it is given, and the other one is deleted.
         unsafe {
-            let shape = (radius > 0)
-                .then(|| CreateRoundRectRgn(0, 0, width + 1, height + 1, 2 * radius, 2 * radius));
+            let shape = match corners {
+                Corners::Whole => None,
+                Corners::Round(size) => {
+                    let round = 2 * size;
+                    Some(CreateRoundRectRgn(
+                        0,
+                        0,
+                        width + 1,
+                        height + 1,
+                        round,
+                        round,
+                    ))
+                }
+                Corners::Notched(size) => {
+                    let shape = CreateRectRgn(size, 0, width - size, height);
+                    let sides = CreateRectRgn(0, size, width, height - size);
+                    CombineRgn(Some(shape), Some(shape), Some(sides), RGN_OR);
+                    let _ = DeleteObject(sides.into());
+                    Some(shape)
+                }
+            };
             SetWindowRgn(self.0, shape, true);
         }
     }

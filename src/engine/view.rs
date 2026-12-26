@@ -56,8 +56,18 @@ pub struct Bounds {
     pub y: i32,
     pub width: i32,
     pub height: i32,
-    /// Of its corners. Only Windows cuts them.
-    pub radius: i32,
+    /// Only Windows cuts them.
+    pub corners: Corners,
+}
+
+/// With the size of what is missing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Corners {
+    #[default]
+    Whole,
+    Round(i32),
+    /// A square is missing.
+    Notched(i32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

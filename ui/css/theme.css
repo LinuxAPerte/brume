@@ -1,8 +1,8 @@
 /* Colours, fonts, and the grid that everything is drawn on. */
 
 @font-face {
-  font-family: "Atkinson Hyperlegible Mono";
-  src: url("../fonts/atkinson-hyperlegible-mono.woff2") format("woff2");
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("../fonts/atkinson-hyperlegible-next.woff2") format("woff2");
   font-weight: 200 800;
 }
 
@@ -15,8 +15,16 @@
 :root {
   color-scheme: light dark;
 
-  /* The pixel of the drawings. `main.js` rounds it to a whole number of pixels of the screen. */
+  /* A cell of the lines, a cell of the drawings, and a point of the screen: see `fitCells` in `ui/look.js`. */
   --cell: 2px;
+  --dot: 2px;
+  --point: 1px;
+  --icon: calc(var(--dot) * 12);
+
+  /* The letters in cells are 11 points high, or several times that. */
+  --title-size: round(22px, calc(var(--point) * 11));
+  --heading-size: round(33px, calc(var(--point) * 11));
+  --name-size: round(66px, calc(var(--point) * 11));
 
   /* `mist` is also the colour of the window before the interface is drawn. */
   --mist: light-dark(#dce4f7, #10152e);
@@ -26,6 +34,11 @@
   --ink-soft: light-dark(#4b5269, #a6aecb);
   --line: light-dark(#becae6, #2a3360);
   --line-strong: light-dark(#2b3350, #6b78ae);
+  /* What stands out of the column, what is written in, and the inside of a card. */
+  --lifted: var(--raised);
+  --field: var(--surface);
+  --inside: var(--raised);
+  --lift: 0 0 transparent;
   --hover: light-dark(rgb(10 11 18 / 8%), rgb(241 243 250 / 9%));
   --press: light-dark(rgb(10 11 18 / 15%), rgb(241 243 250 / 17%));
 
@@ -35,28 +48,34 @@
   --lamp-strong: light-dark(#1730c4, #a9caff);
   --on-lamp: light-dark(#f4f4f0, #080a1c);
   --lamp-soft: light-dark(#cfdcff, #1b2a6b);
+  --lamp-deep: light-dark(#142aa8, #4676d8);
   --danger: light-dark(#b3261e, #ff8a75);
   --danger-soft: light-dark(#fad5ce, #4a2030);
 
-  --shade: light-dark(rgb(8 10 28 / 24%), rgb(0 0 0 / 55%));
-  --shadow: calc(var(--cell) * 2) calc(var(--cell) * 2) 0 var(--shade);
+  --shade: light-dark(rgb(8 10 28 / 20%), rgb(0 0 0 / 45%));
+  --shadow: calc(var(--cell) * 3) calc(var(--cell) * 3) 0 var(--shade);
   --border: var(--cell) solid var(--line);
   --border-strong: var(--cell) solid var(--line-strong);
 
-  --weight: 400;
-  --bar: 48px;
-  --radius: var(--cell);
+  --weight: 450;
+  --bar: 60px;
+  /* The largest cut of a corner, and the one of small parts. */
+  --cut: calc(var(--cell) * 2);
+  --radius-small: var(--cell);
+  --radius: calc(var(--cell) * 2);
   --radius-large: calc(var(--cell) * 2);
-  --title: 400 calc(var(--cell) * 11) / 28px "Departure Mono", monospace;
+  --title: 400 var(--title-size) / 28px "Departure Mono", monospace;
+  /* The `check` icon, cell by cell. */
+  --tick: polygon(
+    8.333% 41.67%, 25% 41.67%, 25% 50%, 33.33% 50%, 33.33% 58.33%, 41.67% 58.33%, 41.67% 50%, 50% 50%,
+    50% 41.67%, 58.33% 41.67%, 58.33% 33.33%, 66.67% 33.33%, 66.67% 25%, 75% 25%, 75% 16.67%, 91.67% 16.67%,
+    91.67% 33.33%, 83.33% 33.33%, 83.33% 41.67%, 75% 41.67%, 75% 50%, 66.67% 50%, 66.67% 58.33%, 58.33% 58.33%,
+    58.33% 66.67%, 50% 66.67%, 50% 75%, 41.67% 75%, 41.67% 83.33%, 33.33% 83.33%, 33.33% 75%, 25% 75%,
+    25% 66.67%, 16.67% 66.67%, 16.67% 58.33%, 8.333% 58.33%
+  );
   --fast: 120ms;
   --calm: 180ms;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --weight: 350;
-  }
 }
 
 * {
@@ -76,11 +95,10 @@ body,
 
 body {
   color: var(--ink);
-  font: 400 13px/20px "Atkinson Hyperlegible Mono", Consolas, monospace;
+  font: 400 14.5px/20px "Atkinson Hyperlegible Next", "Segoe UI", sans-serif;
   -webkit-user-select: none;
   user-select: none;
   cursor: default;
-  /* Light letters look thicker than dark ones. */
   font-weight: var(--weight);
   /* The engine smooths the text with colours on some layers only. This turns it off for all of them. */
   will-change: transform;
@@ -136,14 +154,6 @@ p {
 ::placeholder {
   color: var(--ink-soft);
   opacity: 1;
-}
-
-.unseen {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 
 .spacer {

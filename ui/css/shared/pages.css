@@ -1,0 +1,203 @@
+/* The new tab, and what replaces a page. */
+
+:root[data-style] {
+  .new-tab-content {
+    gap: 34px;
+    padding-top: clamp(24px, 7vh, 72px);
+  }
+
+  .new-tab-content > *,
+  .problem-content,
+  .loading > * {
+    left: 0;
+  }
+
+  .new-tab-logo {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    margin-bottom: -8px;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+
+  .search,
+  .favourites {
+    width: min(900px, 100%);
+  }
+
+  .search-box {
+    gap: 14px;
+    height: 56px;
+    padding: 0 20px;
+    border: var(--border);
+    border-radius: min(14px, var(--cut));
+    background: var(--inside);
+    box-shadow: none;
+    color: var(--ink-soft);
+  }
+
+  .search-box .field-text {
+    padding: 0;
+    color: var(--ink);
+    font-size: 16px;
+  }
+
+  .new-tab-content:has(.results) > .new-tab-logo {
+    display: block;
+    visibility: hidden;
+  }
+
+  .favourites h2 {
+    margin-bottom: 12px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .favourites ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 102px);
+    gap: 12px;
+  }
+
+  .favourites a {
+    display: grid;
+    gap: 12px;
+    align-content: center;
+    justify-items: center;
+    height: 98px;
+    padding: 0 8px;
+    border-radius: min(12px, var(--cut));
+    background: var(--inside);
+    box-shadow: inset 0 0 0 var(--cell) var(--line);
+    font-size: 13px;
+    transition: background var(--fast) var(--ease);
+  }
+
+  .favourites a:hover {
+    background: color-mix(in srgb, var(--inside), var(--ink) 6%);
+  }
+
+  .favourites .site-icon {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    border-radius: min(8px, var(--cut));
+    font-size: 18px;
+    line-height: 34px;
+  }
+
+  .favourites a span:last-child {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .favourites.is-kept ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .is-kept button {
+    display: grid;
+    gap: 12px;
+    width: 100%;
+    padding: 14px;
+    border: 0;
+    border-radius: min(12px, var(--cut));
+    background: var(--inside);
+    box-shadow: inset 0 0 0 var(--cell) var(--line);
+    color: var(--ink-soft);
+    text-align: left;
+  }
+
+  .is-kept button:hover {
+    background: color-mix(in srgb, var(--inside), var(--ink) 6%);
+  }
+
+  .is-kept button > span:last-child {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .kept-titles {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+    min-height: 64px;
+    color: var(--ink);
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* The first letter, for the other style. */
+    i {
+      display: none;
+    }
+  }
+
+  .no-bookmarks {
+    width: min(900px, 100%);
+    border: var(--border);
+    background: var(--inside);
+  }
+
+  @media (max-width: 640px) {
+    .no-bookmarks {
+      flex-wrap: wrap;
+    }
+
+    .favourites ul,
+    .favourites.is-kept ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .coast {
+    border-radius: 0 0 min(11px, var(--cut)) min(11px, var(--cut));
+    opacity: 0.45;
+  }
+
+  .symbol {
+    flex: none;
+    line-height: 0;
+
+    .icon,
+    img {
+      width: 52px;
+      height: 52px;
+    }
+  }
+
+  .symbol img {
+    border-radius: min(11px, var(--cut));
+  }
+
+  .new-tab-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The names stay readable on any image. */
+  .new-tab-image + .new-tab-content .favourites {
+    padding: 14px;
+    border-radius: min(14px, var(--cut));
+    background: color-mix(in srgb, var(--surface) 86%, transparent);
+  }
+}

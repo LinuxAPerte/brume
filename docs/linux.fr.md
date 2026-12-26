@@ -22,16 +22,16 @@ de plus. Il faut un PC 64 bits (Intel ou AMD).
 
 ## 1. Prendre le bon fichier
 
-Tous les fichiers sont sur la [page de la version](https://github.com/LinuxAPerte/brume/releases/tag/v0.4.0).
+Tous les fichiers sont sur la [page de la version](https://github.com/LinuxAPerte/brume/releases/tag/v0.4.2).
 
 | Ton système | Le fichier |
 | --- | --- |
-| Ubuntu 22.04 ou plus récent, Debian 12 ou 13, Kali, Linux Mint 22 | `brume_0.4.0_amd64.deb` |
-| Fedora, openSUSE Tumbleweed | `brume-0.4.0-1.x86_64.rpm` |
-| Arch | `PKGBUILD` et `brume-0.4.0-linux-x86_64.tar.gz` |
-| Gentoo | `brume-0.4.0-linux.run` |
-| Un autre, sans rien installer | `brume-0.4.0-x86_64.AppImage` |
-| Avec une fenêtre et sans mot de passe (essayé sous Ubuntu 24.04, Debian 13 et Fedora) | `brume-0.4.0-linux-setup.run` |
+| Ubuntu 22.04 ou plus récent, Debian 12 ou 13, Kali, Linux Mint 22 | `brume_0.4.2_amd64.deb` |
+| Fedora, openSUSE Tumbleweed | `brume-0.4.2-1.x86_64.rpm` |
+| Arch | `PKGBUILD` et `brume-0.4.2-linux-x86_64.tar.gz` |
+| Gentoo | `brume-0.4.2-linux.run` |
+| Un autre, sans rien installer | `brume-0.4.2-x86_64.AppImage` |
+| Avec une fenêtre et sans mot de passe (essayé sous Ubuntu 24.04, Debian 13 et Fedora) | `brume-0.4.2-linux-setup.run` |
 
 Tu ne sais pas quel système tu as ? Tape `cat /etc/os-release` et lis la première ligne.
 
@@ -57,7 +57,7 @@ Chaque commande se tape dans le dossier où le fichier est arrivé.
 ### Ubuntu, Debian, Kali, Linux Mint
 
 ```sh
-sudo apt install ./brume_0.4.0_amd64.deb
+sudo apt install ./brume_0.4.2_amd64.deb
 ```
 
 Garde bien `./` devant le nom : sans lui, `apt` cherche Brume sur Internet et ne trouve rien.
@@ -65,13 +65,13 @@ Garde bien `./` devant le nom : sans lui, `apt` cherche Brume sur Internet et ne
 ### Fedora
 
 ```sh
-sudo dnf install ./brume-0.4.0-1.x86_64.rpm
+sudo dnf install ./brume-0.4.2-1.x86_64.rpm
 ```
 
 ### openSUSE Tumbleweed
 
 ```sh
-sudo zypper install --allow-unsigned-rpm ./brume-0.4.0-1.x86_64.rpm
+sudo zypper install --allow-unsigned-rpm ./brume-0.4.2-1.x86_64.rpm
 ```
 
 Le paquet n'est pas signé, et `zypper` demande de l'accepter. C'est pour cela que l'étape 2 compte.
@@ -104,7 +104,7 @@ l'option `seccomp` du moteur : c'est elle qui isole les pages, et Brume refuse d
 Puis avec ton compte :
 
 ```sh
-sh brume-0.4.0-linux.run --install
+sh brume-0.4.2-linux.run --install
 ```
 
 Un Gentoo avec musl ne peut pas lancer Brume.
@@ -112,8 +112,8 @@ Un Gentoo avec musl ne peut pas lancer Brume.
 ### Les autres systèmes
 
 ```sh
-chmod +x brume-0.4.0-x86_64.AppImage
-./brume-0.4.0-x86_64.AppImage
+chmod +x brume-0.4.2-x86_64.AppImage
+./brume-0.4.2-x86_64.AppImage
 ```
 
 Rien n'est installé : Brume s'ouvre depuis ce fichier. Ajoute `--install` si tu le veux dans ton menu.
@@ -123,7 +123,7 @@ Rien n'est installé : Brume s'ouvre depuis ce fichier. Ajoute `--install` si tu
 <img src="images/readme/installer-fr.png" width="100%" alt="Une fenêtre, un clic, c'est prêt. Capture de l'installateur de Brume sous Linux.">
 
 ```sh
-sh brume-0.4.0-linux-setup.run
+sh brume-0.4.2-linux-setup.run
 ```
 
 Il ne demande pas de mot de passe et installe Brume dans `~/.local/share/brume-app`.
@@ -147,8 +147,8 @@ corrections de sécurité.
 | le `.rpm`, sous openSUSE | `sudo zypper remove brume` |
 | Arch | `sudo pacman -Rns brume-bin` |
 | la fenêtre d'installation | clic droit sur Brume dans le menu, puis « Désinstaller » |
-| le `.run` | `sh brume-0.4.0-linux.run --uninstall` |
-| l'AppImage | `./brume-0.4.0-x86_64.AppImage --uninstall`, puis supprime le fichier |
+| le `.run` | `sh brume-0.4.2-linux.run --uninstall` |
+| l'AppImage | `./brume-0.4.2-x86_64.AppImage --uninstall`, puis supprime le fichier |
 
 Tes favoris et tes réglages restent dans `~/.local/share/Brume`. Supprime ce dossier pour tout effacer.
 
@@ -162,7 +162,7 @@ Commence par ceci. La commande dit ce qui manque, et donne celle à copier :
 brume --check
 ```
 
-Avec un fichier `.run`, tape `sh brume-0.4.0-linux.run --check`.
+Avec un fichier `.run`, tape `sh brume-0.4.2-linux.run --check`.
 
 | Ce que tu vois | Pourquoi | Quoi faire |
 | --- | --- | --- |
@@ -172,7 +172,7 @@ Avec un fichier `.run`, tape `sh brume-0.4.0-linux.run --check`.
 | Spotify, Netflix ou Apple Music ne marche pas | Le moteur ne sait pas lire les vidéos et la musique protégées | Rien pour l'instant |
 | Tu es déconnecté de tes sites à chaque fois | Brume oublie tout quand il se ferme, et ne sait pas encore garder un site sous Linux | Rien pour l'instant |
 
-Si rien n'y fait, [ouvre un ticket](https://github.com/LinuxAPerte/brume/issues/new) avec le résultat de :
+Si rien n'y fait, [ouvre un ticket](https://github.com/LinuxAPerte/brume/issues/new/choose) avec le résultat de :
 
 ```sh
 brume --report
@@ -209,6 +209,6 @@ page a été ouverte, et une photo de l'écran a prouvé qu'elle s'affichait.
 
 **Pas essayé** : un vrai PC, une vraie carte graphique, un bureau complet (GNOME, KDE, Cinnamon), les versions plus
 anciennes ou plus récentes de ces systèmes, les processeurs ARM. Les commandes ont répondu « oui » toutes seules : tu
-verras une question de plus. Si tu essaies, [raconte-nous](https://github.com/LinuxAPerte/brume/issues/new).
+verras une question de plus. Si tu essaies, [raconte-nous](https://github.com/LinuxAPerte/brume/issues/new/choose).
 
 Le détail, pour les curieux et les développeurs, est dans [linux-internals.md](linux-internals.md) (en anglais).

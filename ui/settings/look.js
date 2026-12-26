@@ -5,7 +5,8 @@ import { h } from "../dom.js";
 import { t } from "../i18n.js";
 import { isSimple } from "../look.js";
 import { button, icon } from "../parts.js";
-import { column } from "../simple/column.js";
+import { reveal } from "../reveal.js";
+import { column } from "../column.js";
 import { tabStrip, toolbar } from "../toolbar.js";
 import { row } from "./privacy.js";
 import { choiceRow, switchRow } from "./rows.js";
@@ -50,8 +51,7 @@ function putTabs(name) {
 }
 
 /** Real pictures of Brume, by day or by night: see `the_styles_side_by_side` in the tests. */
-function picture(choice) {
-  const name = choice === "side" ? "simple" : choice;
+function picture(name) {
   return h(
     "picture",
     {},
@@ -60,7 +60,10 @@ function picture(choice) {
   );
 }
 
-function pictureChoice(id, label, names, current, onchange) {
+/** Of the tabs in this place, in the present style. */
+const placeName = (name) => state.settings.style + (name === "side" ? "" : `-${name}`);
+
+function pictureChoice(id, label, names, current, onchange, pictureName = (name) => name) {
   return h(
     "div",
     { class: "pictures", role: "radiogroup", "aria-label": label, key: id },
@@ -68,7 +71,7 @@ function pictureChoice(id, label, names, current, onchange) {
       h(
         "label",
         { class: `picture-choice ${name === current ? "is-chosen" : ""}`, key: name },
-        picture(name),
+        picture(pictureName(name)),
         h(
           "span",
           {},
@@ -81,9 +84,9 @@ function pictureChoice(id, label, names, current, onchange) {
 }
 
 export const styleChoice = () =>
-  pictureChoice("style", t("settings.style"), ["simple", "cells"], state.settings.style, (style) => setting("style", style));
+  pictureChoice("style", t("settings.style"), ["simple", "cells"], state.settings.style, (style) => reveal("style", style));
 
-export const placeChoice = () => pictureChoice("place", t("settings.place"), PLACES, place(), putTabs);
+export const placeChoice = () => pictureChoice("place", t("settings.place"), PLACES, place(), putTabs, placeName);
 
 function accents() {
   const { accent } = state.settings;
@@ -124,14 +127,30 @@ function accents() {
 }
 
 export const themeRow = () =>
-  choiceRow("theme", t("settings.theme"), null, state.settings.theme, ["light", "dark", "system"], (value) => setting("theme", value), {
+  choiceRow("theme", t("settings.theme"), null, state.settings.theme, ["light", "dark", "system"], (value) => reveal("theme", value), {
     row: "contrast",
     light: "sun",
     dark: "moon",
     system: "laptop",
   });
 
-const fastBarsRow = () => switchRow("fast-bars", t("settings.fast-bars"), t("settings.fast-bars-detail"), "fastBars", "gauge");
+/** They only draw the simple style. */
+const fastBarsRow = () =>
+  isSimple()
+    ? switchRow("fast-bars", t("settings.fast-bars"), t("settings.fast-bars-detail"), "fastBars", "gauge")
+    : row("gauge", t("settings.fast-bars"), t("settings.fast-bars-simple"));
+
+const cellRows = () => [
+  choiceRow("cells", t("settings.cells"), null, state.settings.cellSize, ["fine", "normal", "large"], (value) => setting("cellSize", value), {
+    row: "grid-3x3",
+  }),
+  choiceRow("letters", t("settings.letters"), null, state.settings.letters, ["readable", "cells"], (value) => setting("letters", value), {
+    row: "text-start-a",
+  }),
+  choiceRow("site-icons", t("settings.site-icons"), null, state.settings.siteIcons, ["cells", "original"], (value) => setting("siteIcons", value), {
+    row: "image",
+  }),
+];
 
 function heightRow() {
   const show = (event) => document.documentElement.style.setProperty("--tab-height", `${event.target.value}px`);
@@ -241,6 +260,7 @@ export function lookPage() {
         "section",
         { class: "rows", key: "rows" },
         themeRow(),
+        !isSimple() && cellRows(),
         choiceRow("place", t("settings.place"), null, place(), PLACES, putTabs, { row: "sidebar-simple" }),
         heightRow(),
         backdropRow(),
@@ -249,17 +269,4 @@ export function lookPage() {
     ),
     h("div", {}, preview(), barButtons()),
   );
-}
-
-/** The same choices among the other rows, for the style in cells. */
-export function look(languageRow) {
-  const { tabLayout } = state.settings;
-  return [
-    themeRow(),
-    choiceRow("layout", t("settings.layout"), null, tabLayout, ["vertical", "horizontal"], (value) => setting("tabLayout", value)),
-    languageRow,
-    fastBarsRow(),
-    !isSimple() && h("h3", { key: "style" }, t("settings.style")),
-    styleChoice(),
-  ];
 }

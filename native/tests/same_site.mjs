@@ -4,6 +4,8 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+import { outlines } from "./icons.mjs";
+
 let sent = [];
 const box = { left: 0, top: 0, right: 0, bottom: 0, width: 0 };
 const element = { getBoundingClientRect: () => box, getClientRects: () => [box], closest: () => element };
@@ -45,7 +47,7 @@ function control(input, name, detail) {
 function shown(node) {
   if (!node.tag) return [{ text: String(node) }];
   const { tag, children } = node;
-  if (tag === "svg") return [{ icon: children.map((path) => path.props?.d ?? "") }];
+  if (tag === "svg") return [{ icon: outlines(node) }];
   if (isPart(node, "option")) {
     const [input] = find(node, (part) => part.tag === "input");
     const [label] = find(node, (part) => part.tag === "label" && part.props.for === input.props.id);

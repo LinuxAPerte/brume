@@ -178,6 +178,22 @@ impl App {
         }
     }
 
+    /// The drawn bars only have the look of the simple style. The page of the interface, where the user changes the
+    /// style, then keeps the window for itself.
+    pub(super) fn stop_drawing_bars(&mut self) {
+        let Some(native) = self.native.take() else {
+            return;
+        };
+        self.options.is_native = false;
+        self.window.stop_timer(HELPER_TIMER);
+        if native.helper.is_waiting {
+            self.listen_to_interface();
+        } else if self.interface.is_none() && !native.helper.is_coming && self.engine.is_ready() {
+            self.create_interface();
+        }
+        self.place_views();
+    }
+
     pub(super) fn close_helper(&mut self) {
         self.window.stop_timer(HELPER_TIMER);
         let is_needed = self.needs_helper();

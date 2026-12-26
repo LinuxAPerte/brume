@@ -88,41 +88,6 @@ main > * {
   left: calc(round(down, 50%, var(--cell)) - 50%);
 }
 
-.bookmark-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 288px));
-  gap: 24px;
-  align-items: start;
-  justify-content: center;
-  width: min(912px, 100%);
-}
-
-.bookmark-groups section {
-  padding: 6px;
-  border: var(--border);
-  border-radius: var(--radius-large);
-  background: var(--raised);
-}
-
-.bookmark-groups section:only-child {
-  grid-column: 1 / -1;
-  width: min(600px, 100%);
-  margin: 0 auto;
-}
-
-.bookmark-groups section:only-child ul {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 8px;
-}
-
-.bookmark-groups h2 {
-  padding: 4px 8px 6px;
-  color: var(--ink-soft);
-  font-size: 12px;
-  font-weight: 650;
-}
-
 .bookmark {
   position: relative;
   display: flex;
@@ -150,16 +115,6 @@ main > * {
 
 .bookmark-title {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bookmark-host {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--ink-soft);
-  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -1,21 +1,16 @@
 // The tabs, on the side or at the top.
 
-import { send, setting, state } from "./bridge.js";
-import { companion } from "./companion.js";
+import { send, state } from "./bridge.js";
 import { h } from "./dom.js";
+import { holdTab } from "./drag.js";
 import { t } from "./i18n.js";
-import { isSimple } from "./look.js";
 import { host, icon, iconButton, shortAddress, tabIcon } from "./parts.js";
 import { openPanel } from "./panels.js";
-import { lookAway, lookSoon } from "./simple/column.js";
-
-/** Distance in pixels before a press becomes a move. */
-const DRAG_DISTANCE = 5;
+import { lookAway, lookSoon } from "./column.js";
 
 /** Milliseconds that the mouse stays on a tab before a press is likely. */
 const APPROACH = 80;
 
-let drag = null;
 let approach = null;
 
 export function tabTitle(tab) {
@@ -30,37 +25,6 @@ export function tabTitle(tab) {
 export const isAsleep = (tab) => tab.kind === "page" && ["suspended", "closed"].includes(tab.sleep);
 
 const isVertical = () => state.settings.tabLayout === "vertical";
-
-/** The rows among which a tab moves. The simple style gives their own place to the pinned tabs and the folded groups. */
-function movable(row) {
-  const { list, groups } = state.tabs;
-  const hasFixedPlace = ({ dataset }) => {
-    const { pin, group } = list.find((tab) => tab.id === Number(dataset.tab)) ?? {};
-    return pin != null || groups.some((one) => one.id === group && one.isFolded);
-  };
-  const rows = [...row.closest(".tabs").querySelectorAll("[data-tab]")];
-  return isSimple() ? rows.filter((one) => !hasFixedPlace(one)) : rows;
-}
-
-/** Moves the tab as soon as the pointer passes the middle of another one. */
-function onpointermove(event) {
-  if (!drag) return;
-  const position = isVertical() ? event.clientY : event.clientX;
-  if (!drag.isMoving && Math.abs(position - drag.start) < DRAG_DISTANCE) return;
-  if (!drag.isMoving) {
-    drag.isMoving = true;
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-  const index = movable(event.currentTarget).filter((row) => {
-    const box = row.getBoundingClientRect();
-    const middle = isVertical() ? box.top + box.height / 2 : box.left + box.width / 2;
-    return Number(row.dataset.tab) !== drag.id && middle < position;
-  }).length;
-  if (index !== drag.index) {
-    drag.index = index;
-    send("move-tab", { id: drag.id, index });
-  }
-}
 
 function onkeydown(event) {
   const rows = [...event.currentTarget.closest(".tabs").querySelectorAll("[data-tab]")];
@@ -92,8 +56,7 @@ export function tabRow(tab) {
       key: tab.id,
       onpointerdown: (event) => {
         if (event.button !== 0 || event.target.closest("button")) return;
-        const start = isVertical() ? event.clientY : event.clientX;
-        drag = { id: tab.id, index: movable(event.currentTarget).indexOf(event.currentTarget), start, isMoving: false };
+        holdTab(event, tab.id);
         lookAway();
         send("select-tab", { id: tab.id });
       },
@@ -106,9 +69,6 @@ export function tabRow(tab) {
         lookAway();
         clearTimeout(approach);
       },
-      onpointermove,
-      onpointerup: () => (drag = null),
-      onpointercancel: () => (drag = null),
       onauxclick: (event) => event.button === 1 && send("close-tab", { id: tab.id }),
       oncontextmenu: (event) => {
         event.preventDefault();
@@ -171,28 +131,6 @@ export function newTabButton() {
     },
     icon("plus"),
     h("span", {}, label),
-  );
-}
-
-export function sidebar() {
-  const isCollapsed = state.settings.sidebarCollapsed;
-  return h(
-    "aside",
-    { class: `sidebar ${isCollapsed ? "is-collapsed" : ""}`, key: "sidebar" },
-    h(
-      "div",
-      { class: "sidebar-top", "data-drag": "" },
-      iconButton(
-        "sidebar-simple",
-        t(isCollapsed ? "sidebar.expand" : "sidebar.collapse"),
-        () => setting("sidebarCollapsed", !isCollapsed),
-        { "aria-pressed": !isCollapsed },
-      ),
-    ),
-    tabList(),
-    newTabButton(),
-    h("div", { class: "sidebar-rest", "data-drag": "" }),
-    !isCollapsed && companion(),
   );
 }
 

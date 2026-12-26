@@ -7,8 +7,8 @@ use std::{borrow::Cow, collections::HashMap};
 use brume_native::{Interface, straight};
 use serde_json::{Value, json};
 
-use super::{App, bubble::Bubble, preferences::Change, tab::Tab};
-use crate::{engine::requests::MenuTarget, privacy::site::site_of};
+use super::{App, bubble::Bubble, preferences::Change, shades, tab::Tab};
+use crate::{engine::requests::MenuTarget, privacy::site::site_of, storage::settings::Style};
 
 /// Longest text of a page that the interface receives, in bytes. A page can give itself an address
 /// of two million characters, and the interface would freeze to draw it.
@@ -23,7 +23,7 @@ pub(super) fn cut(text: &str) -> Cow<'_, str> {
 
 /// Address without the name and the password that it can hold: they can look like another site, and
 /// push the real one out of sight.
-fn without_credentials(address: &str) -> Cow<'_, str> {
+pub(super) fn without_credentials(address: &str) -> Cow<'_, str> {
     let Some((scheme, rest)) = address.split_once("://") else {
         return address.into();
     };
@@ -310,7 +310,11 @@ impl App {
         let mut settings = json!(self.settings);
         settings["version"] = json!(env!("CARGO_PKG_VERSION"));
         settings["backdrop"] = json!(self.icons.backdrop_version());
-        settings["shades"] = json!(super::shades::shades(&self.settings.accent));
+        let accent = &self.settings.accent;
+        settings["shades"] = match self.settings.style {
+            Style::Simple => json!(shades::shades(accent)),
+            Style::Cells => json!(shades::cells::shades(accent)),
+        };
         settings["system"] = json!(std::env::consts::OS);
         settings["engineVersion"] = json!(self.engine.version());
         settings["downloadFolder"] = json!(

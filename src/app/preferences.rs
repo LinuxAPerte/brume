@@ -6,7 +6,8 @@ use super::{App, address};
 use crate::{
     platform::dialogs,
     storage::settings::{
-        BarButton, Language, MemorySaver, Style, TabLayout, Theme, is_accent, is_proxy_host,
+        BarButton, CellSize, CloseForgotten, Language, Letters, MemorySaver, SiteIcons, Style,
+        TabLayout, Theme, is_accent, is_proxy_host,
     },
 };
 
@@ -36,6 +37,9 @@ pub(super) enum Change {
         button: BarButton,
         shown: bool,
     },
+    CellSize(CellSize),
+    Letters(Letters),
+    SiteIcons(SiteIcons),
     KeepGroups(bool),
     OfferGroups(bool),
     OfferOpenTab(bool),
@@ -49,6 +53,7 @@ pub(super) enum Change {
     HttpsOnly(bool),
     CleanLinks(bool),
     MemorySaver(MemorySaver),
+    CloseForgotten(CloseForgotten),
     AskDownloadFolder(bool),
     UpdateCheck(bool),
     Mullvad(bool),
@@ -121,7 +126,11 @@ impl App {
         match change {
             Change::Style(style) => {
                 self.settings.show_in(style);
+                if style == Style::Cells && self.settings.fast_bars {
+                    self.stop_drawing_bars();
+                }
                 self.apply_theme();
+                self.size_interface();
             }
             Change::AddStyle(style) => {
                 self.settings.styles.insert(style);
@@ -135,6 +144,12 @@ impl App {
                     self.settings.bar_buttons.remove(&button);
                 }
             }
+            Change::CellSize(size) => {
+                self.settings.cell_size = size;
+                self.size_interface();
+            }
+            Change::Letters(letters) => self.settings.letters = letters,
+            Change::SiteIcons(icons) => self.settings.site_icons = icons,
             Change::OfferGroups(offers) => {
                 self.settings.offer_groups = offers;
                 self.loose_refused = 0;
@@ -169,8 +184,9 @@ impl App {
                 self.settings.clean_links = on;
                 self.configure_blocker();
             }
-            // The next look at the tabs applies it.
+            // The next look at the tabs applies these two.
             Change::MemorySaver(mode) => self.settings.memory_saver = mode,
+            Change::CloseForgotten(after) => self.settings.close_forgotten = after,
             Change::AskDownloadFolder(ask) => self.settings.ask_download_folder = ask,
             Change::UpdateCheck(on) => {
                 self.settings.update_check = on;
@@ -213,6 +229,31 @@ impl App {
                 self.configure_blocker();
             }
             SiteList::Kept | SiteList::Awake | SiteList::Veiled => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn the_interface_names_a_change_like_its_setting() {
+        let settings = json!(crate::storage::settings::Settings::default());
+        for (name, values) in [
+            ("cellSize", &["fine", "normal", "large"][..]),
+            ("letters", &["readable", "cells"]),
+            ("siteIcons", &["cells", "original"]),
+            ("closeForgotten", &["never", "day", "week", "month"]),
+        ] {
+            assert!(settings[name].is_string(), "{name}");
+            for value in values {
+                let change = serde_json::from_value::<Change>(json!({ name: value }));
+                assert!(change.is_ok(), "{name}: {value}");
+            }
+            assert!(serde_json::from_value::<Change>(json!({ name: "other" })).is_err());
         }
     }
 }

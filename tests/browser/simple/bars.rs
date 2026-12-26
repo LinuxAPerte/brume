@@ -82,13 +82,29 @@ fn the_drawn_search_takes_the_keys_that_the_page_had() {
 
 #[test]
 fn the_choice_of_the_fast_bars_counts_from_the_next_start() {
-    let profile = Profile::new("", json!({}));
+    let profile = Profile::new("", json!({ "style": "simple" }));
     let browser = profile.start_with(&["--web"]);
     browser.set("fastBars", json!(true));
     browser.close();
     let browser = profile.start();
     assert!(browser.has_part("Menu"));
     assert!(!browser.has_page_of_the_interface());
+    browser.close();
+    // The other style has its own bars, at once and at the next start.
+    let browser = profile.start();
+    // The page that has the choice may still be on its way.
+    browser.run("settings");
+    browser.set("style", json!("cells"));
+    crate::harness::wait_until("the drawn bars are gone", || !browser.has_part("Menu"));
+    browser.interface().until(
+        "document.documentElement.dataset.style === 'cells' && document.querySelector('.finder')",
+    );
+    browser.run("new-tab");
+    browser.until("S.tabs.list.length === 3");
+    browser.close();
+    let browser = profile.start_with(&["--style", "pixel"]);
+    assert!(browser.has_page_of_the_interface());
+    browser.set("style", json!("simple"));
     browser.close();
     // The command line wins over the settings.
     let browser = profile.start_with(&["--web"]);

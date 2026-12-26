@@ -21,7 +21,7 @@ elle lit, et elle accepte ou non. Une réponse peut prendre plusieurs jours. Un 
 ## Signaler un problème
 
 Regarde d'abord les [tickets ouverts](https://github.com/LinuxAPerte/brume/issues) : quelqu'un l'a peut-être déjà écrit.
-Sinon, [ouvres-en un](https://github.com/LinuxAPerte/brume/issues/new) avec :
+Sinon, [ouvres-en un](https://github.com/LinuxAPerte/brume/issues/new/choose) avec :
 
 1. ce que tu as fait, étape par étape ;
 2. ce que tu attendais ;
@@ -83,8 +83,11 @@ Sous Windows :
 ```powershell
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo test --workspace --no-fail-fast
 ```
+
+Quelques essais échouent de temps en temps, et c'est connu : ils sont dans [la liste de ce qui reste à
+faire](docs/roadmap.md#to-help). Tout autre essai rouge vient du changement.
 
 Sous Linux, les essais demandent `xvfb openbox xdotool dbus`, et seuls ceux-ci marchent :
 

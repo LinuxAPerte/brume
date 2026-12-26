@@ -1,0 +1,230 @@
+/* Pixel: the pages of Brume. The large titles are the only texts in cells. */
+
+:root[data-style="cells"] {
+  /* Every tab. The address is not the one of what is shown, but can still be asked for. */
+
+  body:has(.overview) .address:not(:focus-within) {
+    opacity: 0;
+  }
+
+  .overview {
+    container-type: inline-size;
+    inset: var(--bar) 12px 12px;
+    border: var(--border-strong);
+    border-radius: var(--radius);
+
+    header {
+      padding: 14px 32px 8px;
+    }
+
+    h1 {
+      font: 400 var(--heading-size)/44px "Departure Mono", monospace;
+    }
+
+    h2 {
+      padding: 10px 0;
+    }
+
+    .group-count {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    ul {
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    }
+
+    .button {
+      min-height: 42px;
+      padding-left: 12px;
+    }
+  }
+
+  .overview-search {
+    height: 42px;
+    padding: 0 8px;
+    border: var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--raised);
+  }
+
+  .overview-search .icon {
+    width: var(--icon);
+    height: var(--icon);
+  }
+
+  /* The name and the cross, then the search with the buttons, which go below when it would be too short. */
+  @container (width < 1060px) {
+    .overview header {
+      flex-wrap: wrap;
+    }
+
+    .overview h1 {
+      flex: 1 0 calc(100% - 64px);
+      margin: 0;
+    }
+
+    .overview .spacer {
+      display: none;
+    }
+
+    .overview .overview-search {
+      flex: 1 1 220px;
+      order: 1;
+    }
+
+    .overview header .button {
+      order: 2;
+    }
+  }
+
+  .tile-open:hover .tile-page {
+    box-shadow: inset 0 0 0 var(--cell) var(--line-strong);
+  }
+
+  .tile.is-active .tile-page {
+    border-color: var(--lamp-fill);
+    outline: var(--cell) solid var(--lamp-fill);
+    outline-offset: 0;
+  }
+
+  .tile.is-active .tile-title {
+    font-weight: 680;
+  }
+
+  .tile-name .site-icon {
+    width: var(--icon);
+    height: var(--icon);
+    margin: 0;
+    line-height: var(--icon);
+  }
+
+  .tile-close {
+    border: var(--border-strong);
+  }
+
+  /* New tab */
+
+  .new-tab-content {
+    gap: 26px;
+    padding-top: clamp(16px, 5vh, 52px);
+  }
+
+  .new-tab-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    width: auto;
+    height: 108px;
+    margin: 0;
+    font: 400 var(--name-size)/80px "Departure Mono", monospace;
+
+    &::before {
+      width: 128px;
+      height: 128px;
+      background: url("../../art/trait-light.svg") center / contain no-repeat;
+      content: "";
+    }
+
+    img {
+      display: none;
+    }
+
+    span {
+      position: static;
+      clip-path: none;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .new-tab-logo::before {
+      background-image: url("../../art/trait-dark.svg");
+    }
+  }
+
+  .search-box {
+    height: 62px;
+    padding: 0 18px;
+    border: var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--raised);
+    box-shadow: var(--shadow);
+  }
+
+  .search-box .field-text {
+    font-size: 17px;
+  }
+
+  .favourites h2 {
+    font: 400 var(--title-size)/28px "Departure Mono", monospace;
+  }
+
+  .favourites ul {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  }
+
+  .favourites a,
+  .is-kept button {
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--raised);
+    box-shadow: none;
+    font-weight: 600;
+  }
+
+  .favourites a {
+    gap: 10px;
+    height: 109px;
+    font-size: 14.5px;
+  }
+
+  .favourites a:hover,
+  .is-kept button:hover {
+    border-color: var(--line-strong);
+    background: var(--raised);
+  }
+
+  .favourites .site-icon {
+    width: calc(var(--dot) * 24);
+    height: calc(var(--dot) * 24);
+    font-size: 24px;
+    line-height: calc(var(--dot) * 24);
+  }
+
+  .favourites.is-kept ul {
+    gap: 16px;
+  }
+
+  .is-kept button {
+    padding: 10px;
+  }
+
+  .kept-titles {
+    gap: 6px;
+    font-weight: var(--weight);
+
+    span {
+      display: block;
+      line-height: 28px;
+    }
+
+    i {
+      display: inline-grid;
+      width: 28px;
+      height: 28px;
+      margin-right: 10px;
+      border-radius: var(--radius-small);
+      background: var(--group);
+      color: #0a0b12;
+      font-style: normal;
+      font-weight: 700;
+      place-items: center;
+    }
+  }
+
+  .coast {
+    border-radius: 0;
+    opacity: 1;
+  }
+}

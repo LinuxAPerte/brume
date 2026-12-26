@@ -36,7 +36,7 @@ use crate::{
     storage::{
         account::Account,
         bookmarks::Bookmarks,
-        settings::{Language, Settings},
+        settings::{Language, Settings, Style},
     },
     timeline::mark,
     ui::Icons,
@@ -285,9 +285,10 @@ impl StartOptions {
         self.data_dir.clone().or_else(folder)
     }
 
-    /// The command line wins over the settings.
+    /// The command line wins over the settings, which only ask for it in the simple style.
     fn draws_bars(&self, settings: &Settings) -> bool {
-        self.is_native || (settings.fast_bars && !self.is_web)
+        let is_chosen = settings.fast_bars && settings.style == Style::Simple;
+        self.is_native || (is_chosen && !self.is_web)
     }
 }
 
@@ -352,5 +353,33 @@ impl App {
             }
             mark("the last session is erased");
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_settings_only_ask_for_the_fast_bars_in_the_simple_style() {
+        let draws = |style, fast_bars, is_native, is_web| {
+            let settings = Settings {
+                style,
+                fast_bars,
+                ..Default::default()
+            };
+            let options = StartOptions {
+                is_native,
+                is_web,
+                ..Default::default()
+            };
+            options.draws_bars(&settings)
+        };
+        assert!(draws(Style::Simple, true, false, false));
+        assert!(!draws(Style::Simple, false, false, false));
+        assert!(!draws(Style::Simple, true, false, true));
+        assert!(!draws(Style::Cells, true, false, false));
+        assert!(draws(Style::Cells, true, true, false));
+        assert!(draws(Style::Cells, false, true, false));
     }
 }

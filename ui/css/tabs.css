@@ -13,19 +13,6 @@
   width: 60px;
 }
 
-.sidebar-top {
-  display: flex;
-  flex: none;
-  align-items: center;
-  height: var(--bar);
-  padding-left: 2px;
-}
-
-.sidebar-rest {
-  flex: 1;
-  min-height: 0;
-}
-
 .tabs {
   display: flex;
   min-width: 0;
@@ -192,32 +179,6 @@
 
 .is-collapsed .tab.is-active .tab-sound {
   --behind: var(--raised);
-}
-
-/* The stroke, and what the browser is doing. */
-.companion {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  margin: 8px -8px 0;
-  padding: 8px 12px 6px;
-  border-top: var(--border);
-  color: var(--ink-soft);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.companion.is-danger {
-  color: var(--danger);
-  font-weight: 650;
-}
-
-/* The tabs need the place. */
-@media (max-height: 480px) {
-  .companion {
-    display: none;
-  }
 }
 
 /* Tabs at the top */

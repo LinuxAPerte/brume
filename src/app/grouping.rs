@@ -8,7 +8,6 @@ use super::{
     tab::{Kind, TabId},
     tabs::GroupId,
 };
-use crate::storage::settings::Style;
 
 #[derive(Debug, Deserialize)]
 #[serde(
@@ -66,6 +65,10 @@ pub(super) enum GroupCommand {
     Unpin {
         id: u32,
     },
+    /// Opens again a tab that was closed, by its former number.
+    Reopen {
+        id: TabId,
+    },
     /// Shows a pinned site, in its tab if there is one.
     OpenPin {
         id: u32,
@@ -103,6 +106,7 @@ impl App {
                 self.save_bookmarks();
             }
             GroupCommand::OpenPin { id } => self.open_pin(id),
+            GroupCommand::Reopen { id } => self.reopen_closed(id),
         }
     }
 
@@ -115,15 +119,9 @@ impl App {
         self.tabs.arrange();
     }
 
-    /// `index` is a place among the lines that the style shows.
+    /// `index` is a place among the tabs that are neither pinned nor in a folded group.
     pub(super) fn move_tab(&mut self, id: TabId, index: usize) {
-        match self.settings.style {
-            Style::Simple => self.tabs.drag(id, index),
-            Style::Cells => {
-                self.tabs.reorder(id, index);
-                self.tabs.arrange();
-            }
-        }
+        self.tabs.drag(id, index);
     }
 
     /// A pinned site is kept as a bookmark: the user asked for it.

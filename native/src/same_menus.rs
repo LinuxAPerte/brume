@@ -17,7 +17,8 @@ fn everywhere(cases: Vec<(Value, Value)>) -> Vec<(Value, Value)> {
     for system in ["windows", "linux"] {
         for language in ["french", "english"] {
             all.extend(cases.iter().cloned().map(|(mut state, menu)| {
-                state["settings"] = json!({ "system": system, "language": language });
+                state["settings"] =
+                    json!({ "system": system, "language": language, "cellSize": "normal" });
                 (state, menu)
             }));
         }
@@ -163,7 +164,7 @@ fn the_main_menu_is_the_same() {
     let mut cases = Vec::new();
     for page in pages {
         for can_reopen in BOTH {
-            let tabs = json!({ "list": [], "active": null, "canReopen": can_reopen });
+            let tabs = json!({ "list": [], "active": null, "canReopen": can_reopen, "groups": [], "pins": [] });
             cases.push((
                 json!({ "page": page, "tabs": tabs }),
                 json!({ "name": "main" }),
@@ -183,7 +184,7 @@ fn the_menu_of_a_tab_is_the_same() {
                 for others in 0..3 {
                     let mut list = vec![json!({ "id": 7, "kind": kind, "muted": is_muted })];
                     list.extend((0..others).map(|id| json!({ "id": id, "kind": "page" })));
-                    let tabs = json!({ "list": list, "active": 7, "canReopen": can_reopen });
+                    let tabs = json!({ "list": list, "active": 7, "canReopen": can_reopen, "groups": [], "pins": [] });
                     let menu = |id: u32| json!({ "name": "tab-menu", "tab": id, "x": 1, "y": 1 });
                     cases.push((json!({ "tabs": tabs }), menu(7)));
                     // It was closed meanwhile.

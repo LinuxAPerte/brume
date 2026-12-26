@@ -1,0 +1,251 @@
+/* The column of the tabs, in cells. */
+
+:root[data-style="cells"] {
+  .sidebar {
+    padding: 2px 12px 0;
+  }
+
+  .find-tab,
+  .find-all {
+    height: 40px;
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 14.5px;
+  }
+
+  .find-tab {
+    gap: 8px;
+    padding: 0 10px 0 8px;
+  }
+
+  .find-tab .icon {
+    width: var(--icon);
+    height: var(--icon);
+  }
+
+  .find-all {
+    width: 40px;
+  }
+
+  :is(.find-tab, .find-all):hover {
+    border-color: var(--line-strong);
+    background: var(--surface);
+  }
+
+  .find-tab kbd,
+  .new-tab kbd {
+    font-size: 12.5px;
+  }
+
+  .pins {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .pin {
+    padding: 0;
+    height: 48px;
+    border: var(--cell) solid transparent;
+    border-radius: var(--radius);
+    background: var(--hover);
+  }
+
+  .pin:hover {
+    background: var(--press);
+  }
+
+  .pin.is-active {
+    border-color: var(--line-strong);
+    background: var(--raised);
+    box-shadow: inset 0 calc(var(--cell) * -2) 0 var(--lamp-fill);
+  }
+
+  .pin .site-icon {
+    width: calc(var(--dot) * 16);
+    height: calc(var(--dot) * 16);
+    line-height: calc(var(--dot) * 16);
+  }
+
+  .pin-news {
+    top: 4px;
+    right: 4px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .is-vertical .tabs {
+    margin: 0 -10px 0 -4px;
+  }
+
+  .group-head {
+    padding: 0;
+    border-radius: var(--radius);
+    font-size: 14px;
+  }
+
+  .group-head .icon {
+    width: var(--icon);
+    height: var(--icon);
+  }
+
+  .group-label {
+    height: 24px;
+    padding: 0 8px 1px;
+    border-radius: var(--radius-small);
+    background: var(--group);
+    color: #0a0b12;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 23px;
+  }
+
+  .group-count {
+    font-weight: 600;
+  }
+
+  .group-icons {
+    gap: 6px;
+  }
+
+  .group-icons .icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* The line of a group ends in cells that come apart. */
+  .group-tabs::before {
+    top: 0;
+    bottom: calc(var(--cell) * 8);
+    left: 0;
+    width: calc(var(--cell) * 2);
+    border-radius: 0;
+  }
+
+  .group-tabs::after {
+    position: absolute;
+    bottom: calc(var(--cell) * 7);
+    left: 0;
+    width: var(--cell);
+    height: var(--cell);
+    background: var(--group);
+    box-shadow:
+      var(--cell) var(--cell) var(--group),
+      0 calc(var(--cell) * 2) var(--group),
+      var(--cell) calc(var(--cell) * 4) var(--group),
+      0 calc(var(--cell) * 6) var(--group);
+    content: "";
+  }
+
+  .is-vertical .sidebar:not(.is-collapsed) :is(.tab, .new-tab) {
+    height: calc(var(--tab-height) + 2px);
+  }
+
+  .tab {
+    padding: 0 4px 0 10px;
+    border: var(--cell) solid transparent;
+    border-radius: var(--radius);
+  }
+
+  .tab .site-icon {
+    width: var(--icon);
+    height: var(--icon);
+    margin: 0;
+    line-height: var(--icon);
+  }
+
+  .tab.is-asleep .site-icon {
+    opacity: 0.5;
+    filter: var(--icon-edge) saturate(0.35);
+  }
+
+  .tab.is-active,
+  .tab-strip .tab.is-active {
+    border-color: var(--line-strong);
+    background: var(--raised);
+    box-shadow: inset calc(var(--cell) * 2) 0 0 var(--lamp-fill);
+    font-weight: 650;
+  }
+
+  .tab.is-active::before {
+    content: none;
+  }
+
+  .tab .icon-button {
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-small);
+  }
+
+  .tab-asking {
+    border-radius: 0;
+  }
+
+  .new-tab {
+    padding: 0 10px 0 12px;
+    border: 0;
+    border-radius: var(--radius);
+    color: var(--ink-soft);
+    font-size: 14.5px;
+  }
+
+  .column-foot {
+    height: 48px;
+    margin: 8px -12px 0;
+    padding: 0 8px 0 12px;
+    border-top: var(--border);
+    font-size: 14px;
+  }
+
+  .column-foot p {
+    gap: 8px;
+    margin: 0;
+  }
+
+  .column-foot [aria-current="page"] {
+    background: var(--hover);
+    color: var(--ink);
+  }
+
+  .column-foot p .icon {
+    width: var(--icon);
+    height: var(--icon);
+  }
+
+  .possible {
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 14px;
+  }
+
+  /* The key gives its place to the name, which its button also says. */
+  :is(.find-tab, .new-tab) {
+    container-type: inline-size;
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  @container (width < 190px) {
+    :is(.find-tab, .new-tab) kbd {
+      display: none;
+    }
+  }
+
+  /* The tabs keep a place under the pins of a low window. */
+  @media (max-height: 560px) {
+    .is-collapsed .pins {
+      flex: 0 1 auto;
+      min-height: 52px;
+      overflow: hidden auto;
+      scrollbar-width: none;
+    }
+
+    .is-collapsed .tabs {
+      min-height: 100px;
+    }
+  }
+}

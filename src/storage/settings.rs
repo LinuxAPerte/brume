@@ -63,7 +63,46 @@ pub enum BarButton {
 const TAB_HEIGHTS: std::ops::RangeInclusive<u8> = 28..=44;
 
 /// The blue of Brume.
-const ACCENT: &str = "#1f3df0";
+pub const ACCENT: &str = "#1f3df0";
+
+/// Size of the cells that the style in cells is drawn with.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CellSize {
+    Fine,
+    #[default]
+    Normal,
+    Large,
+}
+
+/// Letters of the style in cells.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Letters {
+    #[default]
+    Readable,
+    Cells,
+}
+
+/// How the style in cells shows the icons of the sites.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SiteIcons {
+    #[default]
+    Cells,
+    Original,
+}
+
+/// Time after which a tab that nobody looks at is closed.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CloseForgotten {
+    #[default]
+    Never,
+    Day,
+    Week,
+    Month,
+}
 
 /// How soon the tabs that are not shown give their memory back.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
@@ -81,10 +120,13 @@ pub struct Settings {
     pub style: Style,
     /// The styles that the user asked for: only those are offered in the menu.
     pub styles: BTreeSet<Style>,
-    /// Colour of the simple style, as `#rrggbb`.
+    /// Colour chosen by the user, as `#rrggbb`.
     pub accent: String,
     pub tab_height: u8,
     pub bar_buttons: BTreeSet<BarButton>,
+    pub cell_size: CellSize,
+    pub letters: Letters,
+    pub site_icons: SiteIcons,
     /// The groups of tabs are written on the disk when the browser closes.
     pub keep_groups: bool,
     /// Proposes groups when many tabs are in none.
@@ -93,7 +135,7 @@ pub struct Settings {
     pub offer_open_tab: bool,
     /// Shows the page of the tab under the mouse.
     pub hover_preview: bool,
-    /// At the next start, Brume draws its bars itself.
+    /// At the next start, Brume draws its bars itself. The style in cells does not have them.
     pub fast_bars: bool,
     pub tab_layout: TabLayout,
     pub sidebar_collapsed: bool,
@@ -109,6 +151,7 @@ pub struct Settings {
     /// Sites whose data is kept when the browser closes.
     pub kept_sites: BTreeSet<String>,
     pub memory_saver: MemorySaver,
+    pub close_forgotten: CloseForgotten,
     /// Sites whose tabs never sleep.
     pub awake_sites: BTreeSet<String>,
     /// Sites without the scripts of the other ones, and whose films wait for a press.
@@ -137,6 +180,9 @@ impl Default for Settings {
             accent: ACCENT.into(),
             tab_height: 36,
             bar_buttons: [BarButton::Overview, BarButton::Downloads].into(),
+            cell_size: CellSize::default(),
+            letters: Letters::default(),
+            site_icons: SiteIcons::default(),
             keep_groups: false,
             offer_groups: true,
             offer_open_tab: true,
@@ -153,6 +199,7 @@ impl Default for Settings {
             clean_links: true,
             kept_sites: BTreeSet::new(),
             memory_saver: MemorySaver::default(),
+            close_forgotten: CloseForgotten::default(),
             awake_sites: BTreeSet::new(),
             turbo_sites: BTreeSet::new(),
             veiled_sites: BTreeSet::new(),
@@ -290,6 +337,46 @@ mod tests {
     }
 
     #[test]
+    fn a_former_version_gets_the_usual_cells_and_keeps_its_tabs() {
+        let folder = folder("cells");
+        let path = folder.join("settings.json");
+        std::fs::write(&path, r#"{"tabHeight":40,"memorySaver":"off"}"#).unwrap();
+        let former = Settings::load(&path).unwrap();
+        assert_eq!(
+            former,
+            Settings {
+                tab_height: 40,
+                memory_saver: MemorySaver::Off,
+                cell_size: CellSize::Normal,
+                letters: Letters::Readable,
+                site_icons: SiteIcons::Cells,
+                close_forgotten: CloseForgotten::Never,
+                ..Default::default()
+            }
+        );
+        let chosen = Settings {
+            cell_size: CellSize::Fine,
+            letters: Letters::Cells,
+            site_icons: SiteIcons::Original,
+            close_forgotten: CloseForgotten::Week,
+            ..former
+        };
+        chosen.save(&path).unwrap();
+        assert_eq!(Settings::load(&path).unwrap(), chosen);
+        let written = std::fs::read_to_string(&path).unwrap();
+        let written: serde_json::Value = serde_json::from_str(&written).unwrap();
+        for (name, value) in [
+            ("cellSize", "fine"),
+            ("letters", "cells"),
+            ("siteIcons", "original"),
+            ("closeForgotten", "week"),
+        ] {
+            assert_eq!(written[name], value);
+        }
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
     fn accepts_only_what_it_understands() {
         let folder = folder("damaged");
         let path = folder.join("settings.json");
@@ -305,6 +392,7 @@ mod tests {
             "{oops",
             r#"{"mullvad":true"#,
             r#"{"mullvad":true,"theme":"sepia"}"#,
+            r#"{"mullvad":true,"cellSize":"huge"}"#,
             r#"{"mullvad":"yes"}"#,
         ] {
             std::fs::write(&path, damaged).unwrap();

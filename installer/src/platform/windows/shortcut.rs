@@ -13,7 +13,9 @@ use windows::{
             CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
             CoUninitialize, IPersistFile, STGM_READ,
         },
-        UI::Shell::{IShellLinkW, SLGP_RAWPATH, ShellLink},
+        UI::Shell::{
+            IShellLinkW, SHCNE_ASSOCCHANGED, SHCNF_FLUSH, SHChangeNotify, SLGP_RAWPATH, ShellLink,
+        },
     },
     core::{HSTRING, Interface, Result},
 };
@@ -50,8 +52,12 @@ pub fn create(path: &Path, shortcut: &Shortcut) -> io::Result<()> {
     write(path, shortcut).map_err(io::Error::from)
 }
 
-/// Called once the file is gone. Windows notices it by itself.
-pub fn tell_desktop(_path: &Path) {}
+/// Called once a shortcut came or went. Windows keeps the logo of a program, and the taskbar showed the one of the
+/// version before an update. Naming the file is not enough: only this event makes it read the logo again.
+pub fn tell_desktop(_path: &Path) {
+    // SAFETY: this event has no item.
+    unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_FLUSH, None, None) };
+}
 
 fn write(path: &Path, shortcut: &Shortcut) -> Result<()> {
     let _com = Com::start()?;

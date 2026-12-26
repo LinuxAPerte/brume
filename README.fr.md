@@ -14,7 +14,7 @@
 > tes impôts et tes comptes importants.
 
 <p align="center">
-  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-setup.exe"><img src="docs/images/readme/download-windows-fr.png" height="54" alt="Télécharger pour Windows"></a>
+  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-setup.exe"><img src="docs/images/readme/download-windows-fr.png" height="54" alt="Télécharger pour Windows"></a>
   <a href="#installer-sous-linux"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/download-linux-fr-dark.png"><img src="docs/images/readme/download-linux-fr.png" height="54" alt="Télécharger pour Linux"></picture></a>
 </p>
 
@@ -33,7 +33,7 @@ Des sites envoient ton e-mail ailleurs avant même que tu cliques. Brume le reti
 
 Tu vois d'où il vient et s'il est signé. C'est toi qui décides.
 
-<img src="docs/images/readme/erased-fr.png" width="100%" alt="Tu fermes, tout s'efface. Un trait gomme une page. Capture du réglage Effacement à la fermeture.">
+<img src="docs/images/readme/erased-fr.png" width="100%" alt="Tu fermes, tout s'efface. Un trait gomme une page. Capture des réglages : cookies, cache et historique partent à la fermeture.">
 
 Garder un site connecté, c'est possible sous Windows, pas encore sous Linux.
 
@@ -45,7 +45,7 @@ Tu choisis à l'installation, tu peux essayer avant, et tu changes quand tu veux
 
 | Simple | Pixel |
 | --- | --- |
-| <img src="docs/images/readme/style-simple-fr.png" alt="Brume dans le style Simple : les onglets rangés par groupes de couleur sur le côté, et une page de voyage."> | <img src="docs/images/readme/style-pixel-fr.png" alt="La même page dans le style Pixel : des carrés, une police de machine à écrire et du bleu."> |
+| <img src="docs/images/readme/style-simple-fr.png" alt="Brume dans le style Simple : les onglets rangés par groupes de couleur sur le côté, et une page de voyage."> | <img src="docs/images/readme/style-pixel-fr.png" alt="La même page dans le style Pixel : les mêmes groupes, avec des carrés, des coins coupés et du bleu."> |
 
 ![Un trait de brume bleu](docs/images/readme/strip.png)
 
@@ -65,11 +65,11 @@ onglet moins vite (0,07 s contre 0,03 s). [Toutes les mesures](docs/speed.md), e
 
 Il faut Windows 10 ou 11, en 64 bits. Brume n'a été essayé que sous Windows 11 et Windows Server 2025.
 
-1. **Télécharge** [brume-0.4.0-setup.exe][exe].
+1. **Télécharge** [brume-0.4.2-setup.exe][exe].
 2. **Vérifie-le.** Dans le dossier Téléchargements, fais un clic droit dans le vide, puis « Ouvrir dans le Terminal ». Tape :
 
    ```powershell
-   Get-FileHash brume-0.4.0-setup.exe
+   Get-FileHash brume-0.4.2-setup.exe
    ```
 
    La longue suite affichée doit être la même que dans [SHA256SUMS.txt][sums]. **Sinon, supprime le fichier.**
@@ -88,24 +88,24 @@ Il faut un PC 64 bits. Télécharge ton fichier, puis ouvre un terminal dans le 
 
 | Ton système | Le fichier | Quoi taper |
 | --- | --- | --- |
-| **Ubuntu, Debian, Kali, Mint** | [.deb][deb] | `sudo apt install ./brume_0.4.0_amd64.deb` |
-| **Fedora** | [.rpm][rpm] | `sudo dnf install ./brume-0.4.0-1.x86_64.rpm` |
+| **Ubuntu, Debian, Kali, Mint** | [.deb][deb] | `sudo apt install ./brume_0.4.2_amd64.deb` |
+| **Fedora** | [.rpm][rpm] | `sudo dnf install ./brume-0.4.2-1.x86_64.rpm` |
 | **Arch** | [PKGBUILD][arch] et [l'archive][tar] | `makepkg -si` |
 | **Gentoo, openSUSE** | | [Les commandes sont dans le guide](docs/linux.fr.md#3-installer) |
-| **Un autre** | [AppImage][appimage] | `chmod +x brume-0.4.0-x86_64.AppImage`, puis `./brume-0.4.0-x86_64.AppImage` |
-| **Avec une fenêtre** | [setup.run][setup] | `sh brume-0.4.0-linux-setup.run` |
+| **Un autre** | [AppImage][appimage] | `chmod +x brume-0.4.2-x86_64.AppImage`, puis `./brume-0.4.2-x86_64.AppImage` |
+| **Avec une fenêtre** | [setup.run][setup] | `sh brume-0.4.2-linux-setup.run` |
 
 Vérifier le fichier, mettre à jour, désinstaller, réparer, et la liste de ce qui a été essayé : tout est dans le
 **[guide Linux](docs/linux.fr.md)**. Si Brume ne s'ouvre pas, tape `brume --check`.
 
-[deb]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume_0.4.0_amd64.deb
-[rpm]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-1.x86_64.rpm
-[arch]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/PKGBUILD
-[tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-linux-x86_64.tar.gz
-[appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-x86_64.AppImage
-[setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-linux-setup.run
-[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-setup.exe
-[sums]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/SHA256SUMS.txt
+[deb]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume_0.4.2_amd64.deb
+[rpm]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-1.x86_64.rpm
+[arch]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/PKGBUILD
+[tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-x86_64.tar.gz
+[appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-x86_64.AppImage
+[setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-setup.run
+[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-setup.exe
+[sums]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/SHA256SUMS.txt
 
 ![Un trait de brume bleu](docs/images/readme/strip.png)
 
@@ -157,7 +157,7 @@ tu appuies sur Entrée. Une fois par jour, Brume prend ses listes de filtres. So
   <img src="docs/images/readme/contribute-fr.png" width="100%" alt="Viens contribuer. Code, tests, traductions, idées. Un graphique en carrés bleus qui monte, avec un carré orange : Toi.">
 </picture>
 
-Pas besoin de savoir programmer. [Raconte un problème ou une idée](https://github.com/LinuxAPerte/brume/issues/new), corrige
+Pas besoin de savoir programmer. [Raconte un problème ou une idée](https://github.com/LinuxAPerte/brume/issues/new/choose), corrige
 une [traduction](ui/texts), ou [envoie du code](CONTRIBUTING.fr.md). Je suis seul sur le projet : une réponse peut prendre
 plusieurs jours.
 

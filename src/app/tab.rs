@@ -17,10 +17,13 @@ use super::{
     visits::Around,
     work::Work,
 };
-use crate::engine::{
-    Navigation,
-    dialogs::ScriptDialog,
-    view::{View, Visits},
+use crate::{
+    clock,
+    engine::{
+        Navigation,
+        dialogs::ScriptDialog,
+        view::{View, Visits},
+    },
 };
 
 pub type TabId = u32;
@@ -36,6 +39,8 @@ pub enum Kind {
 pub struct Tab {
     pub id: TabId,
     pub kind: Kind,
+    /// When it was opened, in milliseconds since 1970.
+    pub opened: u64,
     pub group: Option<GroupId>,
     /// The bookmark of the pinned site that this tab shows.
     pub pin: Option<u32>,
@@ -83,6 +88,8 @@ pub struct Tab {
     pub blocked_total: u32,
     /// Tab to go back to when this one is closed.
     pub opener: Option<TabId>,
+    /// When the user last looked at it, or when it last did something for them. Until then, when it was opened.
+    pub last_needed: Instant,
     /// The user has seen this tab, at least once.
     pub was_chosen: bool,
     /// Rank of the view among all those created, see `link_tabs`.
@@ -125,6 +132,7 @@ impl Tab {
         Self {
             id,
             kind,
+            opened: clock::milliseconds(),
             group: None,
             pin: None,
             has_news: false,
@@ -155,6 +163,7 @@ impl Tab {
             blocked: Vec::new(),
             blocked_total: 0,
             opener: None,
+            last_needed: Instant::now(),
             was_chosen: false,
             view_order: 0,
             extension_id: None,

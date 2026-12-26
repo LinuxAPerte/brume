@@ -54,13 +54,15 @@ fn the_style_changes_under_an_open_page() {
     page.eval("window.kept = 1; 0");
     let interface = browser.interface();
     let shown = "document.documentElement.dataset.style";
+    // The same column has the drawings, the corners and the letters of its style.
+    let dressed = "(() => { const column = document.querySelector('.finder');
+        const { cornerShape, fontFamily } = getComputedStyle(column.querySelector('.find-tab'));
+        return [column.querySelector('use').getAttribute('href').split('-')[0], cornerShape, fontFamily.split(',')[0]].join(); })()";
+    let in_cells = "'#cell,superellipse(-infinity),\"Atkinson Hyperlegible Next\"'";
+    let in_simple = "'#icon,superellipse(1),\"Segoe UI Variable Text\"'";
     // A former version only had this one.
     assert_eq!(interface.eval(shown), "cells");
-    assert!(
-        interface
-            .eval("document.querySelector('.finder')")
-            .is_null()
-    );
+    interface.until(&format!("{dressed} === {in_cells}"));
 
     let seen = "[matchMedia('(prefers-color-scheme: dark)').matches, matchMedia('(forced-colors: active)').matches,
         getComputedStyle(document.body).font, (() => { const one = document.createElement('i'); one.style.color = 'AccentColor';
@@ -68,7 +70,7 @@ fn the_style_changes_under_an_open_page() {
     let before = page.eval(seen);
     browser.set("style", json!("simple"));
     interface.until(&format!(
-        "{shown} === 'simple' && document.querySelector('.finder')"
+        "{shown} === 'simple' && {dressed} === {in_simple}"
     ));
     // The colour on screen is a shade of the chosen one, which can always be read.
     let lamp = "getComputedStyle(document.documentElement).getPropertyValue('--lamp-fill')";
@@ -82,9 +84,7 @@ fn the_style_changes_under_an_open_page() {
     browser.set("accent", json!("red;}"));
     assert_eq!(browser.get("S.settings.accent"), "#e0357f");
     browser.set("style", json!("cells"));
-    interface.until(&format!(
-        "{shown} === 'cells' && !document.querySelector('.finder')"
-    ));
+    interface.until(&format!("{shown} === 'cells' && {dressed} === {in_cells}"));
     assert_eq!(page.eval("window.kept"), 1);
     browser.close();
 }

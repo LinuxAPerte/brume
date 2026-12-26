@@ -418,8 +418,6 @@ export const FR = {
   "theme.light": "Clair",
   "theme.dark": "Sombre",
   "settings.layout": "Onglets",
-  "layout.vertical": "Sur le côté",
-  "layout.horizontal": "En haut",
   "settings.language": "Langue",
   "settings.language-detail": "Les sites la voient aussi. Changer de langue recharge les pages ouvertes.",
   "language.system": "Comme Windows",
@@ -428,7 +426,6 @@ export const FR = {
   "settings.blocker": "Bloquer pubs et pisteurs",
   "settings.blocker-detail": "Peut être désactivé pour un site, depuis la barre d’adresse.",
   "filters.title": "Listes de filtres",
-  "filters.ready": "{count} filtres, mis à jour le {date}.",
   "filters.updating": "Mise à jour en cours…",
   "filters.missing": "Aucune liste pour l’instant : rien n’est bloqué.",
   "filters.failed": "Le bloqueur n’a pas pu démarrer. Relancez Brume.",
@@ -481,5 +478,5 @@ export const FR = {
   "about.warning":
     "Logiciel expérimental, déconseillé pour la banque et les comptes sensibles. Brume réduit le pistage, il ne vous cache pas.",
   "about.licences":
-    "Brume est un logiciel libre (MPL 2.0). WebView2 et le module DRM appartiennent à Microsoft et Google et ne sont pas libres. Polices Atkinson Hyperlegible Mono et Departure Mono (OFL).",
+    "Brume est un logiciel libre (MPL 2.0). WebView2 et le module DRM appartiennent à Microsoft et Google et ne sont pas libres. Polices Atkinson Hyperlegible et Departure Mono (OFL). Icônes en pixels : pixelarticons (MIT) et Pixel Icon de HackerNoon (CC BY 4.0).",
 };

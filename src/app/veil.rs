@@ -44,7 +44,7 @@ fn is_veiled(tab: &Tab, sites: &BTreeSet<String>) -> bool {
     addresses.any(|address| is_in(address, sites))
 }
 
-fn is_in(address: &str, sites: &BTreeSet<String>) -> bool {
+pub(super) fn is_in(address: &str, sites: &BTreeSet<String>) -> bool {
     let site = Url::parse(address).ok().and_then(|url| site_of(&url));
     site.is_some_and(|site| sites.contains(&site))
 }

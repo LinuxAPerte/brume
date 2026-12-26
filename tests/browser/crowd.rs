@@ -7,6 +7,7 @@ use serde_json::json;
 use crate::{
     harness::{Browser, profile::Profile, wait_until},
     server::{Answer, Site},
+    settings_pages::{in_each_style, is_simple},
 };
 
 const PAGE: Answer = Answer::Page("<title>Lamp by the sea</title><p>lamp</p>");
@@ -91,47 +92,55 @@ fn everything_stays_in_a_small_window() {
 #[test]
 fn tabs_of_one_site_can_be_grouped_at_once() {
     let site = Site::start(&[("/a", PAGE)]);
-    let settings = json!({ "style": "simple", "memorySaver": "economical", "language": "english" });
-    let profile = Profile::new("", settings);
-    let browser = profile.start();
-    browser.open(&site.url("/a"));
-    let open = |from: usize, to: usize| {
-        for index in from..to {
-            let host = if index % 4 == 0 {
-                "localhost"
-            } else {
-                "127.0.0.1"
-            };
-            let address = site.url(&format!("/a?{index}")).replace("127.0.0.1", host);
-            let input = json!({ "input": address, "newTab": true, "background": true });
-            browser.post("navigate", input);
-        }
-        browser.until(&format!("S.tabs.list.length === {to}"));
-    };
-    open(1, 20);
-    assert!(browser.get("S.tabs.possible").is_null());
-    open(20, 22);
-    assert_eq!(
-        browser.get("S.tabs.possible"),
-        json!({ "groups": 2, "tabs": 22 })
-    );
-    let interface = browser.interface();
-    interface
+    for settings in in_each_style(json!({ "memorySaver": "economical", "language": "english" })) {
+        let profile = Profile::new("", settings);
+        let browser = profile.start();
+        browser.open(&site.url("/a"));
+        let open = |from: usize, to: usize| {
+            for index in from..to {
+                let host = if index % 4 == 0 {
+                    "localhost"
+                } else {
+                    "127.0.0.1"
+                };
+                let address = site.url(&format!("/a?{index}")).replace("127.0.0.1", host);
+                let input = json!({ "input": address, "newTab": true, "background": true });
+                browser.post("navigate", input);
+            }
+            browser.until(&format!("S.tabs.list.length === {to}"));
+        };
+        open(1, 20);
+        assert!(browser.get("S.tabs.possible").is_null());
+        open(20, 22);
+        assert_eq!(
+            browser.get("S.tabs.possible"),
+            json!({ "groups": 2, "tabs": 22 })
+        );
+        let interface = browser.interface();
+        interface
         .until("document.querySelector('.possible p')?.innerText.replaceAll('\\u00a0', ' ') === '22 tabs can go in 2 groups'");
-    // A refusal lasts until there are many more tabs.
-    interface.click(".possible .icon-button");
-    browser.until("S.tabs.possible === null");
-    open(22, 34);
-    browser.until("S.tabs.possible?.tabs === 34");
-    interface.until("document.querySelector('.possible .button')");
-    interface.click(".possible .button");
-    browser.until("S.tabs.groups.length === 2 && S.tabs.possible === null");
-    assert_eq!(browser.get("S.tabs.list.length"), 34);
-    assert_eq!(
-        browser.get("S.tabs.list.filter((tab) => tab.group === null).length"),
-        0
-    );
-    browser.close();
+        // A refusal lasts until there are many more tabs.
+        interface.click(".possible .icon-button");
+        browser.until("S.tabs.possible === null");
+        open(22, 34);
+        browser.until("S.tabs.possible?.tabs === 34");
+        interface.until("document.querySelector('.possible .button')");
+        if !is_simple(&browser) {
+            // Pixel also has it over every tab.
+            interface.click(".find-all");
+            interface.until("document.querySelector('.overview header .button:not(.is-primary)')");
+            interface.click(".overview header .button:not(.is-primary)");
+        } else {
+            interface.click(".possible .button");
+        }
+        browser.until("S.tabs.groups.length === 2 && S.tabs.possible === null");
+        assert_eq!(browser.get("S.tabs.list.length"), 34);
+        assert_eq!(
+            browser.get("S.tabs.list.filter((tab) => tab.group === null).length"),
+            0
+        );
+        browser.close();
+    }
 }
 
 /// From the press to the picture, in thousandths of a second: the middle one of twenty, and the longest.

@@ -90,8 +90,8 @@ impl Desk {
         let start = image.len() - WIDTH * HEIGHT * 4;
         let lines = image[start..].chunks_exact(WIDTH * 4).step_by(STEP);
         lines
-            .flat_map(|line| line.chunks_exact(4).step_by(STEP))
-            .map(|point| [point[2], point[1], point[0]])
+            .flat_map(|line| line.as_chunks().0.iter().step_by(STEP))
+            .map(|&[blue, green, red, _]| [red, green, blue])
             .collect()
     }
 

@@ -48,8 +48,10 @@ pub fn read_page(file: &[u8]) -> Option<Picture> {
     let samples = decoder.decode().ok()?;
     let (width, height) = decoder.dimensions()?;
     let pixels: Vec<u32> = samples
-        .chunks_exact(3)
-        .map(|sample| multiplied(255, sample[0], sample[1], sample[2]))
+        .as_chunks()
+        .0
+        .iter()
+        .map(|&[red, green, blue]| multiplied(255, red, green, blue))
         .collect();
     let is_whole = !pixels.is_empty() && pixels.len() == width * height;
     is_whole.then_some(Picture {

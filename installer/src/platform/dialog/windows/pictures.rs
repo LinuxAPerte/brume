@@ -34,8 +34,8 @@ impl Picture {
         is_known.then(|| Self {
             width: frame.width as usize,
             height: frame.height as usize,
-            colours: (bytes.chunks_exact(3))
-                .map(|pixel| [pixel[0], pixel[1], pixel[2]].map(f32::from))
+            colours: (bytes.as_chunks().0.iter())
+                .map(|pixel: &[u8; 3]| pixel.map(f32::from))
                 .collect(),
         })
     }

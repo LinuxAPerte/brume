@@ -3,15 +3,16 @@
 import { mayMove, wake } from "./art.js";
 import { focusAddress, hasSuggestions, setGuess, setHistory } from "./address.js";
 import { bookmarkPanel } from "./bookmark.js";
-import { change, refresh, send, showsPage, start, state, view } from "./bridge.js";
+import { refresh, send, showsPage, start, state, view } from "./bridge.js";
 import { h, render } from "./dom.js";
 import { downloadsPanel } from "./downloads.js";
+import { afterTabs, beforeTabs } from "./drag.js";
 import { closeFind, findBar, openFind } from "./find.js";
 import { fullscreenNotice, reportNotice } from "./fullscreen.js";
 import { watchGivingButtons } from "./giving.js";
 import { language } from "./i18n.js";
-import { applyLook, isSimple } from "./look.js";
-import { bookmarkMenu, mainMenu, pageMenu, rememberField, tabMenu } from "./menus.js";
+import { applyLook, fitCells, zoom } from "./look.js";
+import { bookmarkMenu, mainMenu, pageMenu, rememberField } from "./menus.js";
 import { mullvadPanel, setProbe } from "./mullvad.js";
 import { newTabPage } from "./newtab.js";
 import { bubbleBar } from "./bubble.js";
@@ -22,14 +23,14 @@ import { closePanel, openPanel } from "./panels.js";
 import { loadingPage, problemPage } from "./problem.js";
 import { prompt } from "./prompts.js";
 import { goToWantedSection, openSection, settingsPage } from "./settings.js";
-import { bookmarksPanel } from "./simple/bookmarks.js";
-import { column } from "./simple/column.js";
-import { groupEdit, groupList } from "./simple/groups.js";
-import { tabLook } from "./simple/look-at.js";
-import { overview } from "./simple/overview.js";
-import { simpleTabMenu } from "./simple/tab-menu.js";
+import { bookmarksPanel } from "./bookmarks.js";
+import { column } from "./column.js";
+import { groupEdit, groupList } from "./groups.js";
+import { tabLook } from "./look-at.js";
+import { overview } from "./overview.js";
+import { tabMenu } from "./tab-menu.js";
 import { sitePanel } from "./site.js";
-import { followActiveTab, sidebar } from "./tabs.js";
+import { followActiveTab } from "./tabs.js";
 import { tabStrip, toolbar } from "./toolbar.js";
 import { updateCard } from "./updates.js";
 import { loginsHere, loginsPanel, showPassword } from "./vault.js";
@@ -46,7 +47,7 @@ const PANELS = {
   mullvad: mullvadPanel,
   menu: mainMenu,
   palette,
-  "tab-menu": () => (isSimple() ? simpleTabMenu() : tabMenu()),
+  "tab-menu": tabMenu,
   "group-list": groupList,
   "tab-look": tabLook,
   "group-edit": groupEdit,
@@ -83,11 +84,10 @@ function draw() {
   // A panel takes its place from what is on screen: a question can be there before anything is.
   const isEmpty = !document.getElementById("content");
   const isVertical = state.settings.tabLayout === "vertical";
-  // The bar of the simple style goes above the column too.
-  const isWide = isVertical && isSimple();
   applyLook();
   fitCells();
   const isBare = state.window.fullscreen;
+  beforeTabs();
   document.documentElement.lang = language();
   render(app, [
     h(
@@ -104,12 +104,11 @@ function draw() {
           .filter(Boolean)
           .join(" "),
       },
-      isWide && toolbar(true),
-      isWide ? column() : isVertical ? sidebar() : tabStrip(),
+      isVertical ? [toolbar(true), column()] : tabStrip(),
       h(
         "div",
         { class: "column", key: "column" },
-        !isWide && toolbar(isVertical),
+        !isVertical && toolbar(false),
         view.find && findBar(),
         bubbleBar(),
         blockedWindow(),
@@ -127,6 +126,7 @@ function draw() {
   placeEarly();
   goToWantedSection();
   followActiveTab();
+  afterTabs();
   watchToast();
   reportNotice();
   report();
@@ -173,10 +173,10 @@ function report() {
   // Its border stays visible around the page. `clientTop` is rounded, unlike what is drawn at 150 %.
   const { borderLeftWidth, borderTopWidth } = getComputedStyle(content);
   const insets = {
-    left: box.left + parseFloat(borderLeftWidth),
-    top: box.top + parseFloat(borderTopWidth),
-    right: Math.max(0, width - box.right),
-    bottom: Math.max(0, height - box.bottom),
+    left: zoom() * (box.left + parseFloat(borderLeftWidth)),
+    top: zoom() * (box.top + parseFloat(borderTopWidth)),
+    right: zoom() * Math.max(0, width - box.right),
+    bottom: zoom() * Math.max(0, height - box.bottom),
   };
   const { fullscreen } = state.window;
   const key = [fullscreen, ...Object.values(insets)].join();
@@ -236,12 +236,6 @@ start(draw, {
   password: showPassword,
   probe: setProbe,
 });
-
-/** The cells of the drawings, and the lines of the simple style, cover whole pixels of the screen at any scale of Windows. */
-function fitCells() {
-  const scale = window.devicePixelRatio;
-  document.documentElement.style.setProperty("--cell", `${Math.round((isSimple() ? 1 : 2) * scale) / scale}px`);
-}
 
 window.addEventListener("resize", refresh);
 watchWriting(
