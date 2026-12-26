@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Brume
+GenericName=Web Browser
+GenericName[fr]=Navigateur web
+Comment=A discreet web browser
+Comment[fr]=Navigateur web discret
+Exec=brume %u
+Icon=brume
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;
+StartupNotify=true
+StartupWMClass=brume

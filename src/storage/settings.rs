@@ -1,0 +1,340 @@
+//! Choices of the user.
+
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io,
+    path::{Path, PathBuf},
+};
+
+use serde::{Deserialize, Serialize};
+
+use super::files::{self, ReadError};
+use crate::{engine::requests::Permission, platform::window::Placement};
+
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum TabLayout {
+    #[default]
+    Vertical,
+    Horizontal,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Theme {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Language {
+    #[default]
+    System,
+    English,
+    French,
+}
+
+/// How the interface looks. The sites never learn it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Style {
+    Simple,
+    /// Drawn in cells, as in the first versions.
+    Cells,
+}
+
+/// A button of the simple style that the user can hide.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BarButton {
+    /// The view of every tab.
+    Overview,
+    Downloads,
+    Bookmarks,
+    /// Opens again what was just closed.
+    Reopen,
+    Mullvad,
+}
+
+/// Heights of a tab in the column, in logical pixels.
+const TAB_HEIGHTS: std::ops::RangeInclusive<u8> = 28..=44;
+
+/// The blue of Brume.
+const ACCENT: &str = "#1f3df0";
+
+/// How soon the tabs that are not shown give their memory back.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MemorySaver {
+    Economical,
+    #[default]
+    Balanced,
+    Off,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    pub style: Style,
+    /// The styles that the user asked for: only those are offered in the menu.
+    pub styles: BTreeSet<Style>,
+    /// Colour of the simple style, as `#rrggbb`.
+    pub accent: String,
+    pub tab_height: u8,
+    pub bar_buttons: BTreeSet<BarButton>,
+    /// The groups of tabs are written on the disk when the browser closes.
+    pub keep_groups: bool,
+    /// Proposes groups when many tabs are in none.
+    pub offer_groups: bool,
+    /// Tells when a page is already open in another tab.
+    pub offer_open_tab: bool,
+    /// Shows the page of the tab under the mouse.
+    pub hover_preview: bool,
+    /// At the next start, Brume draws its bars itself.
+    pub fast_bars: bool,
+    pub tab_layout: TabLayout,
+    pub sidebar_collapsed: bool,
+    pub theme: Theme,
+    pub language: Language,
+    pub blocker: bool,
+    /// Sites where the blocker is off.
+    pub unblocked_sites: BTreeSet<String>,
+    pub https_only: bool,
+    /// Sites that may be opened without encryption.
+    pub http_sites: BTreeSet<String>,
+    pub clean_links: bool,
+    /// Sites whose data is kept when the browser closes.
+    pub kept_sites: BTreeSet<String>,
+    pub memory_saver: MemorySaver,
+    /// Sites whose tabs never sleep.
+    pub awake_sites: BTreeSet<String>,
+    /// Sites without the scripts of the other ones, and whose films wait for a press.
+    pub turbo_sites: BTreeSet<String>,
+    /// Sites that the other programs cannot see on the screen.
+    pub veiled_sites: BTreeSet<String>,
+    /// Remembered answers, by origin.
+    pub permissions: BTreeMap<String, BTreeMap<Permission, bool>>,
+    /// Folder of the downloads, or the one of Windows.
+    pub download_folder: Option<PathBuf>,
+    pub ask_download_folder: bool,
+    /// Brume looks for its new versions by itself.
+    pub update_check: bool,
+    pub mullvad: bool,
+    pub proxy_host: String,
+    pub proxy_port: u16,
+    pub window: Option<Placement>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            // A file that does not name a style comes from a version that only had this one.
+            style: Style::Cells,
+            styles: [Style::Cells].into(),
+            accent: ACCENT.into(),
+            tab_height: 36,
+            bar_buttons: [BarButton::Overview, BarButton::Downloads].into(),
+            keep_groups: false,
+            offer_groups: true,
+            offer_open_tab: true,
+            hover_preview: true,
+            fast_bars: false,
+            tab_layout: TabLayout::default(),
+            sidebar_collapsed: false,
+            theme: Theme::default(),
+            language: Language::default(),
+            blocker: true,
+            unblocked_sites: BTreeSet::new(),
+            https_only: true,
+            http_sites: BTreeSet::new(),
+            clean_links: true,
+            kept_sites: BTreeSet::new(),
+            memory_saver: MemorySaver::default(),
+            awake_sites: BTreeSet::new(),
+            turbo_sites: BTreeSet::new(),
+            veiled_sites: BTreeSet::new(),
+            permissions: BTreeMap::new(),
+            download_folder: None,
+            ask_download_folder: false,
+            update_check: true,
+            mullvad: false,
+            // Address of the proxy inside the Mullvad VPN.
+            proxy_host: "10.64.0.1".into(),
+            proxy_port: 1080,
+            window: None,
+        }
+    }
+}
+
+impl Settings {
+    /// An error means that the choices of the user are unknown: the default ones are not a safe
+    /// replacement, as they connect without the proxy.
+    pub fn load(path: &Path) -> Result<Self, ReadError> {
+        let is_new = !path.exists();
+        let mut settings: Self = files::read(path)?;
+        if is_new {
+            settings.style = Style::Simple;
+            settings.styles.clear();
+        }
+        if !is_proxy_host(&settings.proxy_host) || settings.proxy_port == 0 {
+            let default = Self::default();
+            settings.proxy_host = default.proxy_host;
+            settings.proxy_port = default.proxy_port;
+        }
+        if !is_accent(&settings.accent) {
+            settings.accent = ACCENT.into();
+        }
+        settings.set_tab_height(settings.tab_height);
+        settings.styles.insert(settings.style);
+        Ok(settings)
+    }
+
+    pub fn show_in(&mut self, style: Style) {
+        self.style = style;
+        self.styles.insert(style);
+    }
+
+    pub fn set_tab_height(&mut self, height: u8) {
+        self.tab_height = height.clamp(*TAB_HEIGHTS.start(), *TAB_HEIGHTS.end());
+    }
+
+    pub fn save(&self, path: &Path) -> io::Result<()> {
+        files::write(path, self)
+    }
+}
+
+/// The colour ends up in a style sheet.
+pub fn is_accent(colour: &str) -> bool {
+    colour.strip_prefix('#').is_some_and(|digits| {
+        digits.len() == 6 && digits.bytes().all(|digit| digit.is_ascii_hexdigit())
+    })
+}
+
+/// The host ends up on the command line of the engine, so only plain names and addresses pass.
+pub fn is_proxy_host(host: &str) -> bool {
+    !host.is_empty()
+        && host.len() <= 253
+        && !host.starts_with(['-', '.'])
+        && host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn folder(name: &str) -> PathBuf {
+        let folder = std::env::temp_dir().join(format!("brume-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        folder
+    }
+
+    #[test]
+    fn protective_defaults() {
+        let settings = Settings::default();
+        assert!(settings.blocker && settings.https_only && settings.clean_links);
+        assert!(!settings.mullvad && settings.kept_sites.is_empty());
+        assert_eq!(
+            (settings.proxy_host.as_str(), settings.proxy_port),
+            ("10.64.0.1", 1080)
+        );
+    }
+
+    #[test]
+    fn a_former_version_keeps_its_style() {
+        let folder = folder("style");
+        let path = folder.join("settings.json");
+        let styles = |path: &Path| {
+            let settings = Settings::load(path).unwrap();
+            (
+                settings.style,
+                settings.styles.into_iter().collect::<Vec<_>>(),
+            )
+        };
+        assert_eq!(styles(&path), (Style::Simple, vec![Style::Simple]));
+        std::fs::write(&path, r#"{"theme":"dark"}"#).unwrap();
+        assert_eq!(styles(&path), (Style::Cells, vec![Style::Cells]));
+        std::fs::write(
+            &path,
+            r#"{"style":"simple","styles":["cells"],"accent":"red;"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            styles(&path),
+            (Style::Simple, vec![Style::Simple, Style::Cells])
+        );
+        assert_eq!(Settings::load(&path).unwrap().accent, ACCENT);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn survives_a_restart() {
+        let folder = folder("settings");
+        let path = folder.join("settings.json");
+        let mut settings = Settings {
+            theme: Theme::Dark,
+            ..Default::default()
+        };
+        settings.kept_sites.insert("example.com".into());
+        settings.permissions.insert(
+            "https://example.com".into(),
+            [(Permission::Camera, false)].into(),
+        );
+        settings.save(&path).unwrap();
+        assert_eq!(Settings::load(&path).unwrap(), settings);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn accepts_only_what_it_understands() {
+        let folder = folder("damaged");
+        let path = folder.join("settings.json");
+        std::fs::write(&path, r#"{"theme":"light","unknown":1}"#).unwrap();
+        assert_eq!(
+            Settings::load(&path).unwrap(),
+            Settings {
+                theme: Theme::Light,
+                ..Default::default()
+            }
+        );
+        for damaged in [
+            "{oops",
+            r#"{"mullvad":true"#,
+            r#"{"mullvad":true,"theme":"sepia"}"#,
+            r#"{"mullvad":"yes"}"#,
+        ] {
+            std::fs::write(&path, damaged).unwrap();
+            assert!(Settings::load(&path).is_err(), "{damaged}");
+            // The next start must find it again instead of using the default settings.
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), damaged);
+        }
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn refuses_a_proxy_host_that_could_add_options() {
+        for host in [
+            "10.64.0.1",
+            "se-got-wg-socks5-001.relays.mullvad.net",
+            "localhost",
+        ] {
+            assert!(is_proxy_host(host), "{host}");
+        }
+        for host in [
+            "",
+            "a b",
+            "a\" --x",
+            "a,direct://",
+            "-x",
+            "a:1",
+            "a;b",
+            "é.fr",
+        ] {
+            assert!(!is_proxy_host(host), "{host}");
+        }
+    }
+}

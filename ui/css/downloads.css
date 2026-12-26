@@ -1,0 +1,210 @@
+/* Downloads */
+
+.downloads-panel {
+  width: 432px;
+}
+
+.download-list {
+  display: grid;
+  gap: 4px;
+  margin: 0 -8px;
+}
+
+.download {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 6px 4px 6px 8px;
+}
+
+.download:not(:has(.file-check)):hover {
+  background: var(--hover);
+}
+
+.download > .icon {
+  color: var(--ink-soft);
+}
+
+.download.needs-care > .icon {
+  color: var(--danger);
+}
+
+.download.is-unsure > .icon {
+  color: var(--lamp-strong);
+}
+
+.download-text {
+  display: grid;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+/* Never cut: the end of the name tells what the file is. */
+.download-name {
+  overflow-wrap: anywhere;
+}
+
+button.download-text:hover .download-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.download-detail {
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.download-controls {
+  display: flex;
+}
+
+.file-check {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 12px;
+  margin: 2px 4px 6px 0;
+}
+
+.file-facts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.file-facts > div {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  align-items: start;
+}
+
+/* The fingerprint has two lines: the buttons below do not move when it arrives. */
+.file-facts > :nth-child(4) {
+  min-height: 36px;
+}
+
+.file-facts dt {
+  color: var(--ink-soft);
+}
+
+.file-facts dd {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.file-facts code {
+  /* 32 characters on each line. */
+  width: 32ch;
+  font: inherit;
+}
+
+.file-facts .is-bad dd {
+  color: var(--danger);
+}
+
+/* The answer of VirusTotal, next to the stroke. */
+.verdict {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: start;
+  padding: 12px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.verdict.is-bad {
+  border-color: var(--danger);
+}
+
+.verdict p + p {
+  margin-top: 4px;
+  color: var(--ink-soft);
+}
+
+.verdict-title {
+  font-weight: 650;
+}
+
+.verdict.is-bad .verdict-title {
+  color: var(--danger);
+}
+
+.verdict-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.file-choices {
+  display: grid;
+  grid-template-columns: 1fr minmax(max-content, 1fr);
+  gap: 8px;
+}
+
+/* Keep or delete: always in sight, even when the rest has to scroll. */
+.file-choices.is-decision {
+  position: sticky;
+  z-index: 1;
+  bottom: -16px;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 -16px;
+  padding: 12px 16px;
+  border-top: var(--border);
+  background: var(--raised);
+}
+
+/* The next file starts under a line, and the panel ends like its other sides. */
+.download:not(:last-child) .file-choices.is-decision {
+  margin-bottom: -12px;
+  border-bottom: var(--border);
+}
+
+.download:last-child:has(.file-check) {
+  padding-bottom: 0;
+}
+
+.download:last-child .file-check {
+  margin-bottom: 0;
+}
+
+.download:last-child .file-choices.is-decision {
+  margin-bottom: -16px;
+  padding-bottom: 16px;
+}
+
+.file-choice {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* The button that gets the keyboard brings the whole question in sight. */
+.file-choice .form-actions .button {
+  scroll-margin-bottom: 40px;
+}
+
+.download .progress {
+  grid-column: 2 / -1;
+  margin: 0 8px 4px 0;
+}
+
+.download.is-paused .progress {
+  --done: var(--ink-soft);
+}

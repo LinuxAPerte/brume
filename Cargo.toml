@@ -1,0 +1,156 @@
+[workspace]
+members = ["installer", "native", "scripts/release"]
+
+[workspace.package]
+version = "0.4.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MPL-2.0"
+# Brume looks for its new versions there.
+repository = "https://github.com/LinuxAPerte/brume"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[package]
+name = "brume"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "A desktop browser that reduces tracking by default"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# The program trusts the key of the tests instead of the real one. Never for a program that is given to people.
+update-tests = []
+
+[dependencies]
+adblock = { version = "0.14", default-features = false }
+aho-corasick = "1"
+base64 = "0.23"
+brume-native = { path = "native" }
+flate2 = "1"
+minisign-verify = "0.3"
+percent-encoding = "2"
+rusty-leveldb = "4"
+semver = { version = "1", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.11"
+sha2 = "0.11"
+url = "2"
+
+[target.'cfg(windows)'.dependencies]
+accesskit = "0.25"
+accesskit_windows = "0.35"
+webview2-com = "=0.39.1"
+windows-core = "0.62"
+windows-future = "0.3"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+futures-channel = "0.3"
+gtk = { package = "gtk4", version = "0.10", features = ["v4_6"] }
+soup = { package = "soup3", version = "0.8" }
+webkit = { package = "webkit6", version = "0.5", features = ["v2_42"] }
+
+[build-dependencies]
+base64 = "0.23"
+sha2 = "0.11"
+winresource = "0.1"
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.62"
+features = [
+    "Foundation",
+    "Security_Credentials_UI",
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_Security_Cryptography_Catalog",
+    "Win32_Security_Cryptography_Sip",
+    "Win32_Security_WinTrust",
+    "Win32_Storage_FileSystem",
+    "Win32_Storage_Xps",
+    "Win32_System_Com",
+    "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_System_WinRT",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[dev-dependencies]
+png = "0.18"
+# The same public suffixes as `src/privacy/suffixes/list.txt`, to compare the answers.
+addr = "0.15"
+# Signs the versions of the tests.
+minisign = "0.11"
+psl = "=2.1.283"
+# The real SQLite, to make the files that Brume must read and to check the ones that it writes.
+rusqlite = { version = "0.44", features = ["bundled"] }
+rcgen = { version = "0.14", default-features = false, features = ["ring"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+
+[target.'cfg(windows)'.dev-dependencies.windows]
+version = "0.62"
+features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_Storage_Xps",
+    "Win32_System_JobObjects",
+    "Win32_System_ProcessStatus",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "memory"
+harness = false
+
+[[bench]]
+name = "speed"
+harness = false
+
+[[bench]]
+name = "linux"
+harness = false
+
+# Slow on purpose: without this, the test of the copy of the key takes three minutes.
+[profile.dev.package.scrypt]
+opt-level = 3
+
+[profile.dev.package.salsa20]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

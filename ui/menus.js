@@ -1,0 +1,340 @@
+// Main menu, and the menus opened by a right click.
+
+import { ACTIONS, keys, label } from "./actions.js";
+import { change, send, state, view } from "./bridge.js";
+import { h } from "./dom.js";
+import { isLinux, percent, t } from "./i18n.js";
+import { isSimple } from "./look.js";
+import { copy, icon, iconButton } from "./parts.js";
+import { backdrop, closePanel, openPanel } from "./panels.js";
+import { open } from "./suggest.js";
+
+export const LINE = "line";
+
+/** Arrow keys, first letters and Escape. */
+function onkeydown(close) {
+  return (event) => {
+    const own = event.currentTarget;
+    const items = [...own.querySelectorAll("button:not(:disabled)")].filter((one) => one.closest("[role=menu]") === own);
+    const current = items.indexOf(document.activeElement);
+    const moves = { ArrowDown: current + 1, ArrowUp: current - 1, Home: 0, End: -1 };
+    if (event.key in moves) items.at(moves[event.key] % items.length)?.focus();
+    else if (event.key === "Escape" || event.key === "Tab") close();
+    else if (event.key.length === 1 && event.key !== " " && !event.ctrlKey) {
+      const starts = (item) => item.textContent.toLowerCase().startsWith(event.key.toLowerCase());
+      const next = [...items.slice(current + 1), ...items.slice(0, current + 1)].find(starts);
+      next?.focus();
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+}
+
+/** A line that opens other ones next to it. */
+function branch({ label: text, icon: symbol, items }, close) {
+  const isOpen = view.branch === text;
+  const show = (name) => change({ branch: name });
+  return h(
+    "div",
+    { class: "menu-branch", key: text, onpointerenter: () => show(text), onpointerleave: () => show(null) },
+    h(
+      "button",
+      {
+        type: "button",
+        role: "menuitem",
+        class: "menu-item",
+        "aria-haspopup": "menu",
+        "aria-expanded": isOpen,
+        onclick: () => show(text),
+        onkeydown: (event) => {
+          if (event.key !== "ArrowRight") return;
+          event.stopPropagation();
+          show(text);
+          const line = event.currentTarget.parentElement;
+          setTimeout(() => line.querySelector("[role=menu] button")?.focus());
+        },
+      },
+      icon(symbol),
+      h("span", {}, text),
+      icon("caret-right"),
+    ),
+    isOpen &&
+      h(
+        "div",
+        {
+          class: "menu is-branch",
+          role: "menu",
+          "aria-label": text,
+          onkeydown: (event) => {
+            if (event.key !== "ArrowLeft") return onkeydown(close)(event);
+            event.stopPropagation();
+            event.currentTarget.parentElement.querySelector("button").focus();
+            show(null);
+          },
+        },
+        lines(items, close),
+      ),
+  );
+}
+
+function item({ label: text, icon: symbol, colour, keys: shortcut, isDisabled, run }, close) {
+  return h(
+    "button",
+    {
+      type: "button",
+      role: "menuitem",
+      class: "menu-item",
+      disabled: Boolean(isDisabled),
+      key: text,
+      onclick: (event) => {
+        close();
+        run(event);
+      },
+    },
+    symbol ? icon(symbol) : h("span", { class: "menu-colour", "data-colour": colour }),
+    h("span", {}, text),
+    shortcut && h("kbd", {}, shortcut),
+  );
+}
+
+/** Lines only separate: none at the ends, never two in a row. */
+function lines(items, close) {
+  const shown = items
+    .filter(Boolean)
+    .filter((entry, index, all) => entry !== LINE || (index > 0 && all[index - 1] !== LINE));
+  if (shown.at(-1) === LINE) shown.pop();
+  return shown.map((entry, index) => {
+    if (entry === LINE) return h("hr", { key: `line-${index}` });
+    if (entry.items) return branch(entry, close);
+    return entry.tag ? entry : item(entry, close);
+  });
+}
+
+/** Menu at a position of the window. Stays inside it. */
+export function menu(name, { x, y, isEnd = false }, close, items) {
+  const height = document.documentElement.clientHeight;
+  return [
+    backdrop(close, { key: "menu-backdrop" }),
+    h(
+      "div",
+      {
+        class: `menu ${isEnd ? "is-end" : ""} ${y > height * 0.6 ? "is-above" : ""}`,
+        role: "menu",
+        "aria-label": t("menu.title"),
+        tabindex: "-1",
+        autofocus: true,
+        key: `${name}-${x}-${y}`,
+        vars: { "--x": `${x}px`, "--y": `${y}px` },
+        onkeydown: onkeydown(close),
+        oncontextmenu: (event) => event.preventDefault(),
+      },
+      lines(items, close),
+    ),
+  ];
+}
+
+function zoomRow() {
+  const isPage = state.page?.kind === "page";
+  const run = (action) => () => send("run", { action });
+  const props = { disabled: !isPage };
+  return h(
+    "div",
+    { class: "menu-row", key: "zoom" },
+    icon("magnifying-glass-plus"),
+    h("span", {}, t("zoom.title")),
+    iconButton("minus", t("zoom.out"), run("zoom-out"), props),
+    h(
+      "button",
+      { type: "button", class: "zoom-level", title: t("zoom.reset"), onclick: run("zoom-reset"), ...props },
+      percent(isPage ? state.page.zoom : 100),
+    ),
+    iconButton("plus", t("zoom.in"), run("zoom-in"), props),
+  );
+}
+
+export function mainMenu() {
+  const button = document.getElementById("menu-button");
+  const action = (name) => {
+    const { icon: symbol, keys: shortcut, when, run } = ACTIONS.find((known) => known.name === name);
+    return { label: label(name), icon: symbol, keys: keys(shortcut), isDisabled: !when(), run };
+  };
+  const palette = {
+    label: t("palette.title"),
+    icon: "list-magnifying-glass",
+    keys: "Ctrl K",
+    run: () => openPanel("palette"),
+  };
+  const overview = { label: t("overview.title"), icon: "grid", run: () => openPanel("overview") };
+  return menu("main", { x: button.getBoundingClientRect().right, y: button.closest(".toolbar").getBoundingClientRect().bottom, isEnd: true }, closePanel, [
+    action("new-tab"),
+    action("reopen-tab"),
+    palette,
+    isSimple() && overview,
+    LINE,
+    zoomRow(),
+    action("fullscreen"),
+    action("find"),
+    action("bubble"),
+    action("print"),
+    LINE,
+    action("bookmark"),
+    action("downloads"),
+    action("settings"),
+  ]);
+}
+
+/** Field of the interface that has the menu, with what is selected in it. */
+let edited = null;
+
+export function rememberField(field) {
+  edited = { field, start: field.selectionStart, end: field.selectionEnd };
+}
+
+/** The commands of the engine act on the control in use. */
+function returnToField() {
+  const { field, start, end } = edited;
+  field.focus();
+  // The fields for numbers do not tell their selection.
+  if (start !== null) field.setSelectionRange(start, end);
+}
+
+/** Commands of the engine shown in the menu of a page, with their icon. */
+const COMMANDS = {
+  link: { saveLinkAs: "download-simple" },
+  image: { copyImage: "copy", copyImageLocation: "link", saveImageAs: "download-simple" },
+  media: { saveMediaAs: "download-simple", copyLinkToMedia: "link", pictureInPicture: "picture-in-picture" },
+  edit: { undo: "arrow-u-up-left", redo: "arrow-u-up-right", cut: "scissors", copy: "copy", paste: "clipboard", selectAll: "selection-all" },
+  text: { copy: "copy" },
+  page: { back: "arrow-left", forward: "arrow-right", reload: "arrow-clockwise", saveAs: "download-simple", print: "printer" },
+};
+
+function commands(group) {
+  return Object.entries(COMMANDS[group]).map(([name, symbol]) => {
+    const known = state.menu.items.find((command) => command.name === name);
+    return (
+      known && {
+        label: t(`command.${name}`),
+        icon: symbol,
+        isDisabled: !known.enabled,
+        run: () => send("menu", { command: known.command }),
+      }
+    );
+  });
+}
+
+export function pageMenu() {
+  const { target, cleanLink, opensLink, opensImage, inPage } = state.menu;
+  const { link, image, selection, editable } = target;
+  let isChosen = false;
+  const close = () => {
+    if (!inPage) returnToField();
+    // A command of the engine closes the menu itself.
+    queueMicrotask(() => isChosen || send("menu", { command: null }));
+  };
+  const engine = (group) =>
+    commands(group).map(
+      (entry) =>
+        entry && {
+          ...entry,
+          run: () => {
+            isChosen = true;
+            entry.run();
+          },
+        },
+    );
+  // The engine of Linux tells that there is a selection, and not its words: they are then empty.
+  const isSelected = typeof selection === "string";
+  const isPlain = !link && !image && !isSelected && !editable;
+  const words = selection?.trim() ?? "";
+  const short = words.length > 24 ? `${words.slice(0, 24).trim()}…` : words;
+  return menu("page", target, close, [
+    ...(link
+      ? [
+          opensLink && { label: t("menu.open-link"), icon: "plus", run: () => openFromMenu(false, false) },
+          opensLink && { label: t("menu.open-link-behind"), icon: "page-behind", run: () => openFromMenu(false, true) },
+          opensLink && isLinux() && { label: t("action.bubble"), icon: "bubble", run: () => send("bubble-from-menu") },
+          { label: t("menu.copy-link"), icon: "link", run: () => copy(cleanLink ?? link) },
+          ...engine("link"),
+          LINE,
+        ]
+      : []),
+    ...(image
+      ? [
+          opensImage && { label: t("menu.open-image"), icon: "image", run: () => openFromMenu(true, false) },
+          ...engine("image"),
+          LINE,
+        ]
+      : []),
+    ...engine("media"),
+    LINE,
+    ...(editable ? engine("edit") : isSelected ? engine("text") : []),
+    ...(words
+      ? [
+          {
+            label: t("menu.search", { text: short }),
+            icon: "magnifying-glass",
+            run: () => send("search", { text: words }),
+          },
+          LINE,
+        ]
+      : []),
+    ...(isPlain ? engine("page") : []),
+  ]);
+}
+
+function openFromMenu(image, background) {
+  send("open-from-menu", { image, background });
+}
+
+export function tabMenu() {
+  const { x, y, tab: id } = view.panel;
+  const tab = state.tabs.list.find((known) => known.id === id);
+  if (!tab) return null;
+  const isPage = tab.kind === "page";
+  return menu("tab", { x, y }, closePanel, [
+    isPage && { label: t("tab.duplicate"), icon: "copy", run: () => send("duplicate-tab", { id }) },
+    isPage && {
+      label: t(tab.muted ? "tab.unmute" : "tab.mute"),
+      icon: tab.muted ? "speaker-high" : "speaker-slash",
+      run: () => send("mute-tab", { id, muted: !tab.muted }),
+    },
+    LINE,
+    { label: t("tab.close"), icon: "x", run: () => send("close-tab", { id }) },
+    {
+      label: t("tab.close-others"),
+      icon: "close-others",
+      isDisabled: state.tabs.list.length < 2,
+      run: () => send("close-other-tabs", { id }),
+    },
+    LINE,
+    {
+      label: t("action.reopen-tab"),
+      icon: "arrow-counter-clockwise",
+      isDisabled: !state.tabs.canReopen,
+      run: () => send("run", { action: "reopen-tab" }),
+    },
+  ]);
+}
+
+export function bookmarkMenu() {
+  const { x, y, bookmark: id } = view.panel;
+  const bookmark = state.bookmarks.find((known) => known.id === id);
+  if (!bookmark) return null;
+  const neighbours = state.bookmarks.filter((known) => known.folder === bookmark.folder);
+  const rank = neighbours.indexOf(bookmark);
+  const move = (offset) => () =>
+    send("move-bookmark", { id, index: state.bookmarks.indexOf(neighbours[rank + offset]) });
+  return menu("bookmark", { x, y }, closePanel, [
+    { label: t("menu.open-link"), icon: "plus", run: () => open(bookmark.url, { altKey: true }) },
+    LINE,
+    { label: t("bookmark.up"), icon: "caret-up", isDisabled: rank === 0, run: move(-1) },
+    {
+      label: t("bookmark.down"),
+      icon: "caret-down",
+      isDisabled: rank === neighbours.length - 1,
+      run: move(1),
+    },
+    { label: t("bookmark.edit"), icon: "pencil-simple", run: () => openPanel("bookmark", { bookmark: id }) },
+    { label: t("bookmark.remove"), icon: "trash", run: () => send("remove-bookmark", { id }) },
+  ]);
+}

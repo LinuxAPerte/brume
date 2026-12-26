@@ -1,0 +1,350 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>One image of the README files: page.html?banner-fr</title>
+<style>
+@font-face { font-family: Sans; src: url(instrument-sans.woff2); font-weight: 400 700 }
+@font-face { font-family: Pixels; src: url(fonts/departure-mono.woff2) }
+* { box-sizing: border-box; margin: 0 }
+body { font-family: Sans; width: max-content }
+#image { position: relative; overflow: hidden }
+#image * { position: absolute }
+.title { font-weight: 700; letter-spacing: -.052em; line-height: .98; white-space: pre }
+.text { font-weight: 600; letter-spacing: -.035em; line-height: 1.12; white-space: pre }
+.pixels { font-family: Pixels; letter-spacing: 0; white-space: pre }
+/* A number inside a title. */
+#image .title b { position: static; font: 400 1em/1 Pixels; letter-spacing: 0; word-spacing: -.35em }
+.stroke, img { image-rendering: pixelated }
+</style>
+<body><script type="module">
+const BLUE = "#1F3DF0", SKY = "#7FB0FF", PAPER = "#F4F4F0", INK = "#0A0B12", NIGHT = "#080A1C";
+const DEEP = "#1730C4", MIDDLE = "#5686FF";
+// Each of these two has one meaning only: "you", and a file to look at twice.
+const ORANGE = "#FF7A1A", YELLOW = "#FFB938";
+
+const WORDS = {
+  fr: {
+    banner: ["Voici Brume.", "Un navigateur\nprivé et sécurisé."],
+    windows: "Télécharger pour Windows",
+    linux: "Télécharger pour Linux",
+    filters: ["Plus de\n<b>140 000</b> filtres\ncontre les pubs\net les pisteurs.", "", "PUB"],
+    typed: ["Ce que tu tapes\nreste dans\nla page.", "Tant que tu n’as pas cliqué sur Envoyer.", "lea@exemple.fr"],
+    file: ["Un fichier\ndangereux ne\nse lance jamais\ntout seul.", "Brume le met de côté\net te demande.", "facture\n.pdf.exe"],
+    erased: ["Tu fermes,\ntout s’efface.", "Cookies, cache, historique.\nSauf pour les sites que tu gardes."],
+    installer: ["Une fenêtre, un clic, c’est prêt.", "L’installateur n’envoie rien sur Internet."],
+    compare: {
+      title: "Combien de mémoire ?",
+      unit: "Mo",
+      parts: ["Sans site ouvert", "Avec dix sites ouverts, après 7 minutes"],
+      note: "Brume 0.2, 24 décembre 2026, un seul PC sous Windows 11.\nLa version 0.3 n’a pas été remesurée.",
+    },
+    star: ["Brume te plaît ?", "Laisse une étoile."],
+    contribute: ["Viens contribuer.", "Code, tests, traductions, idées.", "Toi"],
+    missing: "Capture à venir",
+    smartscreen: {
+      steps: ["1. Clique ici", "2. Puis ici"],
+      title: "Windows a protégé\nvotre ordinateur",
+      more: "Informations complémentaires",
+      yes: "Exécuter quand même",
+      no: "Ne pas exécuter",
+      note: "Dessin simplifié : l’écran de Windows peut changer un peu.",
+    },
+  },
+  en: {
+    banner: ["Meet Brume.", "A private and\nsecure browser."],
+    windows: "Download for Windows",
+    linux: "Download for Linux",
+    filters: ["More than\n<b>140,000</b> filters\nagainst ads\nand trackers.", "", "AD"],
+    typed: ["What you type\nstays in\nthe page.", "Until you click Send.", "lea@example.com"],
+    file: ["A dangerous\nfile never\nstarts by itself.", "Brume sets it aside\nand asks you.", "invoice\n.pdf.exe"],
+    erased: ["Close it, and\nit is all erased.", "Cookies, cache, history.\nExcept for the sites you keep."],
+    installer: ["One window, one click, done.", "The installer sends nothing over the Internet."],
+    compare: {
+      title: "How much memory?",
+      unit: "MB",
+      parts: ["No site open", "Ten sites open, after 7 minutes"],
+      note: "Brume 0.2, 24 December 2026, a single PC with Windows 11.\nVersion 0.3 was not measured again.",
+    },
+    star: ["Like Brume?", "Leave a star."],
+    contribute: ["Come contribute.", "Code, tests, translations, ideas.", "You"],
+    missing: "Picture to come",
+    smartscreen: {
+      steps: ["1. Click here", "2. Then here"],
+      title: "Windows protected\nyour PC",
+      more: "More info",
+      yes: "Run anyway",
+      no: "Don’t run",
+      note: "Simplified drawing: the screen of Windows can change a little.",
+    },
+  },
+};
+
+const [, name, tongue, dark] = location.search.slice(1).match(/^(.+?)(?:-(fr|en))?(-dark)?$/);
+const words = WORDS[tongue ?? "fr"];
+const image = document.createElement("div");
+image.id = "image";
+document.body.append(image);
+
+function add(parent, kind, style, html = "") {
+  const part = document.createElement("div");
+  part.className = kind;
+  for (const [key, value] of Object.entries(style)) part.style[key] = typeof value === "number" ? `${value}px` : value;
+  part.innerHTML = html;
+  parent.append(part);
+  return part;
+}
+const start = (width, height, background) => Object.assign(image.style, { width: `${width}px`, height: `${height}px`, background });
+const box = (parent, left, top, width, height, background) => add(parent, "", { left, top, width, height, background });
+
+/** The corners cut in small squares. */
+function cut(part, side = 8) {
+  const [a, b] = [`${side}px`, `${2 * side}px`];
+  const far = (length) => `calc(100% - ${length})`;
+  part.style.clipPath = `polygon(${b} 0, ${far(b)} 0, ${far(b)} ${a}, ${far(a)} ${a}, ${far(a)} ${b}, 100% ${b},
+    100% ${far(b)}, ${far(a)} ${far(b)}, ${far(a)} ${far(a)}, ${far(b)} ${far(a)}, ${far(b)} 100%,
+    ${b} 100%, ${b} ${far(a)}, ${a} ${far(a)}, ${a} ${far(b)}, 0 ${far(b)}, 0 ${b}, ${a} ${b}, ${a} ${a}, ${b} ${a})`;
+  return part;
+}
+
+function grid(parent, left, top, columns, rows, side, color, line = 2) {
+  const lines = `linear-gradient(${color} ${line}px, transparent 0)`;
+  return add(parent, "", {
+    left, top, width: columns * side + line, height: rows * side + line,
+    backgroundImage: `${lines}, ${lines.replace("(", "(90deg, ")}`, backgroundSize: `${side}px ${side}px`,
+  });
+}
+
+function stroke(parent, name, left, top, width, height, background) {
+  const mask = `url(strokes/${name}.png) 0 0 / 100% 100% no-repeat`;
+  return add(parent, "stroke", { left, top, width, height, background, mask });
+}
+
+/** Always the same number between 0 and 1 for the same place. */
+function chance(a, b) {
+  const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+function banner(width, height) {
+  start(width, height, dark ? NIGHT : PAPER);
+  const unit = height / 1000, isShort = width / height < 2.2;
+  grid(image, 0, 0, Math.ceil(width / (80 * unit)), 13, 80 * unit, dark ? "#151B40" : "#D3D8E6", 2 * unit);
+  const side = (isShort ? 760 : 1000) * unit;
+  stroke(image, "logo", width - side * (isShort ? 1.05 : 1.02), isShort ? height * 0.14 : 0, side, side, dark ? SKY : BLUE);
+  const color = dark ? PAPER : INK;
+  add(image, "title", { left: 110 * unit, top: 300 * unit, fontSize: (isShort ? 196 : 258) * unit, lineHeight: ".9", color }, words.banner[0]);
+  add(image, "text", { left: 122 * unit, top: (isShort ? 545 : 590) * unit, fontSize: (isShort ? 80 : 88) * unit, color }, words.banner[1]);
+}
+
+function button(text, background, color = PAPER) {
+  Object.assign(image.style, { height: "176px", width: "max-content", padding: "0 72px", background, color });
+  Object.assign(image.style, { font: "700 68px/170px Sans", letterSpacing: "-.035em" });
+  image.textContent = text;
+  cut(image);
+}
+
+function contribute() {
+  start(2560, 1000, dark ? NIGHT : PAPER);
+  const color = dark ? PAPER : INK;
+  const square = (column, row, side, background) =>
+    box(image, column * 80, row * 80 - 20, side * 80 + 2, side * 80 + 2, background);
+  for (let column = 0; column < 32; column++) {
+    const top = column < 14 ? 1 + Math.round(column * 0.27) : Math.round(5 + ((column - 13) / 18) ** 1.55 * 7);
+    for (let rank = 0; rank < top; rank++) {
+      const depth = (rank + chance(column, rank) * 3) / top;
+      square(column, 12.25 - rank, 1, depth < 0.35 ? DEEP : depth < 0.75 ? BLUE : MIDDLE);
+    }
+  }
+  grid(image, 0, 0, 32, 13, 80, dark ? NIGHT : PAPER, 3);
+  box(image, 1040, 480, 160, 160, ORANGE);
+  add(image, "pixels", { left: 1040, top: 526, width: 160, fontSize: 66, lineHeight: "1", textAlign: "center", color: INK }, words.contribute[2]);
+  add(image, "title", { left: 110, top: 120, fontSize: 210, lineHeight: ".9", color }, words.contribute[0]);
+  add(image, "text", { left: 122, top: 345, fontSize: 74, color }, words.contribute[1]);
+}
+
+/** The medians of docs/speed.md, in MB: without a site, then with ten of them for seven minutes. All the bars have the same scale. */
+const MEMORY = [
+  { Brume: 244, Brave: 305, Edge: 508, Firefox: 725 },
+  { Brume: 1159, Brave: 1170, Edge: 1316, Firefox: 1680 },
+];
+
+function compare() {
+  start(1600, 1340, dark ? NIGHT : PAPER);
+  const { title: heading, unit, parts, note } = words.compare;
+  const [color, quiet, line] = dark ? [PAPER, "#5A628C", "#20264F"] : [INK, "#7E85A0", "#D3D8E6"];
+  title(heading, 128, color);
+  const left = 370, scale = 0.56;
+  for (const [index, browsers] of MEMORY.entries()) {
+    const top = 268 + index * 456;
+    add(image, "text", { left: 76, top, fontSize: 56, color }, parts[index]);
+    box(image, left - 4, top + 88, 4, 316, line);
+    for (const [rank, [name, amount]] of Object.entries(browsers).entries()) {
+      const middle = top + 128 + rank * 78, isBrume = name === "Brume";
+      add(image, "text", { left: 76, top: middle - 27, fontSize: 48, fontWeight: isBrume ? 700 : 500, color }, name);
+      const bar = box(image, left, middle - 24, Math.round(amount * scale), 48, isBrume ? (dark ? SKY : BLUE) : quiet);
+      // Its end is cut in small squares, as everything else.
+      bar.style.clipPath = "polygon(0 0, calc(100% - 8px) 0, calc(100% - 8px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) 100%, 0 100%)";
+      const text = amount.toLocaleString(tongue).replace(/\s/g, "\u00a0");
+      add(image, "text", { left: left + amount * scale + 22, top: middle - 27, fontSize: 48, fontWeight: isBrume ? 700 : 500, color }, `${text} ${unit}`);
+    }
+  }
+  add(image, "text", { left: 76, top: 1206, fontSize: 40, fontWeight: 500, lineHeight: "1.25", color: dark ? "#B9BFDC" : "#4A5070" }, note);
+}
+
+/** The sky above the coast of Brume. */
+function star() {
+  start(1600, 900, NIGHT);
+  for (let index = 0; index < 110; index++) {
+    const [left, top] = [Math.round(chance(index, 1) * 200) * 8, Math.round(chance(index, 2) * 84) * 8];
+    // Nothing behind the words, nor inside the big star.
+    if ((left < 900 && top > 170 && top < 460) || (left > 900 && left < 1530)) continue;
+    const size = chance(index, 3) < 0.8 ? 8 : 16;
+    box(image, left, top, size, size, chance(index, 4) < 0.6 ? "#3A4378" : SKY);
+  }
+  add(image, "", { left: 0, bottom: 0, width: 1600, height: 256, imageRendering: "pixelated", background: "url(art/coast-night.png) 0 0 / 2560px 256px" });
+  stroke(image, "star", 910, 40, 600, 600, SKY);
+  title(words.star[0], 112, PAPER, 210);
+  title(words.star[1], 112, PAPER, 330);
+}
+
+/** A small window of squared paper, 22 squares by 16, with one gesture over it. */
+function small(left, top, { bar, back, line, brush, gesture }, fill) {
+  const side = 24;
+  const cell = (column, row, width, height, color) =>
+    box(image, left + column * side, top + row * side, width * side + 2, height * side + 2, color);
+  grid(image, left, top, 22, 16, side, line);
+  cell(0, 0, 22, 1, bar);
+  for (const index of [0, 1, 2]) box(image, left + 9 + index * 13, top + 9, 7, 7, back);
+  fill(cell);
+  stroke(image, gesture, left - 26, top - 28, 580, 440, brush);
+}
+
+/** A real picture of the program, no wider or higher than its place, or an empty frame. */
+async function real(left, top, width, height, edge, align = 0.5) {
+  const picture = new Image();
+  picture.src = `real/${name}-${tongue}.png`;
+  const isThere = await picture.decode().then(() => true, () => false);
+  const scale = isThere ? Math.min(width / picture.naturalWidth, height / picture.naturalHeight) : 1;
+  const inner = isThere ? [Math.round(picture.naturalWidth * scale), Math.round(picture.naturalHeight * scale)] : [width, height];
+  const frame = cut(box(image, left + (width - inner[0]) * align, top, inner[0] + 16, inner[1] + 16, edge));
+  if (isThere) {
+    Object.assign(picture.style, { left: "8px", top: "8px", width: `${inner[0]}px`, imageRendering: "auto" });
+    frame.append(picture);
+    return;
+  }
+  const empty = cut(box(frame, 8, 8, ...inner, image.style.background));
+  const color = edge === INK ? INK : PAPER;
+  add(empty, "pixels", { width: "100%", top: height / 2 - 28, fontSize: 44, textAlign: "center", color }, words.missing);
+}
+
+const title = (text, fontSize, color, top = 66, left = 72) => add(image, "title", { left, top, fontSize, color }, text);
+const under = (text, fontSize, color, top, left = 76) => add(image, "text", { left, top, fontSize, color }, text);
+
+async function filters() {
+  start(1600, 1000, NIGHT);
+  title(words.filters[0], 100, PAPER).querySelector("b").style.fontSize = "99px";
+  small(996, 76, { bar: PAPER, back: NIGHT, line: "#3A4378", brush: SKY, gesture: "bar" }, (cell) => {
+    const block = cell(3, 3, 16, 10, PAPER);
+    const fontSize = words.filters[2].length > 2 ? 176 : 198;
+    add(block, "pixels", { width: "100%", top: 121 - fontSize * 0.58, fontSize, lineHeight: "1", textAlign: "center", color: NIGHT }, words.filters[2]);
+  });
+  await real(172, 520, 1240, 400, PAPER);
+}
+
+async function typed() {
+  start(1600, 1250, BLUE);
+  title(words.typed[0], 118, PAPER);
+  under(words.typed[1], 42, PAPER, 436);
+  small(996, 76, { bar: PAPER, back: BLUE, line: INK, brush: PAPER, gesture: "scribble" }, (cell) => {
+    const field = cell(1, 5, 20, 5, PAPER);
+    box(field, 4, 4, 474, 114, BLUE);
+    add(field, "pixels", { left: 20, top: tongue === "fr" ? 33 : 38, fontSize: tongue === "fr" ? 55 : 44, lineHeight: "1", color: PAPER }, words.typed[2]);
+  });
+  await real(82, 520, 1420, 660, PAPER);
+}
+
+async function file() {
+  start(1600, 1100, NIGHT);
+  title(words.file[0], 100, PAPER);
+  const lines = words.file[0].split("\n").length;
+  under(words.file[1], 44, PAPER, 66 + lines * 98 + 26);
+  small(76, 650, { bar: PAPER, back: NIGHT, line: "#3A4378", brush: SKY, gesture: "ring" }, (cell) => {
+    cell(7, 3, 6, 1, YELLOW);
+    cell(7, 4, 7, 1, YELLOW);
+    const sheet = cell(7, 5, 8, 8, YELLOW);
+    cell(13, 3, 1, 1, "#C27F0E");
+    cell(14, 4, 1, 1, "#C27F0E");
+    add(sheet, "pixels", { left: 13, top: 60, fontSize: 33, lineHeight: "1.15", color: INK }, words.file[2]);
+  });
+  await real(810, 100, 700, 880, PAPER, 1);
+}
+
+async function erased() {
+  start(1600, 1000, SKY);
+  title(words.erased[0], 128, INK);
+  under(words.erased[1], 46, INK, 350);
+  small(996, 76, { bar: INK, back: SKY, line: INK, brush: SKY, gesture: "erase" }, (cell) => {
+    for (let row = 1; row < 16; row++) {
+      for (let column = 0, width; column < 22; column += width) {
+        width = 1 + Math.floor(chance(row, column) * 4);
+        const color = chance(column + 3, row) < 0.24 ? BLUE : INK;
+        if (chance(column, row + 9) < 0.74) cell(column, row, Math.min(width, 22 - column), 1, color);
+      }
+    }
+  });
+  await real(142, 520, 1300, 400, INK);
+}
+
+async function installer() {
+  start(1600, 1330, NIGHT);
+  add(image, "", { left: 0, bottom: 0, width: 1600, height: 256, imageRendering: "pixelated", background: "url(art/coast-night.png) 0 0 / 2560px 256px" });
+  title(words.installer[0], 104, PAPER);
+  under(words.installer[1], 48, PAPER, 186);
+  await real(272, 300, 1040, 884, PAPER);
+}
+
+/** A drawing of the two screens of Windows, not a picture of them: it says where to click. */
+function smartscreen() {
+  const { steps, title: heading, more, yes, no, note } = words.smartscreen;
+  start(1600, 800, PAPER);
+  for (const [index, left] of [40, 820].entries()) {
+    add(image, "title", { left, top: 44, fontSize: 64, color: INK }, steps[index]);
+    const edge = cut(box(image, left, 150, 740, 564, INK));
+    const back = cut(box(edge, 8, 8, 724, 548, "#0E5FB8"));
+    const color = "#FFFFFF";
+    add(back, "text", { left: 40, top: 52, fontSize: 50, fontWeight: "500", color }, heading);
+    for (const [row, width] of [560, 500, 610].entries()) box(back, 40, 208 + row * 32, width, 12, "#5C97D6");
+    const key = (x, width, text) => {
+      const part = cut(box(back, x, 452, width, 70, "#D7E5F5"), 4);
+      add(part, "text", { width: "100%", top: 14, fontSize: 34, textAlign: "center", color: "#0B4A92" }, text);
+    };
+    key(index ? 432 : 412, index ? 260 : 270, no);
+    if (index) key(36, 360, yes);
+    else add(back, "text", { left: 40, top: 340, fontSize: 42, fontWeight: "500", color, borderBottom: "3px solid" }, more);
+    // Squares around the place to click.
+    const [x, y, width, height] = index ? [18, 434, 392, 100] : [20, 322, image.querySelector("[style*=border]").offsetWidth + 40, 86];
+    const [columns, rows] = [Math.round(width / 16), Math.round(height / 16)];
+    for (let column = 0; column <= columns; column++) {
+      for (let row = 0; row <= rows; row++) {
+        const isEdge = column % columns === 0 || row % rows === 0;
+        if (isEdge) box(back, x + column * 16, y + row * 16, 9, 9, PAPER);
+      }
+    }
+  }
+  add(image, "text", { width: "100%", top: 734, fontSize: 38, textAlign: "center", color: INK }, note);
+}
+
+/** Nothing behind it: this blue suits both themes. */
+function strip() {
+  Object.assign(image.style, { width: "1600px", height: "40px" });
+  stroke(image, "strip", 0, 0, 1600, 40, MIDDLE);
+}
+
+await Promise.all([...document.fonts].map((font) => font.load()));
+await {
+  banner: () => banner(2560, 1000),
+  share: () => banner(1280, 640),
+  "download-windows": () => button(words.windows, BLUE),
+  "download-linux": () => (dark ? button(words.linux, PAPER, INK) : button(words.linux, INK)),
+  compare, contribute, star, filters, typed, file, erased, installer, smartscreen, strip,
+}[name]();
+</script>

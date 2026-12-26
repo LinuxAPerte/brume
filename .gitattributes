@@ -1,0 +1,2 @@
+# The sources are the same on every system: the icons are read line by line when the installer is built.
+* text=auto eol=lf

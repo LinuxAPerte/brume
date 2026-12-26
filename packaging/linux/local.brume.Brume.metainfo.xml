@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The name is provisional, and this identifier with it: "local" belongs to nobody. -->
+<component type="desktop-application">
+  <id>local.brume.Brume</id>
+  <name>Brume</name>
+  <summary>Discreet web browser</summary>
+  <summary xml:lang="fr">Navigateur web discret</summary>
+  <developer id="local.brume"><name>Brume</name></developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MPL-2.0</project_license>
+  <description>
+    <p>Brume blocks ads and trackers, asks before a page without encryption, and forgets cookies and history when it closes. The tabs are on the side.</p>
+    <p xml:lang="fr">Brume bloque les publicités et les pisteurs, prévient avant une page sans chiffrement, et oublie les cookies et l’historique en se fermant. Les onglets sont sur le côté.</p>
+  </description>
+  <launchable type="desktop-id">brume.desktop</launchable>
+  <provides><binary>brume</binary></provides>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="@VERSION@" date="@DATE@"/></releases>
+</component>

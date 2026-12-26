@@ -1,0 +1,219 @@
+/* Colours, fonts, and the grid that everything is drawn on. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("../fonts/atkinson-hyperlegible-mono.woff2") format("woff2");
+  font-weight: 200 800;
+}
+
+/* One pixel of this font is 1/11 of its size. */
+@font-face {
+  font-family: "Departure Mono";
+  src: url("../fonts/departure-mono.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* The pixel of the drawings. `main.js` rounds it to a whole number of pixels of the screen. */
+  --cell: 2px;
+
+  /* `mist` is also the colour of the window before the interface is drawn. */
+  --mist: light-dark(#dce4f7, #10152e);
+  --surface: light-dark(#eaeffa, #0a0e22);
+  --raised: light-dark(#fafbfd, #1a2144);
+  --ink: light-dark(#0a0b12, #f1f3fa);
+  --ink-soft: light-dark(#4b5269, #a6aecb);
+  --line: light-dark(#becae6, #2a3360);
+  --line-strong: light-dark(#2b3350, #6b78ae);
+  --hover: light-dark(rgb(10 11 18 / 8%), rgb(241 243 250 / 9%));
+  --press: light-dark(rgb(10 11 18 / 15%), rgb(241 243 250 / 17%));
+
+  /* The blue of the mist: as a text, as a surface, and faint. */
+  --lamp: light-dark(#1f3df0, #7fb0ff);
+  --lamp-fill: light-dark(#1f3df0, #7fb0ff);
+  --lamp-strong: light-dark(#1730c4, #a9caff);
+  --on-lamp: light-dark(#f4f4f0, #080a1c);
+  --lamp-soft: light-dark(#cfdcff, #1b2a6b);
+  --danger: light-dark(#b3261e, #ff8a75);
+  --danger-soft: light-dark(#fad5ce, #4a2030);
+
+  --shade: light-dark(rgb(8 10 28 / 24%), rgb(0 0 0 / 55%));
+  --shadow: calc(var(--cell) * 2) calc(var(--cell) * 2) 0 var(--shade);
+  --border: var(--cell) solid var(--line);
+  --border-strong: var(--cell) solid var(--line-strong);
+
+  --weight: 400;
+  --bar: 48px;
+  --radius: var(--cell);
+  --radius-large: calc(var(--cell) * 2);
+  --title: 400 calc(var(--cell) * 11) / 28px "Departure Mono", monospace;
+  --fast: 120ms;
+  --calm: 180ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --weight: 350;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  /* Corners are cut by whole cells instead of being rounded. */
+  corner-shape: notch;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  color: var(--ink);
+  font: 400 13px/20px "Atkinson Hyperlegible Mono", Consolas, monospace;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+  /* Light letters look thicker than dark ones. */
+  font-weight: var(--weight);
+  /* The engine smooths the text with colours on some layers only. This turns it off for all of them. */
+  will-change: transform;
+}
+
+::selection {
+  background: var(--lamp-fill);
+  color: var(--on-lamp);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+input {
+  caret-color: var(--lamp);
+  caret-shape: underscore;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: var(--cell) solid var(--lamp);
+  outline-offset: var(--cell);
+}
+
+::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.filters {
+  position: absolute;
+}
+
+/* Holds the width of the bold text, so that nothing moves when it is chosen. */
+.steady::after {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  font-weight: 650;
+  content: attr(data-text);
+  visibility: hidden;
+}
+
+/* These fade a text or a list only when it is cut: without a part to scroll, the animation has no
+   timeline and no effect. */
+@keyframes fade-right {
+  from,
+  to {
+    mask-image: linear-gradient(to left, transparent, #000 16px);
+  }
+}
+
+@keyframes fade-left {
+  from,
+  to {
+    mask-image: linear-gradient(to right, transparent, #000 16px);
+  }
+}
+
+@keyframes fade-bottom {
+  from,
+  95% {
+    mask-image: linear-gradient(to top, transparent, #000 14px);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--cell) * -2));
+  }
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  background: var(--line-strong) content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

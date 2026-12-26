@@ -1,0 +1,186 @@
+/* Import of another browser, and saved passwords */
+
+.import {
+  display: grid;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.import > .option {
+  padding: 4px 0;
+}
+
+.import > h3 + .import-results {
+  margin-top: -4px;
+}
+
+.import p {
+  color: var(--ink-soft);
+}
+
+.import .import-error,
+.import-error {
+  display: flex;
+  gap: 10px;
+  padding: 8px 0;
+  color: var(--ink);
+}
+
+/* The first line of every card starts at the same height. */
+.import > :first-child {
+  padding-top: 0;
+}
+
+.import-error .icon,
+.import-file .icon {
+  flex: none;
+  color: var(--danger);
+}
+
+.import-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.import-tools .input,
+.vault-filter {
+  flex: 1 1 200px;
+}
+
+.vault-filter {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* The buttons that end the assistant stay in sight under a long list. */
+.import-sites {
+  max-height: 38vh;
+  padding: 0 0 8px;
+  overflow-y: auto;
+  border: var(--border);
+  background: var(--surface);
+}
+
+.import-sites > p,
+.import-sites > details > :is(summary, p) {
+  padding: 8px 12px;
+}
+
+.import-sites > .button {
+  margin: 10px 12px 2px;
+}
+
+.import-sites ul {
+  margin: 0;
+}
+
+.import-sites .check {
+  flex: 1;
+  min-height: 36px;
+}
+
+.import-sites li {
+  padding-right: 12px;
+}
+
+.import-sites .answer {
+  text-align: right;
+}
+
+.import-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.import-results {
+  display: grid;
+  gap: 4px;
+  padding-left: 20px;
+  list-style: square;
+}
+
+.import-results ::marker {
+  color: var(--lamp);
+}
+
+.import-passwords,
+.import-sign-in {
+  display: grid;
+  gap: 8px;
+}
+
+.import-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.import-file p {
+  flex: 1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.import-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vault-empty {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  color: var(--ink-soft);
+}
+
+.vault-help {
+  padding-top: 12px;
+  color: var(--ink-soft);
+}
+
+.logins-list li {
+  flex-wrap: wrap;
+  /* The same height with its icons and with its question, if the name of the site leaves enough room. */
+  min-height: 40px;
+  gap: 2px 8px;
+  padding-block: 4px;
+}
+
+/* The site is what the user looks for. */
+.logins-list .answer {
+  max-width: 40%;
+  text-align: right;
+}
+
+.revealed {
+  order: 1;
+  flex: 1 0 100%;
+  padding: 0 0 8px;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.logins-panel {
+  display: grid;
+  gap: 10px;
+  width: 320px;
+}
+
+.logins-panel > p {
+  color: var(--ink-soft);
+}
+
+.logins {
+  /* The names are under the title, and not their frame. */
+  margin: 0 -6px;
+  max-height: 40vh;
+  overflow-y: auto;
+}

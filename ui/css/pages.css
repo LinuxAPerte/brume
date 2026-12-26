@@ -1,0 +1,289 @@
+/* New tab, and what replaces a page. */
+
+main > * {
+  position: absolute;
+  inset: 0;
+}
+
+/* New tab */
+
+.new-tab-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: round(clamp(16px, 9vh, 120px), 2px) 32px 32px;
+  overflow-y: auto;
+}
+
+.welcome {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 20px;
+  width: min(600px, 100%);
+}
+
+.welcome h1 {
+  font: var(--title);
+  filter: url("#sharp");
+  font-size: calc(var(--cell) * 22);
+  line-height: 48px;
+  /* The first letter stands on the same line as the text below. */
+  margin-left: calc(var(--cell) * -2);
+}
+
+.welcome p {
+  margin-bottom: 14px;
+  color: var(--ink-soft);
+}
+
+.search {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: min(600px, 100%);
+}
+
+.search-box {
+  /* Above the shadow of the suggestions. */
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 52px;
+  padding: 0 14px 0 12px;
+  border: var(--border-strong);
+  border-radius: var(--radius-large);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+
+.search-box .field-text {
+  height: 44px;
+  font-size: 15px;
+}
+
+.search .result {
+  padding: 0 10px;
+}
+
+/* Under the suggestions. The search box stays where it is. */
+.new-tab-content:has(.results) > .welcome {
+  visibility: hidden;
+}
+
+.new-tab-content:has(.results) > :not(.search, .welcome) {
+  display: none;
+}
+
+/* What is in the middle starts on a whole cell. */
+.new-tab-content > *,
+.problem-content,
+.loading > * {
+  position: relative;
+  left: calc(round(down, 50%, var(--cell)) - 50%);
+}
+
+.bookmark-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 288px));
+  gap: 24px;
+  align-items: start;
+  justify-content: center;
+  width: min(912px, 100%);
+}
+
+.bookmark-groups section {
+  padding: 6px;
+  border: var(--border);
+  border-radius: var(--radius-large);
+  background: var(--raised);
+}
+
+.bookmark-groups section:only-child {
+  grid-column: 1 / -1;
+  width: min(600px, 100%);
+  margin: 0 auto;
+}
+
+.bookmark-groups section:only-child ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 8px;
+}
+
+.bookmark-groups h2 {
+  padding: 4px 8px 6px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.bookmark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  transition: background var(--fast) var(--ease);
+}
+
+.bookmark:hover {
+  background: var(--hover);
+}
+
+.bookmark a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px 0 4px;
+}
+
+.bookmark a:focus-visible {
+  outline-offset: calc(var(--cell) * -1);
+}
+
+.bookmark-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bookmark-host {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bookmark .icon-button {
+  position: absolute;
+  right: 2px;
+  opacity: 0;
+}
+
+.bookmark:hover .icon-button,
+.bookmark .icon-button:focus-visible {
+  opacity: 1;
+}
+
+.bookmark:is(:hover, :focus-within) a {
+  padding-right: 40px;
+}
+
+.no-bookmarks {
+  display: flex;
+  align-items: end;
+  gap: 20px;
+  width: min(600px, 100%);
+  padding: 12px 20px 12px 12px;
+  border: var(--border);
+  border-radius: var(--radius-large);
+  background: var(--raised);
+}
+
+.no-bookmarks > div {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  line-height: 22px;
+}
+
+/* Problems and loading */
+
+.problem {
+  overflow-y: auto;
+}
+
+.problem-content {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  width: min(600px, 100%);
+  margin: 0 auto;
+  padding: round(clamp(16px, 10vh, 120px), 2px) 32px 48px;
+}
+
+.problem .drawing {
+  margin-bottom: 4px;
+}
+
+.problem h1 {
+  font: var(--title);
+  filter: url("#sharp");
+  overflow-wrap: anywhere;
+}
+
+.problem p {
+  font-size: 14px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.problem .check {
+  margin-top: 8px;
+}
+
+.problem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.loading {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: center;
+  padding: round(36vh, var(--cell)) 32px 32px;
+  color: var(--ink-soft);
+  text-align: center;
+  overflow-wrap: anywhere;
+  /* Most pages appear before: nothing must flash. */
+  animation: appear var(--calm) steps(3) 500ms backwards;
+}
+
+.loading .progress {
+  width: 192px;
+}
+
+/* The window may have another size than when the picture was taken. */
+.page-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+
+.last-picture {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.last-picture-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 16px;
+  border-bottom: var(--border-strong);
+  background: var(--lamp-soft);
+}
+
+.last-picture .page-picture {
+  min-height: 0;
+  flex: 1;
+}

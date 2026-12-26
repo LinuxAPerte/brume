@@ -1,0 +1,206 @@
+/* Panels that open above the page. */
+
+.popover {
+  position: absolute;
+  top: var(--top);
+  right: var(--end);
+  left: var(--start);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 384px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - var(--top, 80px) - 16px);
+  padding: 16px;
+  overflow-y: auto;
+  border: var(--border-strong);
+  border-radius: var(--radius-large);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  animation: appear var(--fast) steps(3);
+}
+
+.popover.is-centred {
+  top: round(22%, 2px);
+  right: auto;
+  left: round(min(var(--middle) - 220px, 100% - 448px), 2px);
+  width: 440px;
+}
+
+/* Away from the corners of the panel, which have the same colour. */
+.popover::-webkit-scrollbar-track {
+  margin-block: calc(var(--cell) * 2);
+}
+
+.popover:focus-visible {
+  outline: none;
+}
+
+.popover h2,
+.mullvad-panel .option-text > label {
+  font: var(--title);
+  filter: url("#sharp");
+  overflow-wrap: anywhere;
+}
+
+.mullvad-panel .option-text > label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.popover h3 {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.popover header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  /* The title stays at the height that it has without a button. */
+  height: 36px;
+  margin: -4px 0;
+}
+
+.popover .option {
+  padding: 0;
+}
+
+/* Under the text of the question. */
+.prompt .fact ~ .check {
+  gap: 14px;
+}
+
+.fact {
+  display: flex;
+  gap: 10px;
+}
+
+.fact .icon {
+  margin-top: -2px;
+}
+
+.fact p {
+  color: var(--ink-soft);
+}
+
+.prompt .fact p {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* Written by the page: shown as it is. */
+.page-message {
+  max-height: 40vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.outside-address {
+  max-height: 5lh;
+  color: var(--ink-soft);
+}
+
+.prompt form,
+.bookmark-panel form {
+  display: grid;
+  gap: 12px;
+}
+
+summary {
+  list-style-type: "[+] ";
+}
+
+[open] > summary {
+  list-style-type: "[-] ";
+}
+
+.blocked-hosts summary {
+  width: fit-content;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.blocked-hosts summary:hover {
+  color: var(--ink);
+}
+
+.blocked-hosts ul {
+  max-height: 176px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  overflow-y: auto;
+  border: var(--border);
+  background: var(--surface);
+}
+
+.blocked-hosts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  color: var(--ink-soft);
+}
+
+.permission-list {
+  display: grid;
+  gap: 8px;
+}
+
+.permission {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.permission > span {
+  flex: 1;
+}
+
+.sign-in-refused {
+  color: var(--danger);
+  font-weight: 650;
+}
+
+/* What needs care, inside a panel or a page. */
+.notice-box {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: var(--cell) solid var(--lamp);
+  border-radius: var(--radius);
+  background: var(--lamp-soft);
+}
+
+.popover .notice-box {
+  margin: 0;
+}
+
+.notice-box .button:not(.is-primary) {
+  border-color: light-dark(var(--line-strong), var(--ink-soft));
+}
+
+.mullvad-status {
+  color: var(--ink-soft);
+}
+
+.empty-panel {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 8px 0 4px;
+  color: var(--ink-soft);
+  text-align: center;
+}

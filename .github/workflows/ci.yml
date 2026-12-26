@@ -1,0 +1,137 @@
+name: CI
+
+# Only on the branches made to try something: each push there costs minutes of the account.
+#   ci/linux…    the packages, each one installed in its own system
+#   ci/letters…  only what is typed while the browser opens, on Windows, in this program and in a former one
+#   ci/version…  all the tests on Windows, on several machines; then, if nothing was refused, every file to give in one archive,
+#                with their fingerprints
+#   ci/installer…  only the file for Windows, to try it before the version is ready: the program in it is typed in first
+#   ci/…         the tests on Windows, without those of ci/letters…
+on:
+  push:
+    branches: ["ci/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  # The former program is the one of the trial where the page had heard letters: the test must see them there.
+  letters:
+    if: ${{ startsWith(github.ref_name, 'ci/letters') || startsWith(github.ref_name, 'ci/version') }}
+    runs-on: windows-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(startsWith(github.ref_name, 'ci/version') && '["web-1", "web-2", "native"]' || '["web-1", "web-2", "native", "former-web", "former-native"]') }}
+    env:
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ startsWith(matrix.part, 'former') }}
+        with:
+          persist-credentials: false
+          ref: 2e04d3c1d6490ba8d41f2d386713d614410e41d8
+          path: former
+      - run: ./scripts/ci/letters.ps1 ${{ matrix.part }}
+        shell: pwsh
+
+  windows:
+    if: ${{ !startsWith(github.ref_name, 'ci/linux') && !startsWith(github.ref_name, 'ci/letters') && !startsWith(github.ref_name, 'ci/installer') }}
+    runs-on: windows-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [series, drawn]
+    env:
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: ./scripts/ci/windows.ps1 ${{ matrix.part }}
+        shell: pwsh
+
+  # From here on, files are made for people: only when nothing was refused above.
+  installer:
+    needs: [letters, windows]
+    if: ${{ !cancelled() && (startsWith(github.ref_name, 'ci/installer') || (startsWith(github.ref_name, 'ci/version') && needs.letters.result == 'success' && needs.windows.result == 'success')) }}
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: ./scripts/ci/windows.ps1 installer
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: target/dist/brume-*-setup.exe
+          if-no-files-found: error
+
+  linux:
+    needs: [letters, windows]
+    if: ${{ !cancelled() && (startsWith(github.ref_name, 'ci/linux') || (startsWith(github.ref_name, 'ci/version') && needs.letters.result == 'success' && needs.windows.result == 'success')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/linux.sh
+      # The program for Windows is typed in once more, at the same time as this work. Nothing is given if it was refused.
+      - if: ${{ startsWith(github.ref_name, 'ci/version') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 60); do
+            end=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.name == "installer") | .conclusion // empty') || true
+            [ -n "$end" ] && break
+            sleep 20
+          done
+          echo "the installer: ${end:-no answer}"
+          [ "$end" = success ]
+      # Also given when one system refused them: the log says which one.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: linux
+          path: |
+            target/linux/dist/*.*
+            target/linux/dist/arch/PKGBUILD
+          if-no-files-found: error
+
+  # The files of a version are the ones that were tried, not others made later.
+  files:
+    needs: [installer, linux]
+    if: ${{ startsWith(github.ref_name, 'ci/version') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: made
+      - run: |
+          mkdir version
+          find made -type f ! -name 'SHA256SUMS*' -exec mv {} version \;
+          cd version
+          sha256sum -- * > SHA256SUMS.txt
+          ls -l
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brume
+          path: version

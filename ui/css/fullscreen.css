@@ -1,0 +1,42 @@
+/* Notice of the full screen. It never takes the mouse from the page. */
+
+.fullscreen-notice {
+  position: fixed;
+  z-index: 5;
+  top: 32px;
+  right: 24px;
+  left: 24px;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 12px 20px;
+  border: var(--border-strong);
+  border-radius: var(--radius-large);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  text-align: center;
+  opacity: 0;
+}
+
+.fullscreen-notice.is-shown {
+  opacity: 1;
+  /* It ends with the 4 seconds of `src/app/fullscreen.rs`. It does not move, unlike the panels: the
+     engine blurs what moves for as long as another animation follows. */
+  animation:
+    show var(--calm) var(--ease),
+    vanish var(--calm) var(--ease) 3.8s forwards;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vanish {
+  to {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,306 @@
+/* Side tabs */
+
+.sidebar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 240px;
+  padding: 0 8px;
+  background: var(--mist);
+}
+
+.sidebar.is-collapsed {
+  width: 60px;
+}
+
+.sidebar-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: var(--bar);
+  padding-left: 2px;
+}
+
+.sidebar-rest {
+  flex: 1;
+  min-height: 0;
+}
+
+.tabs {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.is-vertical .tabs {
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -8px;
+  padding: 2px 4px 2px 8px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* It lives in the margin of the tabs, which keep their width. */
+.is-vertical .tabs::-webkit-scrollbar {
+  width: 4px;
+}
+
+.is-vertical .tabs::-webkit-scrollbar-thumb {
+  border: 0;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 4px 0 8px;
+  border: var(--cell) solid transparent;
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+
+.tab:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* The lit tab. */
+.tab.is-active {
+  border-color: var(--line-strong);
+  background: var(--raised);
+  box-shadow: inset calc(var(--cell) * 2) 0 0 var(--lamp-fill);
+  color: var(--ink);
+}
+
+.tab:focus-visible,
+.new-tab:focus-visible {
+  outline-offset: calc(var(--cell) * -1);
+}
+
+.tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  animation: fade-right linear both;
+  animation-timeline: scroll(self inline);
+}
+
+/* This tab is not loaded yet. Its name stays easy to read. */
+.tab-waiting {
+  display: flex;
+  flex: none;
+  opacity: 0.45;
+}
+
+/* This tab waits for an answer. */
+.tab-asking {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 8px;
+  background: var(--lamp-fill);
+  outline: var(--cell) solid var(--line-strong);
+}
+
+.tab .icon-button {
+  width: 24px;
+  height: 24px;
+}
+
+.tab:not(.is-active, :hover, :focus-visible) .tab-close {
+  display: none;
+}
+
+.new-tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin-top: 2px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-soft);
+  text-align: left;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+
+.new-tab:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.new-tab:active {
+  background: var(--press);
+}
+
+.is-collapsed .tab,
+.is-collapsed .new-tab {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+
+.is-collapsed .tab.is-active {
+  padding-left: 4px;
+}
+
+.is-collapsed .tab-title,
+.is-collapsed .tab-close,
+.is-collapsed .new-tab span {
+  display: none;
+}
+
+/* On a corner of the icon, which stays in line with the others. */
+.is-collapsed .tab-asking {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  margin: 0;
+}
+
+.is-collapsed .tab .tab-sound {
+  --behind: var(--mist);
+
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 0;
+  background: var(--behind);
+  /* One empty cell between the two drawings. */
+  box-shadow: calc(var(--cell) * -1) calc(var(--cell) * -1) 0 var(--behind);
+}
+
+/* The colour of a tab under the mouse. */
+.is-collapsed .tab:hover .tab-sound {
+  --behind: color-mix(in srgb, var(--mist) 91%, var(--ink));
+}
+
+.is-collapsed .tab.is-active .tab-sound {
+  --behind: var(--raised);
+}
+
+/* The stroke, and what the browser is doing. */
+.companion {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 8px -8px 0;
+  padding: 8px 12px 6px;
+  border-top: var(--border);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.companion.is-danger {
+  color: var(--danger);
+  font-weight: 650;
+}
+
+/* The tabs need the place. */
+@media (max-height: 480px) {
+  .companion {
+    display: none;
+  }
+}
+
+/* Tabs at the top */
+
+.tab-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 44px;
+  padding-left: 8px;
+  background: var(--mist);
+}
+
+/* The edge fades where more tabs are hidden. */
+@property --hidden-before {
+  inherits: false;
+  initial-value: 0px;
+  syntax: "<length>";
+}
+
+@property --hidden-after {
+  inherits: false;
+  initial-value: 0px;
+  syntax: "<length>";
+}
+
+@keyframes hidden-tabs {
+  0% {
+    --hidden-before: 0px;
+    --hidden-after: 32px;
+  }
+
+  10%,
+  90% {
+    --hidden-before: 32px;
+    --hidden-after: 32px;
+  }
+
+  100% {
+    --hidden-before: 32px;
+    --hidden-after: 0px;
+  }
+}
+
+.tab-strip .tabs {
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--hidden-before) calc(100% - var(--hidden-after)),
+    transparent
+  );
+  animation: hidden-tabs linear;
+  animation-timeline: scroll(self inline);
+}
+
+.tab-strip .tab {
+  flex: 0 1 auto;
+  width: 208px;
+  min-width: 96px;
+  /* The band of the lit tab does not touch its icon. */
+  padding-top: calc(var(--cell) * 2);
+}
+
+.tab-strip .tab.is-active {
+  min-width: 144px;
+  box-shadow: inset 0 calc(var(--cell) * 2) 0 var(--lamp-fill);
+}
+
+.tab-strip .new-tab {
+  justify-content: center;
+  width: 36px;
+  margin: 0 0 0 4px;
+  padding: 0;
+}
+
+.tab-strip .new-tab span {
+  display: none;
+}
+
+.tab-strip .spacer {
+  min-width: 32px;
+  pointer-events: none;
+}

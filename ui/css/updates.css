@@ -1,0 +1,85 @@
+/* The card of a new version. Above a page it takes its own place, because the interface is under it. */
+
+.update-card {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border: var(--border-strong);
+  border-radius: var(--radius-large);
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.update-card.is-docked {
+  margin: 4px 8px 8px;
+}
+
+.update-card:not(.is-docked) {
+  position: absolute;
+  z-index: 5;
+  right: 24px;
+  bottom: 24px;
+  width: min(420px, calc(100% - 48px));
+  box-shadow: var(--shadow);
+}
+
+/* A message is above it for a few seconds. */
+.toast:not(.is-docked) ~ .update-card:not(.is-docked) {
+  bottom: 88px;
+}
+
+.update-card > .icon {
+  color: var(--lamp);
+}
+
+.update-text {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.update-text ul {
+  margin: 0;
+  padding-left: 18px;
+  list-style: square;
+}
+
+.update-text p {
+  margin: 0;
+}
+
+.update-text .update-trouble {
+  color: var(--danger);
+}
+
+.update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.option > .update-actions {
+  flex: none;
+}
+
+/* It stays when the card is put off. */
+[data-news] {
+  position: relative;
+}
+
+[data-news]::after {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-large);
+  background: var(--lamp-fill);
+  content: "";
+}

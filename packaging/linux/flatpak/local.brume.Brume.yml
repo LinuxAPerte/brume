@@ -1,0 +1,33 @@
+# The program is already built: scripts/linux/package.sh puts its archive next to this file.
+id: local.brume.Brume
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: brume
+rename-desktop-file: brume.desktop
+rename-icon: brume
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  - --filesystem=xdg-download
+  # "Show in the folder".
+  - --talk-name=org.freedesktop.FileManager1
+modules:
+  - name: brume
+    buildsystem: simple
+    build-options:
+      strip: false
+      no-debuginfo: true
+    build-commands:
+      # Flatpak brings the engine and makes the boxes of the pages: the checks of the launcher have no place here.
+      - install -Dm755 usr/lib/brume/brume /app/bin/brume
+      - cp -r usr/share /app
+      - rm -r /app/share/brume
+    sources:
+      - type: archive
+        path: '@ARCHIVE@'
+        strip-components: 0

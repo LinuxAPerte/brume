@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+rule=/etc/apparmor.d/brume-package
+if [ "$1" = configure ] && [ -e /etc/apparmor.d/abi/4.0 ]; then
+    cp /usr/share/brume/apparmor "$rule"
+    # Without AppArmor in the kernel, there is nothing to tell.
+    if [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser > /dev/null; then
+        apparmor_parser -r "$rule" || echo "brume: AppArmor refused $rule" >&2
+    fi
+fi

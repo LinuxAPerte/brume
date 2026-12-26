@@ -1,0 +1,175 @@
+<div align="right">
+
+[Lire cette page en français](README.fr.md)
+
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/banner-en-dark.png">
+  <img src="docs/images/readme/banner-en.png" width="100%" alt="Meet Brume. A private and secure browser. A large blue B, drawn in a single gesture on squared paper.">
+</picture>
+
+> [!WARNING]
+> **Brume is a trial version.** It can crash, and some defects remain. Keep your usual browser for your bank, your taxes and
+> your important accounts.
+
+<p align="center">
+  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-setup.exe"><img src="docs/images/readme/download-windows-en.png" height="54" alt="Download for Windows"></a>
+  <a href="#install-it-on-linux"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/download-linux-en-dark.png"><img src="docs/images/readme/download-linux-en.png" height="54" alt="Download for Linux"></picture></a>
+</p>
+
+![A blue stroke of mist](docs/images/readme/strip.png)
+
+<img src="docs/images/readme/filters-en.png" width="100%" alt="More than 140,000 filters against ads and trackers. A stroke strikes out an ad. Picture of the settings of Brume, with the number of filters.">
+
+A site does not work well? Turn the blocker off for it, in the address bar.
+
+<img src="docs/images/readme/typed-en.png" width="100%" alt="What you type stays in the page. A scribble hides an e-mail address. Picture: Brume kept another site from receiving the e-mail address typed in a form.">
+
+Some sites send your email address elsewhere before you even click. Brume holds it back and tells you who wanted it.
+**Windows only**, and [not in every case yet](#what-brume-does-not-do-yet).
+
+<img src="docs/images/readme/file-en.png" width="100%" alt="A dangerous file never starts by itself. A stroke circles a yellow file, invoice.pdf.exe. Picture: Brume set aside a program that pretended to be an invoice.">
+
+You see where it comes from and whether it is signed. You decide.
+
+<img src="docs/images/readme/erased-en.png" width="100%" alt="Close it, and it is all erased. A stroke rubs out a page. Picture of the setting Clear on exit.">
+
+A site can stay signed in on Windows, not yet on Linux.
+
+![A blue stroke of mist](docs/images/readme/strip.png)
+
+## Two styles, as you like
+
+You choose when you install it, you can try it before, and you change whenever you want in the settings.
+
+| Simple | Pixel |
+| --- | --- |
+| <img src="docs/images/readme/style-simple-en.png" alt="Brume in the Simple style: the tabs in groups of colours on the side, and a page about a trip."> | <img src="docs/images/readme/style-pixel-en.png" alt="The same page in the Pixel style: squares, the letters of a typewriter and blue."> |
+
+![A blue stroke of mist](docs/images/readme/strip.png)
+
+## And next to the others?
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/compare-en-dark.png">
+  <img src="docs/images/readme/compare-en.png" width="100%" alt="Memory in use, less is better. No site open: Brume 244 MB, Brave 305, Edge 508, Firefox 725. Ten sites open, after 7 minutes: Brume 1,159 MB, Brave 1,170, Edge 1,316, Firefox 1,680. Measured with Brume 0.2, on 24 December 2026, on a single PC with Windows 11.">
+</picture>
+
+With ten sites, Brume and Brave are even. Brume opens faster than Edge (0.9 s against 1.2 s), but opens a new tab more slowly
+(0.07 s against 0.03 s). [All the measures](docs/speed.md).
+
+![A blue stroke of mist](docs/images/readme/strip.png)
+
+## Install it on Windows
+
+You need Windows 10 or 11, 64-bit. Brume was only tried on Windows 11 and Windows Server 2025.
+
+1. **Download** [brume-0.4.0-setup.exe][exe].
+2. **Check it.** In the Downloads folder, right-click in an empty place, then "Open in Terminal". Type:
+
+   ```powershell
+   Get-FileHash brume-0.4.0-setup.exe
+   ```
+
+   The long line that appears must be the same as in [SHA256SUMS.txt][sums]. **If not, delete the file.**
+3. **Open it.** Windows does not know Brume yet, and the file is not signed: a blue screen will probably show.
+
+<img src="docs/images/readme/smartscreen-en.png" width="100%" alt="Drawing of the blue screen of Windows. Click on More info first, then on Run anyway.">
+
+4. **Click on "Install".** No password: Brume is installed for you only.
+
+To update, click on "Install" when Brume tells you that a new version is there. Up to Brume 0.3, come back for the new file
+once more. To uninstall, use the Settings of Windows.
+
+## Install it on Linux
+
+You need a 64-bit PC. Download your file, then open a terminal in the folder where it arrived.
+
+| Your system | The file | What to type |
+| --- | --- | --- |
+| **Ubuntu, Debian, Kali, Mint** | [.deb][deb] | `sudo apt install ./brume_0.4.0_amd64.deb` |
+| **Fedora** | [.rpm][rpm] | `sudo dnf install ./brume-0.4.0-1.x86_64.rpm` |
+| **Arch** | [PKGBUILD][arch] and [the archive][tar] | `makepkg -si` |
+| **Gentoo, openSUSE** | | [The commands are in the guide](docs/linux.md#3-install) |
+| **Another one** | [AppImage][appimage] | `chmod +x brume-0.4.0-x86_64.AppImage`, then `./brume-0.4.0-x86_64.AppImage` |
+| **With a window** | [setup.run][setup] | `sh brume-0.4.0-linux-setup.run` |
+
+Check the file, update, uninstall, repair, and the list of what was tried: everything is in the **[Linux guide](docs/linux.md)**.
+If Brume does not open, type `brume --check`.
+
+[deb]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume_0.4.0_amd64.deb
+[rpm]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-1.x86_64.rpm
+[arch]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/PKGBUILD
+[tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-linux-x86_64.tar.gz
+[appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-x86_64.AppImage
+[setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-linux-setup.run
+[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/brume-0.4.0-setup.exe
+[sums]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.0/SHA256SUMS.txt
+
+![A blue stroke of mist](docs/images/readme/strip.png)
+
+## What Brume does not do yet
+
+- **Missing:** extensions, synchronisation and a version for phones. On Linux, the vault for passwords too, and Brume does not
+  install its updates itself.
+- **On Windows, wait until the window is complete before you type an address.** If not, letters can be lost: 16 words
+  out of 536 in our trial, on a PC that was overloaded on purpose. None went to the page.
+- **On Linux, wait until the search of `Ctrl+K` is shown before you type**, for the same reason.
+- **"Fast bars" is only a trial**, off at first in the settings: the preview of a tab is missing, for example.
+- **Look at the address before you type a password.** When you go to another site, the former page can stay on the screen for
+  about a second, sometimes longer.
+- **Two sudden stops in a row can leave traces.** On Windows, the data of the session before can then stay on the disk until Brume
+  starts again.
+- **An update can take more than a minute to start again** on Windows. Wait until Brume comes back by itself.
+- **A few trackers still get through**, and a determined site can get what you type out.
+- **Brume does not make you invisible.** A site sees your address on the Internet, except behind a VPN. A site for video calls can
+  see it by another way.
+- **Brume does not protect a PC that is already infected.** And the SmartScreen warning of Microsoft is off there, so that
+  Microsoft does not receive the addresses that you visit.
+- **Only one real PC has started Brume on Linux**, with Kali and a former version. The rest was tried in virtual machines.
+
+Did you find a security problem? Do not write it in public: follow [SECURITY.md](SECURITY.md).
+
+![A blue stroke of mist](docs/images/readme/strip.png)
+
+## Questions
+
+**Why Rust?** A browser reads things written by strangers. In some other languages, a small mistake with the memory can be
+enough for a page to take control. Rust refuses most of these mistakes before the program even exists. About 82% of Brume is in
+Rust. The rest is the buttons and the menus, in both styles.
+
+**Which engine shows the pages?** Not ours. On Windows, the one of Edge, which belongs to Microsoft and is not free software. On
+Linux, WebKitGTK, a free engine of the same family as the one of Safari.
+
+**Which data leave?** Nothing comes to us: no account, no statistics. A search goes to DuckDuckGo when you press Enter. Once a
+day, Brume takes its lists of filters. On Windows, the engine of Microsoft also talks to Microsoft.
+[All the details](docs/network.md).
+
+**Is it free?** Yes, and the code is free software.
+
+![A blue stroke of mist](docs/images/readme/strip.png)
+
+## Come and help
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/contribute-en-dark.png">
+  <img src="docs/images/readme/contribute-en.png" width="100%" alt="Come contribute. Code, tests, translations, ideas. A chart of blue squares that goes up, with one orange square: You.">
+</picture>
+
+You do not need to know how to program. [Tell a problem or an idea](https://github.com/LinuxAPerte/brume/issues/new), correct a
+[translation](ui/texts), or [send code](CONTRIBUTING.md). I am alone on this project: an answer can take several days.
+
+<a href="https://github.com/LinuxAPerte/brume"><img src="docs/images/readme/star-en.png" width="100%" alt="Like Brume? Leave a star. A big full star, at night, above the coast."></a>
+
+<a href="https://www.star-history.com/?repos=LinuxAPerte%2Fbrume&type=date&legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=LinuxAPerte/brume&type=date&theme=dark&legend=top-left">
+    <img src="https://api.star-history.com/chart?repos=LinuxAPerte/brume&type=date&legend=top-left" width="100%" alt="The curve of the stars of Brume, on Star History">
+  </picture>
+</a>
+
+<p align="center"><b>Made in France</b></p>
+
+<sub>Code and drawings under the [Mozilla Public License 2.0](LICENSE). The licences of the fonts and of the lists are in
+[`licenses`](licenses). Brume is not affiliated with Microsoft, Mullvad or the authors of the lists.</sub>

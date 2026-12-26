@@ -1,0 +1,325 @@
+/* The frame around the page: toolbar, address bar and buttons of the window. */
+
+.frame {
+  position: relative;
+  display: flex;
+  height: 100%;
+}
+
+.frame.is-horizontal {
+  flex-direction: column;
+}
+
+.column {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-top: var(--border);
+  background: var(--surface);
+}
+
+.is-vertical main {
+  border-left: var(--border);
+}
+
+/* The page is another surface, placed exactly there by the browser. */
+main.is-page {
+  background: transparent;
+}
+
+.top-edge {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4px;
+  cursor: ns-resize;
+}
+
+/* Full screen: only what is asked for stays. */
+.is-bare .sidebar,
+.is-bare .tab-strip,
+.is-bare .toolbar,
+.is-bare .docked-notice,
+.is-bare .toast,
+.is-bare .top-edge {
+  display: none;
+}
+
+.is-bare main {
+  border: 0;
+}
+
+/* Toolbar */
+
+.toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: var(--bar);
+  padding-left: 8px;
+  background: var(--mist);
+}
+
+.is-horizontal .toolbar {
+  padding-right: 8px;
+}
+
+.toolbar-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.window-controls {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+}
+
+.window-control {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  transition: background var(--fast) var(--ease);
+}
+
+.window-control:hover {
+  background: var(--hover);
+}
+
+.window-control:active {
+  background: var(--press);
+}
+
+/* The colour that Windows gives to this button everywhere. */
+.window-control.is-close:hover {
+  background: #c42b1c;
+  color: #ffffff;
+}
+
+.is-inactive .window-control,
+.is-inactive .toolbar-group {
+  opacity: 0.6;
+}
+
+.downloads-button {
+  position: relative;
+}
+
+.downloads-button.is-running {
+  color: var(--ink);
+}
+
+.downloads-button.is-asking {
+  color: var(--danger);
+}
+
+/* Four blocks. One is always lit and one never is, as it is only there during a download. */
+.downloads-button .progress {
+  --lit: clamp(var(--block), round(var(--progress) * 100%, var(--block)), 100% - var(--block));
+
+  position: absolute;
+  bottom: 0;
+  left: var(--cell);
+  height: calc(var(--cell) * 2);
+}
+
+.mullvad-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  transition: background var(--fast) var(--ease);
+}
+
+.mullvad-button:hover,
+.mullvad-button[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.mullvad-button.is-checking {
+  background: var(--lamp-soft);
+  color: var(--ink);
+}
+
+.mullvad-button.is-connected {
+  background: var(--lamp-soft);
+  box-shadow: inset 0 0 0 var(--cell) var(--lamp);
+  color: var(--ink);
+}
+
+.mullvad-button.is-connected .icon {
+  color: var(--lamp);
+}
+
+.mullvad-button.is-unreachable {
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 650;
+}
+
+/* Address bar */
+
+.address {
+  position: relative;
+  flex: 0 1 760px;
+  min-width: 0;
+  /* In the middle of the bar. What appears on its right does not move its start. */
+  margin: 0 auto 0 max(0px, round(down, 50% - 504px, var(--cell)));
+  container: address / inline-size;
+}
+
+.address-rest {
+  flex: 1;
+  pointer-events: none;
+}
+
+.address-box {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  border: var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: background var(--fast) var(--ease);
+}
+
+.address-box:hover,
+.address-box:has(.field-text:focus) {
+  background: var(--raised);
+}
+
+.address-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.field-text {
+  width: 100%;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+
+.readable {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding: 6px;
+  color: var(--ink-soft);
+  white-space: pre;
+  pointer-events: none;
+}
+
+.readable > * {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.readable > span {
+  animation: fade-right linear both;
+  animation-timeline: scroll(self inline);
+}
+
+.readable strong {
+  flex-shrink: 0;
+  max-width: 100%;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Cut on the left: what touches the site belongs to it. The text is a flex item, so that the part to
+   scroll is on that side. */
+.readable .readable-start {
+  display: flex;
+  flex-direction: row-reverse;
+  animation-name: fade-left;
+}
+
+/* Gives up its place first. */
+.readable .readable-rest {
+  flex-shrink: 10000;
+}
+
+.readable .readable-rest:empty {
+  display: none;
+}
+
+.address-field:has(.readable) .field-text:not(:focus) {
+  color: transparent;
+}
+
+.address-field:has(.field-text:focus) .readable {
+  display: none;
+}
+
+.address .icon-button {
+  width: 32px;
+}
+
+.site-button,
+.chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  transition: background var(--fast) var(--ease);
+}
+
+button.site-button:hover,
+.site-button[aria-expanded="true"],
+.chip:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.site-button.is-risky {
+  color: var(--danger);
+  font-weight: 650;
+}
+
+/* The name of the site needs the place. */
+@container address (max-width: 320px) {
+  .site-button span {
+    display: none;
+  }
+}
+
+.chip.is-off {
+  color: var(--danger);
+}

@@ -1,0 +1,239 @@
+/* The simple style: the fonts of the system, round corners, and the colour that the user chose. `ui/look.js` gives the
+   `--lamp` colours. */
+
+:root[data-style="simple"] {
+  /* `mist` is also the colour of the window before the interface is drawn. */
+  --mist: light-dark(rgb(243 244 247), rgb(27 28 32));
+  --surface: light-dark(#ffffff, #212226);
+  --raised: light-dark(#fdfdfe, #2b2c31);
+  --inside: light-dark(#f6f7f9, #2a2b30);
+  --ink: light-dark(#1a1c20, #f3f4f6);
+  --ink-soft: light-dark(#5d626d, #a6abb6);
+  --line: light-dark(rgb(20 22 28 / 9%), rgb(255 255 255 / 9%));
+  --line-strong: light-dark(rgb(20 22 28 / 14%), rgb(255 255 255 / 14%));
+  --hover: light-dark(rgb(20 22 28 / 6%), rgb(255 255 255 / 7%));
+  --press: light-dark(rgb(20 22 28 / 11%), rgb(255 255 255 / 12%));
+  --field: light-dark(rgb(20 22 28 / 6%), rgb(255 255 255 / 8%));
+  --lifted: light-dark(#ffffff, rgb(255 255 255 / 12%));
+  --key: light-dark(#ffffff, rgb(255 255 255 / 9%));
+
+  --shade: light-dark(rgb(20 24 40 / 14%), rgb(0 0 0 / 38%));
+  --shadow: light-dark(0 0 transparent, 0 0 transparent), 0 18px 50px light-dark(rgb(10 12 24 / 26%), rgb(0 0 0 / 50%)),
+    0 3px 10px light-dark(rgb(10 12 24 / 14%), rgb(0 0 0 / 30%));
+  --lift: 0 1px 3px var(--shade), inset 0 0 0 var(--cell) var(--line);
+
+  --weight: 400;
+  --bar: 56px;
+  --radius: 8px;
+  --radius-large: 12px;
+  --title: 650 20px / 28px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+
+  * {
+    corner-shape: round;
+  }
+
+  body {
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    font-size: 13.5px;
+  }
+
+  input {
+    caret-shape: auto;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--lamp);
+    outline-offset: 1px;
+  }
+
+  /* What is around them shows it. */
+  :is(.field-text, .menu, .popover, .group-card, .palette, [role="dialog"], h1, h2, .settings-page):focus-visible {
+    outline: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  .prompt-sign {
+    filter: none;
+    letter-spacing: -0.015em;
+  }
+
+  .icon {
+    width: 20px;
+    height: 20px;
+    shape-rendering: auto;
+  }
+
+  .icon.is-small {
+    width: 16px;
+    height: 16px;
+  }
+
+  .site-icon {
+    width: 18px;
+    height: 18px;
+    margin: 0 1px;
+    border-radius: 4px;
+  }
+
+  .site-icon.letter {
+    line-height: 18px;
+  }
+
+  /* A page is on its way. */
+  .wait {
+    width: 16px;
+    height: 16px;
+    margin: 0 2px;
+    border: 2px solid var(--press);
+    border-top-color: var(--lamp);
+    border-radius: 50%;
+    background: none;
+    animation: turn 800ms linear infinite;
+  }
+
+  .progress {
+    height: 4px;
+    border-radius: 2px;
+    mask-image: none;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Controls */
+
+:root[data-style="simple"] {
+  .icon-button {
+    width: 34px;
+    height: 34px;
+    color: var(--ink);
+  }
+
+  .button {
+    min-height: 34px;
+    padding: 0 15px;
+    border: 0;
+    background: var(--key);
+    box-shadow: inset 0 0 0 var(--cell) var(--line-strong);
+    font-weight: 600;
+  }
+
+  .button:active:not(:disabled) {
+    padding: 0 15px;
+    box-shadow: inset 0 0 0 var(--cell) var(--line-strong);
+  }
+
+  .button.is-primary {
+    background: var(--lamp-fill);
+    box-shadow: none;
+  }
+
+  .button.is-primary:is(:hover, :active):not(:disabled) {
+    background: var(--lamp-strong);
+  }
+
+  .button.is-danger {
+    box-shadow: inset 0 0 0 var(--cell) var(--danger);
+  }
+
+  .button.is-small,
+  .button.is-small:active:not(:disabled) {
+    min-height: 28px;
+    padding: 0 10px;
+  }
+
+  .input {
+    height: 34px;
+    border-color: transparent;
+    background: var(--field);
+  }
+
+  .input:focus,
+  .search-box:focus-within,
+  .address-box:has(.field-text:focus) {
+    border-color: transparent;
+    outline: 2px solid var(--lamp);
+    outline-offset: -1px;
+  }
+
+  .switch {
+    width: 42px;
+    border: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--ink) 26%, transparent);
+  }
+
+  .switch::before {
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+    transition: transform var(--calm) var(--ease);
+  }
+
+  .switch:checked {
+    background: var(--lamp-fill);
+  }
+
+  .switch:checked::before {
+    background: var(--on-lamp);
+    transform: translateX(18px);
+  }
+
+  .switch:checked:is(:hover, :active):not(:disabled) {
+    background: var(--lamp-strong);
+  }
+
+  .check input {
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--field);
+    box-shadow: inset 0 0 0 1.5px var(--ink-soft);
+  }
+
+  .check input:checked {
+    background: var(--lamp-fill);
+    box-shadow: none;
+  }
+
+  .check input:checked::before {
+    width: 12px;
+    height: 12px;
+    clip-path: polygon(13% 52%, 23% 42%, 39% 58%, 77% 18%, 88% 28%, 39% 79%);
+  }
+
+  .choice {
+    padding: 3px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--field);
+  }
+
+  .choice label {
+    padding: 5px 13px;
+    border-radius: 7px;
+  }
+
+  .choice label.is-chosen {
+    background: light-dark(#ffffff, #5b5e68);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+    color: light-dark(#1a1c20, #ffffff);
+    font-weight: 600;
+  }
+
+  select {
+    height: 34px;
+    border-radius: var(--radius);
+  }
+}

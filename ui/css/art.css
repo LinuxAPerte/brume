@@ -1,0 +1,139 @@
+/* Icons, characters and landscape. */
+
+.icon {
+  flex: none;
+  width: calc(var(--cell) * 12);
+  height: calc(var(--cell) * 12);
+  fill: currentcolor;
+  shape-rendering: crispedges;
+}
+
+.icon.is-small {
+  width: calc(var(--cell) * 8);
+  height: calc(var(--cell) * 8);
+}
+
+.icon .is-soft {
+  opacity: 0.38;
+}
+
+/* As wide as an icon, so that everything lines up in a list. */
+.site-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 4px;
+  object-fit: contain;
+}
+
+.site-icon.letter {
+  display: grid;
+  place-items: center;
+  background: var(--press);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+/* Three dots that jump one after the other: a page is on its way. */
+.wait {
+  --dot: calc(var(--cell) * 2);
+  --low: calc(var(--cell) * 5);
+  --high: calc(var(--cell) * 2);
+
+  flex: none;
+  width: calc(var(--cell) * 8);
+  height: calc(var(--cell) * 8);
+  margin: 4px;
+  background:
+    linear-gradient(currentcolor 0 0) 0 var(--low),
+    linear-gradient(currentcolor 0 0) calc(var(--cell) * 3) var(--low),
+    linear-gradient(currentcolor 0 0) calc(var(--cell) * 6) var(--low);
+  background-repeat: no-repeat;
+  background-size: var(--dot) var(--dot);
+  animation: wait 800ms step-end infinite;
+}
+
+@keyframes wait {
+  0% {
+    background-position:
+      0 var(--high),
+      calc(var(--cell) * 3) var(--low),
+      calc(var(--cell) * 6) var(--low);
+  }
+
+  25% {
+    background-position:
+      0 var(--low),
+      calc(var(--cell) * 3) var(--high),
+      calc(var(--cell) * 6) var(--low);
+  }
+
+  50% {
+    background-position:
+      0 var(--low),
+      calc(var(--cell) * 3) var(--low),
+      calc(var(--cell) * 6) var(--high);
+  }
+
+  75% {
+    background-position:
+      0 var(--low),
+      calc(var(--cell) * 3) var(--low),
+      calc(var(--cell) * 6) var(--low);
+  }
+}
+
+/* One pixel of a stroke is two cells wide; one when it is small. */
+.drawing {
+  --pixel: calc(var(--cell) * 2);
+
+  display: block;
+  flex: none;
+  width: calc(var(--width) * var(--pixel));
+  height: calc(var(--height) * var(--pixel));
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.drawing.is-small {
+  --pixel: var(--cell);
+}
+
+/* A stroke does not fill the end of its drawing. */
+.drawing.is-stroke:not(.is-small) {
+  margin-right: calc(var(--pixel) * -4);
+}
+
+.coast {
+  --pixel: calc(var(--cell) * 2);
+
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(64 * var(--pixel));
+  overflow: hidden;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.coast::before {
+  position: absolute;
+  inset: 0;
+  background: url("../art/coast-day.png") round(down, 50%, var(--pixel)) 0 / calc(640 * var(--pixel)) 100% repeat-x;
+  content: "";
+}
+
+@media (prefers-color-scheme: dark) {
+  .coast::before {
+    background-image: url("../art/coast-night.png");
+  }
+}
+
+@media (max-height: 640px) {
+  .coast {
+    --pixel: var(--cell);
+  }
+}

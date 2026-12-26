@@ -1,0 +1,7 @@
+# The rule that a user adds for a Brume without a package is called "brume": they can be on the same computer.
+# Lets Brume make the boxes where it closes the pages, which Ubuntu forbids to unknown programs since 23.10.
+abi <abi/4.0>,
+include <tunables/global>
+profile brume-package /usr/lib/brume/brume flags=(unconfined) {
+  userns,
+}

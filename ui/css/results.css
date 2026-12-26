@@ -1,0 +1,155 @@
+/* What appears above the page, with the lists of results: suggestions and palette. */
+
+.layer {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  pointer-events: none;
+}
+
+.layer > * {
+  pointer-events: auto;
+}
+
+.backdrop {
+  position: absolute;
+  inset: var(--top) 0 0 var(--start);
+}
+
+.backdrop.is-dim {
+  background: light-dark(rgb(34 40 47 / 34%), rgb(0 0 0 / 55%));
+}
+
+.results {
+  overflow-y: auto;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px;
+}
+
+.result .icon {
+  color: var(--ink-soft);
+}
+
+.result:hover {
+  background: var(--hover);
+}
+
+.result[aria-selected="true"] {
+  background: var(--lamp-soft);
+  box-shadow: inset calc(var(--cell) * 2) 0 0 var(--lamp-fill);
+}
+
+.result[aria-selected="true"] .icon {
+  color: var(--ink);
+}
+
+.result-text,
+.result-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-text {
+  flex: 0 1 auto;
+}
+
+/* The title gives its place first: a site is better recognised whole. */
+.result-detail {
+  flex: 1 0 auto;
+  max-width: 60%;
+  color: var(--ink-soft);
+}
+
+.result-hint {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.result-title {
+  padding: 12px 10px 4px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.address > .results,
+.search > .results {
+  position: absolute;
+  /* Under the menu of the field. */
+  z-index: 9;
+  right: 0;
+  left: 0;
+  max-height: min(440px, 60vh);
+  margin-top: 4px;
+  padding: 4px;
+  border: var(--border-strong);
+  border-radius: var(--radius-large);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  animation: appear var(--fast) steps(3);
+}
+
+/* Palette */
+
+.palette {
+  position: absolute;
+  /* An even number stays on the pixels of a screen at 150 %. */
+  --place: round(min(16vh, 140px), 2px);
+  top: var(--place);
+  left: round(down, max(24px, 50% - 330px), var(--cell));
+  display: flex;
+  flex-direction: column;
+  width: round(down, min(660px, 100% - 48px), var(--cell));
+  max-height: min(520px, 100vh - var(--place) - 24px);
+  padding-bottom: 6px;
+  overflow: hidden;
+  border: var(--border-strong);
+  border-radius: var(--radius-large);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  animation: appear var(--calm) steps(4);
+}
+
+.palette-field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 14px;
+  border-bottom: var(--border);
+}
+
+.palette-field .field-text {
+  height: 36px;
+  font-size: 15px;
+}
+
+/* The sign of a terminal that waits. */
+.prompt-sign {
+  flex: none;
+  width: calc(var(--cell) * 12);
+  color: var(--lamp);
+  font: var(--title);
+  filter: url("#sharp");
+  text-align: center;
+}
+
+.palette .results {
+  padding: 0 6px;
+  scroll-padding: 40px 0 14px;
+  animation: fade-bottom linear both;
+  animation-timeline: scroll(self);
+}
+
+.palette .result-group:first-child .result-title {
+  padding-top: 10px;
+}

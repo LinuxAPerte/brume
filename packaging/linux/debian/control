@@ -1,0 +1,16 @@
+Package: brume
+Version: @VERSION@
+Architecture: amd64
+Maintainer: Brume <brume@localhost>
+Installed-Size: @SIZE@
+Section: web
+Priority: optional
+Depends: libc6 (>= 2.35), libfontconfig1, libgcc-s1, libgdk-pixbuf-2.0-0, libglib2.0-0 (>= 2.66), libgraphene-1.0-0, libgtk-4-1 (>= 4.6), libjavascriptcoregtk-6.0-1, libsoup-3.0-0 (>= 3.0), libwebkitgtk-6.0-4 (>= 2.42), bubblewrap, ca-certificates, xdg-dbus-proxy
+Recommends: gstreamer1.0-plugins-good, gstreamer1.0-libav, gstreamer1.0-tools, xdg-desktop-portal
+Suggests: zenity
+Provides: www-browser, x-www-browser
+Description: Discreet web browser
+ Brume blocks ads and trackers, asks before a page without encryption, and
+ forgets cookies and history when it closes. The tabs are on the side.
+ .
+ The pages are drawn by WebKitGTK, which the system keeps up to date.

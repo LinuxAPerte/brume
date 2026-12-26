@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>before the script</title>
+<style>
+  body { margin: 0; background: rgb(20, 40, 60); color: white; font: 24px "DejaVu Sans", sans-serif }
+  #green { width: 200px; height: 100px; background: rgb(0, 200, 0) }
+  #red { position: absolute; left: 320px; top: 0; width: 200px; height: 100px; background: rgb(200, 0, 0) }
+  p { margin: 20px }
+</style>
+<div id="green"></div><div id="red"></div>
+<p>Page dessinée par Servo, enfermé.</p>
+<p id="answer"></p>
+<img src="https://elsewhere.invalid/picture.png" width="1" height="1">
+<script>
+  // The scripts run, and change the page.
+  const sum = [1, 2, 3, 4].map((it) => it * it).reduce((a, b) => a + b);
+  document.querySelector('#answer').textContent = `1 + 4 + 9 + 16 = ${sum}`;
+  document.querySelector('#red').style.background = 'rgb(0, 0, 200)';
+  document.title = `sum ${sum}`;
+</script>

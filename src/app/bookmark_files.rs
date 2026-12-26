@@ -1,0 +1,65 @@
+//! Bookmarks: added, read from a file and written to one, in the format of every browser.
+
+use super::App;
+use crate::{
+    platform::dialogs::{self, FileDialog},
+    storage::{bookmarks::Bookmark, bookmarks_html},
+};
+
+impl App {
+    /// The address of this bookmark is gone, unless another one has it.
+    pub(super) fn forget_icon(&self, former: Option<Bookmark>) {
+        if let Some(Bookmark { url, .. }) = former
+            && self.bookmarks.find(&url).is_none()
+        {
+            self.icons.forget(&url);
+        }
+    }
+
+    pub(super) fn add_bookmark(&mut self, title: &str, url: &str, folder: &str) {
+        if self.bookmarks.add(title, url, folder).is_none() {
+            return self.toast("bookmark-refused");
+        }
+        if let Some(tab) = self.tabs.active().filter(|tab| tab.shown_url() == url) {
+            self.icons.keep(tab.id, url);
+        }
+        self.save_bookmarks();
+    }
+
+    pub(super) fn import_bookmarks(&mut self) {
+        let remote = self.queue.remote();
+        dialogs::ask(&self.window, FileDialog::OpenHtml, move |path| {
+            let Some(path) = path else { return };
+            let read = std::fs::read(path)
+                .and_then(|text| bookmarks_html::import(&String::from_utf8_lossy(&text)));
+            remote.run(move |app| match read {
+                Ok(imported) => {
+                    let added = app.bookmarks.merge(imported).len();
+                    app.save_bookmarks();
+                    app.toast_count("bookmarks-imported", added);
+                }
+                Err(_) => app.toast("bookmarks-unreadable"),
+            });
+        });
+    }
+
+    pub(super) fn export_bookmarks(&mut self) {
+        let html = bookmarks_html::export(self.bookmarks.items());
+        let count = self.bookmarks.items().len();
+        let remote = self.queue.remote();
+        let dialog = FileDialog::SaveHtml {
+            name: "bookmarks.html".into(),
+        };
+        dialogs::ask(&self.window, dialog, move |path| {
+            let Some(path) = path else { return };
+            let written = std::fs::write(path, html).is_ok();
+            remote.run(move |app| {
+                if written {
+                    app.toast_count("bookmarks-exported", count);
+                } else {
+                    app.toast("save-failed");
+                }
+            });
+        });
+    }
+}

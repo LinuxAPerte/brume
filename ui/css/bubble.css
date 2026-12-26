@@ -1,0 +1,81 @@
+/* The bar of a bubble, with its wire. */
+
+.bubble-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px 6px 14px;
+  border-top: var(--border);
+  background: var(--mist);
+}
+
+.bubble-bar.is-cut {
+  background: var(--lamp-soft);
+}
+
+.bubble-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bubble-text > span {
+  overflow: hidden;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wire {
+  --thread: var(--cell);
+
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+}
+
+.wire-half {
+  width: calc(var(--cell) * 16);
+  height: var(--thread);
+  background: var(--lamp-strong);
+}
+
+/* The light runs towards the network, one cell after the other. */
+.wire:not(.is-cut) .wire-half {
+  background-image: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
+  background-size: calc(var(--cell) * 8) var(--thread);
+  animation: current 640ms steps(4) infinite;
+}
+
+.is-still .wire-half {
+  animation-play-state: paused;
+}
+
+@keyframes current {
+  to {
+    background-position-x: calc(var(--cell) * 8);
+  }
+}
+
+/* Cut, both ends hang. */
+.wire.is-cut .wire-half {
+  width: calc(var(--cell) * 10);
+  background: var(--ink-soft);
+}
+
+.wire.is-cut .wire-half:first-child {
+  translate: calc(var(--cell) * -3) calc(var(--cell) * 2);
+}
+
+.wire.is-cut .wire-half:last-child {
+  translate: calc(var(--cell) * 3) calc(var(--cell) * 2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wire .wire-half {
+    animation: none !important;
+  }
+}

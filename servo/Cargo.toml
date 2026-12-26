@@ -1,0 +1,30 @@
+# Servo, the engine written in Rust, enclosed in a program of its own. It is a trial, for Linux only: Brume neither builds
+# nor contains it (decision 59). It is not part of the workspace, so that its 750 dependencies are never those of Brume.
+[workspace]
+
+[package]
+name = "brume-servo"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MPL-2.0"
+publish = false
+
+[lints.rust]
+unsafe_code = "deny"
+
+[dependencies]
+landlock = "0.4.8"
+libc = "0.2"
+# Servo refuses to start without something to encrypt with, although it has no network here.
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+seccompiler = "0.5.0"
+servo = { version = "=0.9.0", default-features = false, features = ["bundled", "harfrust", "js_jit"] }
+
+[[test]]
+name = "enclosed"
+harness = false
+
+[profile.dev]
+debug = false
+incremental = false

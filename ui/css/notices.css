@@ -1,0 +1,86 @@
+/* Bars that push the page down, and short messages. */
+
+.find-bar,
+.docked-notice,
+.toast.is-docked {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 6px 6px 12px;
+  border-top: var(--border);
+  background: var(--mist);
+}
+
+/* Their icon is under the one of the button that goes back. */
+.docked-notice,
+.toast.is-docked {
+  padding-left: 14px;
+}
+
+.find-bar .input {
+  width: 280px;
+}
+
+.find-bar .input.is-missing {
+  border-color: var(--danger);
+}
+
+.find-result {
+  min-width: 104px;
+  color: var(--ink-soft);
+}
+
+.docked-notice .icon,
+.toast > .icon {
+  color: var(--ink-soft);
+}
+
+.docked-notice > span,
+.toast.is-docked > span {
+  flex: 1;
+}
+
+.toast:not(.is-docked) {
+  position: absolute;
+  z-index: 5;
+  right: 24px;
+  bottom: 24px;
+  left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 6px 6px 6px 16px;
+  border: var(--border-strong);
+  border-radius: var(--radius-large);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  animation: appear var(--calm) steps(4);
+}
+
+/* The suggestions of a new tab take the place at the bottom. */
+.frame:has(.search > .results) .toast:not(.is-docked) {
+  top: 112px;
+  bottom: auto;
+}
+
+@media (max-width: 860px) {
+  .sidebar:not(.is-collapsed) {
+    width: 200px;
+  }
+
+  .toolbar {
+    gap: 6px;
+  }
+
+  .window-control {
+    width: 40px;
+  }
+
+  .mullvad-button span {
+    display: none;
+  }
+}

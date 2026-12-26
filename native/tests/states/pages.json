@@ -1,0 +1,40 @@
+{
+  "window": { "maximized": false, "fullscreen": false, "notice": null, "focused": true, "veil": null },
+  "tabs": {
+    "active": 2,
+    "canReopen": true,
+    "list": [
+      { "id": 1, "kind": "new-tab", "veiled": false, "title": "", "url": "", "icon": null, "loading": false, "playing": false, "muted": false, "sleep": "awake", "waiting": false, "problem": false, "bubble": false, "asking": false },
+      { "id": 2, "kind": "page", "veiled": false, "title": "Météo marine : bulletin côtier de la Manche à la Gironde", "url": "https://www.meteo.example.fr/marine/bulletin?zone=manche&jour=demain", "icon": null, "loading": false, "playing": false, "muted": false, "sleep": "awake", "waiting": false, "problem": false, "bubble": false, "asking": false },
+      { "id": 3, "kind": "page", "veiled": false, "title": "Radio du port", "url": "https://radio.example.org/direct", "icon": null, "loading": false, "playing": true, "muted": false, "sleep": "awake", "waiting": false, "problem": false, "bubble": false, "asking": false },
+      { "id": 4, "kind": "page", "veiled": false, "title": "Horaires des marées", "url": "https://marees.example.net/", "icon": null, "loading": true, "playing": false, "muted": false, "sleep": "awake", "waiting": false, "problem": false, "bubble": false, "asking": false },
+      { "id": 5, "kind": "page", "veiled": false, "title": "Courrier", "url": "https://courrier.example.com/", "icon": null, "loading": false, "playing": false, "muted": false, "sleep": "awake", "waiting": false, "problem": false, "bubble": false, "asking": true },
+      { "id": 6, "kind": "page", "veiled": false, "title": "Atelier de voile", "url": "https://voile.example.com/", "icon": null, "loading": false, "playing": false, "muted": false, "sleep": "closed", "waiting": true, "problem": false, "bubble": false, "asking": false },
+      { "id": 7, "kind": "settings", "veiled": false, "title": "", "url": "", "icon": null, "loading": false, "playing": false, "muted": false, "sleep": "awake", "waiting": false, "problem": false, "bubble": false, "asking": false }
+    ]
+  },
+  "page": {
+    "tab": 2, "kind": "page",
+    "url": "https://www.meteo.example.fr/marine/bulletin?zone=manche&jour=demain",
+    "title": "Météo marine : bulletin côtier de la Manche à la Gironde",
+    "site": "example.fr", "origin": "https://www.meteo.example.fr", "connection": "secure",
+    "loading": false, "painted": true, "picture": null, "problem": null,
+    "canGoBack": true, "canGoForward": false, "zoom": 110, "blocked": 12, "blockedHosts": [],
+    "blockerOff": false, "kept": false, "veiled": false, "turbo": false, "httpAllowed": false,
+    "permissions": null, "bookmark": 3, "blockedWindow": null, "sealed": [], "bubble": null, "found": null
+  },
+  "settings": {
+    "language": "french", "tabLayout": "horizontal", "sidebarCollapsed": false, "blocker": true, "mullvad": false,
+    "proxyHost": "10.64.0.1", "proxyPort": 1080, "system": "windows", "version": "0.2.0", "engineVersion": "", "theme": "system"
+  },
+  "bookmarks": [],
+  "vault": { "logins": [] },
+  "import": { "step": { "name": "closed" }, "records": [], "pages": 0 },
+  "downloads": [],
+  "sandbox": "missing",
+  "analysis": { "hasKey": false, "isOn": false },
+  "question": null,
+  "menu": null,
+  "blocker": { "state": "ready" },
+  "proxy": "off"
+}

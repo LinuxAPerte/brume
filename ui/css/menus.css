@@ -1,0 +1,118 @@
+/* Menus */
+
+.menu {
+  position: absolute;
+  top: round(down, min(var(--y), 100% - 60px), var(--cell));
+  left: round(down, min(var(--x), 100% - 380px), var(--cell));
+  width: calc-size(max-content, round(up, size, var(--cell)));
+  min-width: 248px;
+  max-width: 372px;
+  max-height: calc(100% - 16px);
+  padding: 4px;
+  overflow-y: auto;
+  border: var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  animation: appear var(--fast) steps(3);
+}
+
+.menu.is-end {
+  right: calc(100% - var(--x));
+  left: auto;
+  min-width: 304px;
+}
+
+.menu.is-above {
+  top: auto;
+  bottom: max(8px, 100% - var(--y));
+}
+
+.menu:focus-visible {
+  outline: none;
+}
+
+.menu hr {
+  margin: 4px 6px;
+  border: 0;
+  border-top: var(--border);
+}
+
+.menu-item,
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 4px 10px 4px 6px;
+}
+
+.menu-item {
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.menu .icon {
+  color: var(--ink-soft);
+}
+
+.menu-item span,
+.menu-row span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-item:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--lamp-soft);
+}
+
+.menu-item:is(:hover, :focus-visible):not(:disabled) .icon {
+  color: var(--ink);
+}
+
+.menu-item:focus-visible {
+  outline-offset: calc(var(--cell) * -1);
+}
+
+.menu-item:active:not(:disabled) {
+  background: var(--press);
+}
+
+.menu-item:disabled {
+  opacity: 0.45;
+}
+
+.menu-row {
+  gap: 2px;
+  padding-block: 0;
+  padding-right: 2px;
+}
+
+.menu-row > .icon {
+  margin-right: 8px;
+}
+
+.menu-row .icon-button {
+  width: 32px;
+}
+
+.zoom-level {
+  width: 60px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.zoom-level:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.zoom-level:disabled {
+  opacity: 0.45;
+}

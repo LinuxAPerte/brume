@@ -1,0 +1,53 @@
+//! A window that nobody touches does nothing.
+
+use std::{thread, time::Duration};
+
+use serde_json::json;
+
+use crate::{
+    desk::Desk,
+    harness::wait_until,
+    server::{Answer, Site},
+};
+
+#[test]
+fn the_drawings_stop_when_nobody_is_there_and_start_again_with_the_mouse() {
+    let site = Site::start(&[("/", Answer::Page("<title>First</title>"))]);
+    let desk = Desk::start(&json!({}), &site.url("/"));
+    wait_until("the page", || site.count("/") > 0);
+    // The browser takes this key before the interface.
+    desk.key("ctrl+t");
+    wait_until("the strokes are alive", || desk.welcomes());
+    thread::sleep(Duration::from_secs(17));
+    assert!(!desk.changes(), "nobody looks");
+    // Under what is watched: the arrow of the mouse is on the screen too.
+    desk.point(640, 500);
+    wait_until("somebody is back", || desk.welcomes());
+    thread::sleep(Duration::from_secs(17));
+    assert!(!desk.changes(), "nobody looks any more");
+    desk.key("a");
+    wait_until("the caret blinks again", || desk.changes());
+    desk.key("ctrl+t");
+    wait_until("another tab", || desk.welcomes());
+}
+
+/// Both interfaces follow the system.
+#[test]
+fn the_drawings_are_still_when_the_desktop_has_no_animations() {
+    /// Of the hills.
+    const BLUE: [u8; 3] = [0x1f, 0x3d, 0xf0];
+    for interface in ["--web", "--native"] {
+        for is_still in [true, false] {
+            let desk = if is_still {
+                Desk::start_still(&[interface], "")
+            } else {
+                Desk::start_with(&[interface], &json!({}), "")
+            };
+            wait_until("the coast", || desk.pixels(BLUE).len() > 20_000);
+            thread::sleep(Duration::from_secs(2));
+            // A gesture wakes the drawings, which stop when nobody is there.
+            desk.point(640, 500);
+            assert_eq!(desk.welcomes(), !is_still, "{interface}");
+        }
+    }
+}

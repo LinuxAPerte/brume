@@ -1,0 +1,234 @@
+{
+  "settings": {
+    "style": "simple",
+    "tabLayout": "vertical",
+    "sidebarCollapsed": false,
+    "tabHeight": 36,
+    "barButtons": [
+      "overview",
+      "downloads"
+    ],
+    "shades": [
+      {
+        "text": "#3b5bdb",
+        "fill": "#3b5bdb",
+        "strong": "#2f49af",
+        "on": "#ffffff",
+        "soft": "#e4e9fb",
+        "edge": "#a9b8f0"
+      },
+      {
+        "text": "#9db1ff",
+        "fill": "#4c6ef5",
+        "strong": "#3b5bdb",
+        "on": "#ffffff",
+        "soft": "#262c44",
+        "edge": "#4a5aa0"
+      }
+    ]
+  },
+  "tabs": {
+    "active": 6,
+    "canReopen": true,
+    "pins": [
+      {
+        "id": 1,
+        "title": "Courrier",
+        "icon": null
+      },
+      {
+        "id": 2,
+        "title": "Agenda",
+        "icon": null
+      }
+    ],
+    "groups": [
+      {
+        "id": 1,
+        "name": "Voyage",
+        "colour": 0,
+        "isFolded": false
+      },
+      {
+        "id": 2,
+        "name": "Recettes",
+        "colour": 2,
+        "isFolded": true
+      }
+    ],
+    "possible": null,
+    "list": [
+      {
+        "id": 1,
+        "kind": "page",
+        "veiled": false,
+        "title": "Courrier",
+        "url": "https://courrier.example.com/",
+        "icon": null,
+        "loading": false,
+        "playing": false,
+        "muted": false,
+        "sleep": "awake",
+        "waiting": false,
+        "problem": false,
+        "bubble": false,
+        "asking": false,
+        "group": null,
+        "pin": 1,
+        "news": true
+      },
+      {
+        "id": 2,
+        "kind": "page",
+        "veiled": false,
+        "title": "Trains de nuit",
+        "url": "https://trains.example.org/nuit",
+        "icon": null,
+        "loading": false,
+        "playing": false,
+        "muted": false,
+        "sleep": "awake",
+        "waiting": false,
+        "problem": false,
+        "bubble": false,
+        "asking": false,
+        "group": 1,
+        "pin": null,
+        "news": false
+      },
+      {
+        "id": 3,
+        "kind": "page",
+        "veiled": false,
+        "title": "Refuges de montagne",
+        "url": "https://refuges.example.org/",
+        "icon": null,
+        "loading": false,
+        "playing": false,
+        "muted": false,
+        "sleep": "closed",
+        "waiting": false,
+        "problem": false,
+        "bubble": false,
+        "asking": false,
+        "group": 1,
+        "pin": null,
+        "news": false
+      },
+      {
+        "id": 4,
+        "kind": "page",
+        "veiled": false,
+        "title": "Pain au levain",
+        "url": "https://pain.example.net/",
+        "icon": null,
+        "loading": false,
+        "playing": false,
+        "muted": false,
+        "sleep": "awake",
+        "waiting": false,
+        "problem": false,
+        "bubble": false,
+        "asking": false,
+        "group": 2,
+        "pin": null,
+        "news": false
+      },
+      {
+        "id": 5,
+        "kind": "page",
+        "veiled": false,
+        "title": "Soupe de potiron",
+        "url": "https://soupe.example.net/",
+        "icon": null,
+        "loading": false,
+        "playing": false,
+        "muted": false,
+        "sleep": "awake",
+        "waiting": false,
+        "problem": false,
+        "bubble": false,
+        "asking": false,
+        "group": 2,
+        "pin": null,
+        "news": false
+      },
+      {
+        "id": 6,
+        "kind": "page",
+        "veiled": false,
+        "title": "Météo marine : bulletin côtier de la Manche à la Gironde",
+        "url": "https://www.meteo.example.fr/marine/bulletin?zone=manche",
+        "icon": null,
+        "loading": false,
+        "playing": false,
+        "muted": false,
+        "sleep": "awake",
+        "waiting": false,
+        "problem": false,
+        "bubble": false,
+        "asking": false,
+        "group": null,
+        "pin": null,
+        "news": false
+      },
+      {
+        "id": 7,
+        "kind": "page",
+        "veiled": false,
+        "title": "Radio du port",
+        "url": "https://radio.example.org/direct",
+        "icon": null,
+        "loading": false,
+        "playing": true,
+        "muted": false,
+        "sleep": "awake",
+        "waiting": false,
+        "problem": false,
+        "bubble": false,
+        "asking": false,
+        "group": null,
+        "pin": null,
+        "news": false
+      },
+      {
+        "id": 8,
+        "kind": "page",
+        "veiled": false,
+        "title": "Horaires des marées",
+        "url": "https://marees.example.net/",
+        "icon": null,
+        "loading": true,
+        "playing": false,
+        "muted": false,
+        "sleep": "awake",
+        "waiting": false,
+        "problem": false,
+        "bubble": false,
+        "asking": false,
+        "group": null,
+        "pin": null,
+        "news": false
+      },
+      {
+        "id": 9,
+        "kind": "page",
+        "veiled": false,
+        "title": "Atelier de voile",
+        "url": "https://voile.example.org/",
+        "icon": null,
+        "loading": false,
+        "playing": false,
+        "muted": false,
+        "sleep": "awake",
+        "waiting": false,
+        "problem": false,
+        "bubble": false,
+        "asking": true,
+        "group": null,
+        "pin": null,
+        "news": false
+      }
+    ]
+  }
+}

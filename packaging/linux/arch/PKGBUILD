@@ -1,0 +1,22 @@
+# Maintainer: Brume <brume@localhost>
+# The archive made by scripts/linux/package.sh goes in the same folder. Then: makepkg -si
+pkgname=brume-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Discreet web browser'
+arch=('x86_64')
+license=('MPL-2.0')
+depends=('bubblewrap' 'ca-certificates' 'fontconfig' 'gcc-libs' 'gdk-pixbuf2' 'glib2' 'glibc' 'graphene' 'gtk4' 'hicolor-icon-theme' 'libsoup3' 'webkitgtk-6.0' 'xdg-dbus-proxy')
+optdepends=('gst-plugins-good: sound and videos' 'gst-libav: H.264 and AAC videos')
+provides=('brume')
+conflicts=('brume')
+options=('!strip' '!debug')
+source=("@ARCHIVE@")
+sha256sums=('@SUM@')
+
+package() {
+  cp -a usr "$pkgdir"
+  rm -r "$pkgdir/usr/share/brume"
+  install -d "$pkgdir/usr/share/licenses/$pkgname"
+  mv "$pkgdir/usr/share/doc/brume/LICENSE" "$pkgdir/usr/share/licenses/$pkgname"
+}
