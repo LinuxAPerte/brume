@@ -14,7 +14,7 @@
 > your important accounts.
 
 <p align="center">
-  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.3/brume-0.4.3-setup.exe"><img src="docs/images/readme/download-windows-en.png" height="54" alt="Download for Windows"></a>
+  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.4/brume-0.4.4-setup.exe"><img src="docs/images/readme/download-windows-en.png" height="54" alt="Download for Windows"></a>
   <a href="#install-it-on-linux"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/download-linux-en-dark.png"><img src="docs/images/readme/download-linux-en.png" height="54" alt="Download for Linux"></picture></a>
 </p>
 
@@ -73,23 +73,28 @@ With ten sites, Brume and Brave are even. Brume opens faster than Edge (0.9 s ag
 
 You need Windows 10 or 11, 64-bit. Brume was only tried on Windows 11 and Windows Server 2025.
 
-1. **Download** [brume-0.4.3-setup.exe][exe].
+1. **Download** [brume-0.4.4-setup.exe][exe].
 2. **Check it.** In the Downloads folder, right-click in an empty place, then "Open in Terminal". Type:
 
    ```powershell
-   Get-FileHash brume-0.4.3-setup.exe
+   Get-FileHash brume-0.4.4-setup.exe
    ```
 
    The long line that appears must be this one, which [the page of the version][version] gives too. **If not, delete the file.**
 
    ```text
-   2367075378D2BE6D93FE4407E28D6CEA908B47634B038FF45D7CD60F98AF753D
+   B6470E876DA0D25FA7659733595B6067B0A221FF0A9BC8B800FE744184BC93E6
    ```
 3. **Open it.** Windows does not know Brume yet, and the file is not signed: a blue screen will probably show.
 
 <img src="docs/images/readme/smartscreen-en.png" width="100%" alt="Drawing of the blue screen of Windows. Click on More info first, then on Run anyway.">
 
-4. **Click on "Install".** No password: Brume is installed for you only.
+4. **Choose your style, then click on "Install".** No password: Brume is installed for you only.
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/setup-en-dark.webp">
+  <img src="docs/images/readme/setup-en.webp" width="640" alt="The installer of Brume: Choose your style, with a real picture of Simple and of Pixel, and the buttons Install, Try it first and Cancel.">
+</picture></p>
 
 To update, click on "Install" when Brume tells you that a new version is there. Up to Brume 0.3, come back for the new file
 once more. To uninstall, use the Settings of Windows.
@@ -116,8 +121,8 @@ If Brume does not open, type `brume --check`.
 [tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-x86_64.tar.gz
 [appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-x86_64.AppImage
 [setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-setup.run
-[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.3/brume-0.4.3-setup.exe
-[version]: https://github.com/LinuxAPerte/brume/releases/tag/v0.4.3
+[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.4/brume-0.4.4-setup.exe
+[version]: https://github.com/LinuxAPerte/brume/releases/tag/v0.4.4
 
 ![A blue stroke of mist](docs/images/readme/strip.png)
 
@@ -155,8 +160,8 @@ Rust. The rest is the buttons and the menus, in both styles.
 Linux, WebKitGTK, a free engine of the same family as the one of Safari.
 
 **Which data leave?** Nothing comes to us: no account, no statistics. A search goes to DuckDuckGo when you press Enter. Once a
-day, Brume takes its lists of filters. On Windows, the engine of Microsoft also talks to Microsoft.
-[All the details](docs/network.md).
+day, Brume takes its lists of filters. At each start, then once a day, it asks GitHub for a new version: the settings turn
+this off. On Windows, the engine of Microsoft also talks to Microsoft. [All the details](docs/network.md).
 
 **Is it free?** Yes, and the code is free software.
 

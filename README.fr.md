@@ -14,7 +14,7 @@
 > tes impôts et tes comptes importants.
 
 <p align="center">
-  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.3/brume-0.4.3-setup.exe"><img src="docs/images/readme/download-windows-fr.png" height="54" alt="Télécharger pour Windows"></a>
+  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.4/brume-0.4.4-setup.exe"><img src="docs/images/readme/download-windows-fr.png" height="54" alt="Télécharger pour Windows"></a>
   <a href="#installer-sous-linux"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/download-linux-fr-dark.png"><img src="docs/images/readme/download-linux-fr.png" height="54" alt="Télécharger pour Linux"></picture></a>
 </p>
 
@@ -73,23 +73,28 @@ onglet moins vite (0,07 s contre 0,03 s). [Toutes les mesures](docs/speed.md), e
 
 Il faut Windows 10 ou 11, en 64 bits. Brume n'a été essayé que sous Windows 11 et Windows Server 2025.
 
-1. **Télécharge** [brume-0.4.3-setup.exe][exe].
+1. **Télécharge** [brume-0.4.4-setup.exe][exe].
 2. **Vérifie-le.** Dans le dossier Téléchargements, fais un clic droit dans le vide, puis « Ouvrir dans le Terminal ». Tape :
 
    ```powershell
-   Get-FileHash brume-0.4.3-setup.exe
+   Get-FileHash brume-0.4.4-setup.exe
    ```
 
    La longue suite affichée doit être celle-ci, que [la page de la version][version] donne aussi. **Sinon, supprime le fichier.**
 
    ```text
-   2367075378D2BE6D93FE4407E28D6CEA908B47634B038FF45D7CD60F98AF753D
+   B6470E876DA0D25FA7659733595B6067B0A221FF0A9BC8B800FE744184BC93E6
    ```
 3. **Ouvre-le.** Windows ne connaît pas encore Brume, et le fichier n'est pas signé : un écran bleu s'affiche sans doute.
 
 <img src="docs/images/readme/smartscreen-fr.png" width="100%" alt="Dessin de l'écran bleu de Windows. Clique d'abord sur Informations complémentaires, puis sur Exécuter quand même.">
 
-4. **Clique sur « Installer ».** Pas de mot de passe : Brume s'installe pour toi seul.
+4. **Choisis ton style, puis clique sur « Installer ».** Pas de mot de passe : Brume s'installe pour toi seul.
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/setup-fr-dark.webp">
+  <img src="docs/images/readme/setup-fr.webp" width="640" alt="L'installateur de Brume : « Choisissez votre style », avec une vraie image de Simple et de Pixel, et les boutons Installer, Essayer d'abord et Annuler.">
+</picture></p>
 
 Pour mettre à jour, clique sur « Installer » quand Brume te dit qu'une nouvelle version est là. Jusqu'à Brume 0.3, reviens
 prendre le nouveau fichier une dernière fois. Pour désinstaller, passe par les Paramètres de Windows.
@@ -116,8 +121,8 @@ Vérifier le fichier, mettre à jour, désinstaller, réparer, et la liste de ce
 [tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-x86_64.tar.gz
 [appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-x86_64.AppImage
 [setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-setup.run
-[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.3/brume-0.4.3-setup.exe
-[version]: https://github.com/LinuxAPerte/brume/releases/tag/v0.4.3
+[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.4/brume-0.4.4-setup.exe
+[version]: https://github.com/LinuxAPerte/brume/releases/tag/v0.4.4
 
 ![Un trait de brume bleu](docs/images/readme/strip.png)
 
@@ -155,8 +160,9 @@ existe. Environ 82 % de Brume est en Rust. Le reste, ce sont les boutons et les 
 Linux, WebKitGTK, un moteur libre, de la même famille que celui de Safari.
 
 **Quelles données partent ?** Rien ne vient chez nous : pas de compte, pas de statistiques. Une recherche va à DuckDuckGo quand
-tu appuies sur Entrée. Une fois par jour, Brume prend ses listes de filtres. Sous Windows, le moteur de Microsoft parle aussi
-à Microsoft. [Tout le détail](docs/network.md), en anglais.
+tu appuies sur Entrée. Une fois par jour, Brume prend ses listes de filtres. À chaque démarrage, puis une fois par jour, il
+demande à GitHub s'il y a une nouvelle version : ça s'éteint dans les réglages. Sous Windows, le moteur de Microsoft parle
+aussi à Microsoft. [Tout le détail](docs/network.md), en anglais.
 
 **C'est gratuit ?** Oui, et le code est libre.
 
