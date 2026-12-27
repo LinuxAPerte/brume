@@ -14,13 +14,14 @@
 > your important accounts.
 
 <p align="center">
-  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-setup.exe"><img src="docs/images/readme/download-windows-en.png" height="54" alt="Download for Windows"></a>
+  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.3/brume-0.4.3-setup.exe"><img src="docs/images/readme/download-windows-en.png" height="54" alt="Download for Windows"></a>
   <a href="#install-it-on-linux"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/download-linux-en-dark.png"><img src="docs/images/readme/download-linux-en.png" height="54" alt="Download for Linux"></picture></a>
 </p>
 
 <p align="center">
-  <a href="docs/video/brume.mp4?raw=true"><img src="docs/images/readme/trailer.webp" width="100%" alt="The start of the film: Meet Brume, a private and secure browser. Click to download all of it."></a>
-  <br><a href="docs/video/brume.mp4?raw=true">Download the film</a> (54 seconds, in French, with sound)
+  <a href="https://cdn.jsdelivr.net/gh/LinuxAPerte/brume@main/docs/video/brume.mp4"><img src="docs/images/readme/trailer.webp" width="100%" alt="The start of the film: Meet Brume, a private and secure browser. Click to watch all of it."></a>
+  <br><br><a href="https://cdn.jsdelivr.net/gh/LinuxAPerte/brume@main/docs/video/brume.mp4"><img src="docs/images/readme/watch-en.png" height="54" alt="Watch the trailer"></a>
+  <br>54 seconds, in French. Turn the sound on: the music is by a real beatmaker.
 </p>
 
 ![A blue stroke of mist](docs/images/readme/strip.png)
@@ -70,14 +71,18 @@ With ten sites, Brume and Brave are even. Brume opens faster than Edge (0.9 s ag
 
 You need Windows 10 or 11, 64-bit. Brume was only tried on Windows 11 and Windows Server 2025.
 
-1. **Download** [brume-0.4.2-setup.exe][exe].
+1. **Download** [brume-0.4.3-setup.exe][exe].
 2. **Check it.** In the Downloads folder, right-click in an empty place, then "Open in Terminal". Type:
 
    ```powershell
-   Get-FileHash brume-0.4.2-setup.exe
+   Get-FileHash brume-0.4.3-setup.exe
    ```
 
-   The long line that appears must be the same as in [SHA256SUMS.txt][sums]. **If not, delete the file.**
+   The long line that appears must be this one, which [the page of the version][version] gives too. **If not, delete the file.**
+
+   ```text
+   2367075378D2BE6D93FE4407E28D6CEA908B47634B038FF45D7CD60F98AF753D
+   ```
 3. **Open it.** Windows does not know Brume yet, and the file is not signed: a blue screen will probably show.
 
 <img src="docs/images/readme/smartscreen-en.png" width="100%" alt="Drawing of the blue screen of Windows. Click on More info first, then on Run anyway.">
@@ -109,8 +114,8 @@ If Brume does not open, type `brume --check`.
 [tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-x86_64.tar.gz
 [appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-x86_64.AppImage
 [setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-setup.run
-[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-setup.exe
-[sums]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/SHA256SUMS.txt
+[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.3/brume-0.4.3-setup.exe
+[version]: https://github.com/LinuxAPerte/brume/releases/tag/v0.4.3
 
 ![A blue stroke of mist](docs/images/readme/strip.png)
 
