@@ -19,8 +19,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/video/brume.mp4"><img src="docs/images/readme/trailer.webp" width="100%" alt="Le début du film : Voici Brume, un navigateur privé et sécurisé. Clique pour le voir en entier."></a>
-  <br><a href="docs/video/brume.mp4">Regarder le film</a> (54 secondes, avec le son)
+  <a href="docs/video/brume.mp4?raw=true"><img src="docs/images/readme/trailer.webp" width="100%" alt="Le début du film : Voici Brume, un navigateur privé et sécurisé. Clique pour le télécharger en entier."></a>
+  <br><a href="docs/video/brume.mp4?raw=true">Télécharger le film</a> (54 secondes, avec le son)
 </p>
 
 ![Un trait de brume bleu](docs/images/readme/strip.png)

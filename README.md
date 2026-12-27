@@ -19,8 +19,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/video/brume.mp4"><img src="docs/images/readme/trailer.webp" width="100%" alt="The start of the film: Meet Brume, a private and secure browser. Click to watch all of it."></a>
-  <br><a href="docs/video/brume.mp4">Watch the film</a> (54 seconds, in French, with sound)
+  <a href="docs/video/brume.mp4?raw=true"><img src="docs/images/readme/trailer.webp" width="100%" alt="The start of the film: Meet Brume, a private and secure browser. Click to download all of it."></a>
+  <br><a href="docs/video/brume.mp4?raw=true">Download the film</a> (54 seconds, in French, with sound)
 </p>
 
 ![A blue stroke of mist](docs/images/readme/strip.png)
