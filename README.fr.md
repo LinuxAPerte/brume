@@ -18,6 +18,11 @@
   <a href="#installer-sous-linux"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/download-linux-fr-dark.png"><img src="docs/images/readme/download-linux-fr.png" height="54" alt="Télécharger pour Linux"></picture></a>
 </p>
 
+<p align="center">
+  <a href="docs/video/brume.mp4"><img src="docs/images/readme/trailer.webp" width="100%" alt="Le début du film : Voici Brume, un navigateur privé et sécurisé. Clique pour le voir en entier."></a>
+  <br><a href="docs/video/brume.mp4">Regarder le film</a> (54 secondes, avec le son)
+</p>
+
 ![Un trait de brume bleu](docs/images/readme/strip.png)
 
 <img src="docs/images/readme/filters-fr.png" width="100%" alt="Plus de 140 000 filtres contre les pubs et les pisteurs. Un trait barre une pub. Capture des réglages de Brume, avec le nombre de filtres.">

@@ -18,6 +18,11 @@
   <a href="#install-it-on-linux"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/download-linux-en-dark.png"><img src="docs/images/readme/download-linux-en.png" height="54" alt="Download for Linux"></picture></a>
 </p>
 
+<p align="center">
+  <a href="docs/video/brume.mp4"><img src="docs/images/readme/trailer.webp" width="100%" alt="The start of the film: Meet Brume, a private and secure browser. Click to watch all of it."></a>
+  <br><a href="docs/video/brume.mp4">Watch the film</a> (54 seconds, in French, with sound)
+</p>
+
 ![A blue stroke of mist](docs/images/readme/strip.png)
 
 <img src="docs/images/readme/filters-en.png" width="100%" alt="More than 140,000 filters against ads and trackers. A stroke strikes out an ad. Picture of the settings of Brume, with the number of filters.">
