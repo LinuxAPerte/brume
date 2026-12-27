@@ -66,14 +66,11 @@ pub fn draw(pen: &mut Pen<'_>, bar: Area, has_controls: bool) {
 
 /// Back, forward and the button that loads the page again: what each one is, and whether it can be used.
 pub fn ways(pen: &Pen<'_>) -> [(Id, &'static Icon, &'static str, bool); 3] {
-    let page = pen
-        .state
-        .page
-        .as_ref()
-        .filter(|page| page.kind == Kind::Page);
+    let page = pen.state.page.as_ref();
     let (back, forward) = page.map_or((false, false), |page| {
         (page.can_go_back, page.can_go_forward)
     });
+    let page = page.filter(|page| page.kind == Kind::Page);
     let is_loading = page.is_some_and(|page| page.loading);
     let (icon, key) = if is_loading {
         (&icons::X, "nav.stop")

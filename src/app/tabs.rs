@@ -109,8 +109,13 @@ impl Tabs {
     }
 
     /// Place for a tab opened by `opener`: after it and the tabs it already opened.
+    /// What a pinned tab opens comes after the pins and the groups.
     pub fn position_after(&self, opener: TabId) -> Option<usize> {
-        let start = self.position(opener)? + 1;
+        let mut start = self.position(opener)? + 1;
+        if self.list[start - 1].pin.is_some() {
+            let has_place = |tab: &Tab| tab.pin.is_some() || tab.group.is_some();
+            start = self.list.iter().take_while(|tab| has_place(tab)).count();
+        }
         let children = self.list[start..]
             .iter()
             .take_while(|tab| tab.opener == Some(opener))

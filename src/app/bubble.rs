@@ -92,6 +92,7 @@ impl App {
         let opener = self.tabs.active_id();
         let index = opener.and_then(|id| self.tabs.position_after(id));
         let id = self.tabs.add(super::tab::Kind::Page, index).id;
+        self.tabs.arrange();
         match self.blow(id) {
             Ok(bubble) => {
                 if let Some(tab) = self.tabs.get_mut(id) {

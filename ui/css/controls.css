@@ -141,7 +141,7 @@
   border-radius: var(--radius-small);
   background: light-dark(#8d99b8, #56618f);
   content: "";
-  transition: transform var(--calm) steps(5);
+  transition: transform var(--calm) var(--ease);
 }
 
 .switch:hover:not(:disabled) {

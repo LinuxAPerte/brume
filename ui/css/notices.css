@@ -58,7 +58,7 @@
   border-radius: var(--radius-large);
   background: var(--raised);
   box-shadow: var(--shadow);
-  animation: appear var(--calm) steps(4);
+  animation: appear var(--calm) var(--ease);
 }
 
 /* The suggestions of a new tab take the place at the bottom. */

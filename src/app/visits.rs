@@ -1,12 +1,13 @@
 //! Going back and forward in a tab. The engine forgets the pages of a view that was closed to save memory:
 //! Brume then keeps their addresses, and opens them again when the user goes back to them.
 
+use serde_json::json;
 use url::Url;
 
 use super::{
     App,
     opening::{Problem, Target},
-    tab::{Tab, TabId},
+    tab::{Kind, Tab, TabId},
 };
 use crate::engine::view::Visits;
 
@@ -101,10 +102,41 @@ impl App {
         self.travel(false);
     }
 
+    /// The settings are a page of the interface, which knows where the user went in them.
+    pub(super) fn settings_ways(&mut self, back: bool, forward: bool) {
+        for tab in self.tabs.iter_mut() {
+            if tab.kind == Kind::Settings {
+                (tab.can_go_back, tab.can_go_forward) = (back, forward);
+            }
+        }
+    }
+
+    /// The tab from which the user opened the settings.
+    pub(super) fn before_settings(&self, tab: &Tab) -> Option<TabId> {
+        let opener = tab.opener.filter(|_| tab.kind == Kind::Settings);
+        opener.filter(|&id| self.tabs.get(id).is_some())
+    }
+
+    fn travel_in_settings(&mut self, is_back: bool) {
+        let Some(tab) = self.tabs.active() else {
+            return;
+        };
+        let id = tab.id;
+        if !is_back || tab.can_go_back {
+            self.open_panel_about("travel", &json!({ "isBack": is_back }));
+        } else if let Some(from) = self.before_settings(tab) {
+            self.select_tab(from);
+            self.close_tab(id);
+        }
+    }
+
     fn travel(&mut self, is_back: bool) {
         let Some(tab) = self.tabs.active() else {
             return;
         };
+        if tab.kind == Kind::Settings {
+            return self.travel_in_settings(is_back);
+        }
         let Some(view) = &tab.view else { return };
         if tab.around.engine_can_go(is_back) {
             return if is_back { view.back() } else { view.forward() };

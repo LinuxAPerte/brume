@@ -47,6 +47,7 @@ pub(super) enum Change {
     FastBars(bool),
     TabLayout(TabLayout),
     SidebarCollapsed(bool),
+    Welcomed(bool),
     Theme(Theme),
     Language(Language),
     Blocker(bool),
@@ -165,6 +166,7 @@ impl App {
             }
             Change::TabLayout(layout) => self.settings.tab_layout = layout,
             Change::SidebarCollapsed(collapsed) => self.settings.sidebar_collapsed = collapsed,
+            Change::Welcomed(is_done) => self.settings.welcomed = is_done,
             Change::Theme(theme) => {
                 self.settings.theme = theme;
                 self.apply_theme();

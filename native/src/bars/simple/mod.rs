@@ -41,8 +41,9 @@ pub fn draw(pen: &mut Pen<'_>, width: f64, height: f64) -> Area {
         return Area::new(side, BAR, width - side - MARGIN, height - BAR - MARGIN);
     }
     strip::draw(pen, width);
-    toolbar::draw(pen, Area::new(0.0, strip::HEIGHT, width, BAR_UNDER), None);
-    let top = strip::HEIGHT + BAR_UNDER;
+    let strip = strip::height(pen.state);
+    toolbar::draw(pen, Area::new(0.0, strip, width, BAR_UNDER), None);
+    let top = strip + BAR_UNDER;
     Area::new(MARGIN, top, width - 2.0 * MARGIN, height - top - MARGIN)
 }
 

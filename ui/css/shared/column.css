@@ -23,6 +23,22 @@
     --group: #f08a24;
   }
 
+  [data-colour="4"] {
+    --group: #ef5a6b;
+  }
+
+  [data-colour="5"] {
+    --group: #e3b008;
+  }
+
+  [data-colour="6"] {
+    --group: #e85aa8;
+  }
+
+  [data-colour="7"] {
+    --group: #8d94a3;
+  }
+
   .sidebar {
     width: var(--column);
     min-height: 0;
@@ -153,12 +169,8 @@
     max-width: 150px;
     padding: 2px 9px;
     border-radius: min(7px, var(--cut));
-    background: color-mix(in srgb, var(--group) light-dark(20%, 30%), transparent);
-    background: light-dark(
-      color-mix(in srgb, var(--group) 20%, transparent),
-      color-mix(in srgb, var(--group) 30%, transparent)
-    );
-    color: light-dark(color-mix(in oklab, var(--group), #000 38%), color-mix(in oklab, var(--group), #fff 48%));
+    background: color-mix(in oklab, var(--group), #fff 35%);
+    color: color-mix(in oklab, var(--group), #000 72%);
     font-size: 12.5px;
     font-weight: 600;
     line-height: 20px;
@@ -290,25 +302,6 @@
     color: var(--ink-soft);
   }
 
-  /* At the top */
-
-  .tab-strip .tab {
-    padding-top: 0;
-  }
-
-  .tab-strip .tab.is-active {
-    box-shadow: var(--lift);
-  }
-
-  .tab-strip .tab.is-active::before {
-    top: auto;
-    right: 10px;
-    bottom: 0;
-    left: 10px;
-    width: auto;
-    height: 3px;
-  }
-
   .possible {
     display: grid;
     flex: none;
@@ -374,7 +367,7 @@
   .tab,
   .new-tab {
     width: 44px;
-    height: 40px;
+    height: calc(var(--tab-height) + 4px);
     border-radius: min(10px, var(--cut));
   }
 
@@ -415,11 +408,11 @@
   }
 
   /* The line of an open group is enough, and folds it. */
-  .tab-group:has(.group-tabs) {
+  .tab-group {
     position: relative;
   }
 
-  .tab-group:has(.group-tabs) .group-head {
+  .group-head[aria-expanded="true"] {
     position: absolute;
     top: 0;
     bottom: 0;
@@ -428,7 +421,7 @@
     height: auto;
   }
 
-  .tab-group:has(.group-tabs) .group-tiles {
+  .group-head[aria-expanded="true"] .group-tiles {
     display: none;
   }
 

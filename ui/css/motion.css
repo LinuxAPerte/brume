@@ -1,11 +1,7 @@
-/* What moves in the settings, and when the theme changes. The pixels go by steps, the simple style glides. */
+/* What moves in the settings, and when the theme changes. */
 
 :root {
-  --glide: 220ms steps(6);
-}
-
-:root[data-style="simple"] {
-  --glide: 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --glide: 160ms var(--ease);
 }
 
 /* What glides goes under what stays, which keeps the clicks. The held tab goes above them. */
@@ -28,6 +24,20 @@
   box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
 }
 
+/* See `leave.js`. */
+[data-gone] {
+  position: fixed !important;
+  z-index: 0;
+  right: auto;
+  bottom: auto;
+  min-width: 0;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  animation: none;
+  pointer-events: none;
+}
+
 /* `reveal.js` opens the new theme in a circle above the former one. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -38,25 +48,40 @@
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
 }
 
 .settings-content > *,
-.settings-body > * {
+.settings-body > *,
+.new-tab-content > :not(.search) {
   animation: rise var(--glide) backwards;
 }
 
 :is(.settings-content, .settings-body) > :nth-child(2) {
-  animation-delay: 35ms;
+  animation-delay: 15ms;
 }
 
 :is(.settings-content, .settings-body) > :nth-child(3) {
-  animation-delay: 70ms;
+  animation-delay: 30ms;
 }
 
 :is(.settings-content, .settings-body) > :nth-child(n + 4) {
-  animation-delay: 105ms;
+  animation-delay: 45ms;
+}
+
+/* See `drawAhead`. */
+.drawn-ahead {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  opacity: 0.01;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.drawn-ahead * {
+  animation: none !important;
 }
 
 /* The mark of the choice slides to the new one. */

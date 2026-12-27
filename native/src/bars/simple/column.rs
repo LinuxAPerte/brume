@@ -137,11 +137,7 @@ enum Line<'a> {
 /// The parts of the list with their place and their height, and the height of all of it.
 fn lines<'a>(pen: &Pen<'a>, is_narrow: bool) -> (Vec<(f64, f64, Line<'a>)>, f64) {
     let state = pen.state;
-    let tab = if is_narrow {
-        TAB
-    } else {
-        state.settings.tab_height
-    };
+    let tab = state.settings.tab_height + if is_narrow { 4.0 } else { 0.0 };
     let mut lines = Vec::new();
     let mut y = 0.0;
     for group in &state.tabs.groups {

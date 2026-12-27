@@ -9,7 +9,7 @@ use crate::app::tab::{Tab, TabId};
 pub type GroupId = u32;
 
 /// Number of colours in `ui/css/shared/column.css`.
-const COLOURS: u8 = 4;
+const COLOURS: u8 = 8;
 /// Longer names are cut.
 const MAX_NAME: usize = 40;
 
@@ -98,7 +98,8 @@ impl Tabs {
         self.list.iter().filter(move |tab| tab.group == Some(id))
     }
 
-    /// Whether the tab has a line of its own: the pinned ones have a tile, and a folded group hides its own.
+    /// Whether the tab has a line of its own: the pinned ones have a tile, and a folded group hides its own. The one in
+    /// use is shown next to the label, where nothing moves it.
     fn has_line(&self, tab: &Tab) -> bool {
         let is_folded = |id| {
             self.groups

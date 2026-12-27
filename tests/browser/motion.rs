@@ -1,6 +1,7 @@
 //! What moves in the interface: a tab under the mouse, and the change of theme or style.
 
 use serde_json::{Value, json};
+use windows::Win32::UI::Input::KeyboardAndMouse::VK_B;
 
 use crate::{
     harness::{Browser, devtools, profile::Profile},
@@ -10,10 +11,10 @@ use crate::{
 
 const TITLES: &str = "S.tabs.list.map((tab) => tab.title).join()";
 /// Moved by the style sheets with the scroll, not by the time.
-const IS_QUIET: &str = "document.getAnimations().every((animation) =>
+pub const IS_QUIET: &str = "document.getAnimations().every((animation) =>
     animation.playState !== 'running' || animation.timeline instanceof ScrollTimeline)";
 
-fn site() -> Site {
+pub fn site() -> Site {
     Site::start(&[
         ("/a", Page("<title>A</title>")),
         ("/b", Page("<title>B</title>")),
@@ -46,7 +47,7 @@ fn seen(interface: &devtools::Page, id: &Value, is_vertical: bool) -> ([f64; 2],
     ([value(0), value(1)], value(2 + usize::from(is_vertical)))
 }
 
-fn three_tabs(browser: &Browser, site: &Site) -> Value {
+pub fn three_tabs(browser: &Browser, site: &Site) -> Value {
     browser.open(&site.url("/a"));
     browser.open_tab(&site.url("/b"));
     browser.open_tab(&site.url("/c"));
@@ -301,4 +302,145 @@ fn each_press_during_the_circle_goes_where_it_was_meant() {
         assert_eq!(browser.get("S.page.kind"), "settings");
         browser.close();
     }
+}
+
+/// The drawn sprites keep their steps, and never end.
+#[test]
+fn everything_glides_without_jerks() {
+    for settings in in_each_style(json!({ "theme": "light" })) {
+        let profile = Profile::new("", settings);
+        let browser = profile.start_with(&["--web"]);
+        let interface = browser.interface();
+        interface.eval(
+            "globalThis.moved = {}; const look = () => {
+               for (const one of document.getAnimations()) {
+                 const { easing, iterations, duration } = one.effect.getTiming();
+                 const all = [easing, ...one.effect.getKeyframes().map((frame) => frame.easing)].join(' ');
+                 if (iterations !== Infinity && !(one.timeline instanceof ScrollTimeline))
+                   moved[one.animationName ?? one.transitionProperty ?? one.effect.pseudoElement ?? 'code'] = [all, duration];
+               }
+               requestAnimationFrame(look);
+             }; look(); 1",
+        );
+        let interface = open_settings(&browser, "Appearance");
+        interface.until(IS_QUIET);
+        interface.click("[aria-labelledby=\"theme-label\"] label:nth-child(2)");
+        interface.until("moved['::view-transition-new(root)']");
+        interface.until(IS_QUIET);
+        interface
+            .click(".toolbar [data-menu], .tab-strip [data-menu], button[aria-haspopup=\"menu\"]");
+        interface.until("document.querySelector('.menu') && moved.appear");
+        let moved = interface.eval("moved");
+        for (name, value) in moved.as_object().unwrap() {
+            let (easing, duration) = (value[0].as_str().unwrap(), value[1].as_f64().unwrap());
+            assert!(!easing.contains("steps"), "{name} goes by jerks: {easing}");
+            assert!(duration <= 260.0, "{name} lasts {duration} ms");
+        }
+        assert!(moved["rise"].is_array(), "{moved}");
+        browser.close();
+    }
+}
+
+#[test]
+fn a_closed_tab_fades_where_it_was() {
+    for settings in in_each_style(json!({})) {
+        let site = site();
+        let profile = Profile::new("", settings);
+        let browser = profile.start_with(&["--web"]);
+        let ids = three_tabs(&browser, &site);
+        let interface = browser.interface();
+        let place = "(one) => { const box = one.getBoundingClientRect(); return [box.x, box.y, box.width, box.height].map(Math.round).join(); }";
+        interface.eval(&format!(
+            "globalThis.gone = []; const place = {place};
+             globalThis.former = place(document.querySelector('.frame [data-tab=\"{}\"]'));
+             new MutationObserver((list) => {{ for (const {{ addedNodes }} of list) for (const one of addedNodes)
+               if (one.dataset?.gone === '') gone.push([one.offsetWidth + ',' + one.offsetHeight, place(one), getComputedStyle(one).pointerEvents, one.inert]);
+             }}).observe(document.body, {{ childList: true, subtree: true }}); 1",
+            ids[1]
+        ));
+        browser.post("close-tab", json!({ "id": ids[1] }));
+        interface.until("gone.length === 1");
+        assert_eq!(
+            interface.eval("[gone[0][1] === former, gone[0][2], gone[0][3]]"),
+            json!([true, "none", true]),
+            "{}",
+            interface.eval("JSON.stringify([former, gone])")
+        );
+        assert_eq!(
+            interface.eval("document.querySelectorAll('.frame [data-tab]').length"),
+            2
+        );
+        interface.until("!document.querySelector('[data-gone]')");
+        browser.close();
+    }
+}
+
+/// It starts again at each opening until the interface has shown it once.
+#[test]
+fn the_first_opening_is_welcomed_once_and_a_key_ends_it() {
+    for mut settings in in_each_style(json!({})) {
+        settings["welcomed"] = json!(false);
+        let profile = Profile::new("", settings);
+        let browser = profile.start_with(&["--web"]);
+        let interface = browser.interface();
+        interface.until("document.querySelector('.arrival p')");
+        assert_eq!(
+            interface.eval("[document.querySelector('.arrival p').textContent, getComputedStyle(document.querySelector('.arrival')).pointerEvents]"),
+            json!(["Welcome to Brume", "none"])
+        );
+        interface.until("document.activeElement.id === 'search-field' || document.activeElement.id === 'address-field'");
+        browser.press(&[], VK_B, "true");
+        interface.until("document.activeElement.value === 'b'");
+        interface.until("!document.querySelector('.arrival')");
+        browser.close();
+        let browser = profile.start_with(&["--web"]);
+        browser.until("S.tabs.list.length === 1");
+        browser.interface().until(IS_QUIET);
+        assert_eq!(
+            browser
+                .interface()
+                .eval("document.querySelector('.arrival')"),
+            Value::Null
+        );
+        browser.close();
+    }
+}
+
+/// The user looks at a page of the web first.
+#[test]
+fn the_welcome_waits_for_the_first_page_of_brume() {
+    let site = site();
+    let profile = Profile::new("", json!({ "welcomed": false }));
+    let browser = profile.start_with(&["--web", &site.url("/a")]);
+    browser.until("S.page.title === 'A'");
+    browser.interface().until(IS_QUIET);
+    assert_eq!(browser.get("S.settings.welcomed"), json!(false));
+    browser.run("new-tab");
+    browser
+        .interface()
+        .until("document.querySelector('.arrival p')");
+    browser.until("S.settings.welcomed");
+    browser.close();
+}
+
+/// The bars that Brume draws itself let the page of the interface go once nothing is there.
+#[test]
+fn what_fades_is_not_used_any_more() {
+    let profile = Profile::new("", json!({}));
+    let browser = profile.start_with(&["--web"]);
+    let interface = browser.interface();
+    interface.eval("FILES['panels.js'].openPanel('downloads', {}); 0");
+    interface.until("document.querySelector('.popover')");
+    interface.until(IS_QUIET);
+    let after = interface.eval(
+        "(async () => {
+           const used = [], host = chrome.webview, post = host.postMessage.bind(host);
+           host.postMessage = (message) => { if (message.cmd === 'used') used.push(message.used); post(message); };
+           FILES['bridge.js'].change({ panel: null });
+           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+           return [document.querySelectorAll('[data-gone]').length, used];
+         })()",
+    );
+    assert_eq!(after, json!([1, [false]]));
+    browser.close();
 }

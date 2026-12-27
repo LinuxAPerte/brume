@@ -287,11 +287,15 @@ cargo test -p brume --test browser upgrade:: -- --ignored
 ```
 
 A new installation shows the page of the styles, and so does an update of a version older than 0.4 when the user asks for it.
-Its pictures, in `installer/images`, are those of the real program. After a change of the interface, make them again:
+Its pictures, in `installer/images`, and those of the appearance, in `ui/art/look`, are those of the real program. After a change of
+the interface, make them again, then write them in both folders: 1584 × 992 in PNG for the first one, where `cells` is named `pixel`,
+and 800 × 500 in WebP for the second one.
 
 ```
-$env:BRUME_PICTURES = "installer\images"
-cargo test -p brume --test browser demo::the_pictures -- --ignored
+$env:BRUME_PICTURES = "a folder"
+$env:BRUME_PICTURES_SCALE = "1.43"
+$env:BRUME_PICTURES_SETTINGS = '{"window":{"x":0,"y":0,"width":1600,"height":1000,"maximized":false}}'
+cargo test -p brume --test browser simple::the_styles_side_by_side -- --ignored
 ```
 
 ### With `--native`

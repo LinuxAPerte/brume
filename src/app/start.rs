@@ -122,6 +122,7 @@ pub fn start(mut options: StartOptions) -> Result<Ended, String> {
     if options.is_demo {
         // Its own folders, which go away with it.
         settings.download_folder = Some(data_dir.clone());
+        settings.welcomed = true;
         options.browsers_dir = Some(data_dir.join("browsers"));
     }
     let language = settings.language;

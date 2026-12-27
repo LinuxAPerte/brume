@@ -5,7 +5,7 @@ use crate::{
     art::icons::symbols,
     column::Column,
     geometry::Area,
-    pen::Pen,
+    pen::{Ink, Pen},
     scene::{Id, Role},
     shades,
     state::{Group, Tab},
@@ -20,7 +20,7 @@ const SHOWN: usize = 4;
 
 /// The name of a group in its colour, on a line of 32 pixels. Returns where it ends.
 pub fn label(pen: &mut Pen<'_>, name: &str, colour: usize, x: f64, y: f64) -> f64 {
-    let [_, behind, color] = shades::group(&pen.colors, colour);
+    let [_, behind, color] = shades::group(colour);
     let ink = pen.plain(color).sized(12.5).weighing(600);
     let name = pen.fitting(&pen.texts.group(name), WIDEST - 18.0, ink);
     let text = Area::new(x + 9.0, y + 4.0, pen.width(&name, ink), 24.0);
@@ -79,10 +79,62 @@ pub fn narrow(pen: &mut Pen<'_>, group: &Group, tabs: &[&Tab], area: Area) {
     part(pen, group, area, tabs.len());
 }
 
+fn tag_texts(pen: &mut Pen<'_>, group: &Group) -> (String, Option<String>, Ink) {
+    let ink = pen
+        .plain(shades::group(group.colour)[2])
+        .sized(12.5)
+        .weighing(600);
+    let name = pen.fitting(&pen.texts.group(&group.name), WIDEST, ink);
+    let count = pen.state.tabs.in_group(Some(group.id)).count();
+    (name, group.is_folded.then(|| count.to_string()), ink)
+}
+
+/// The room of a tag, with what stays free around it.
+pub fn tag_width(pen: &mut Pen<'_>, group: &Group) -> f64 {
+    let (name, count, ink) = tag_texts(pen, group);
+    let count = count.map_or(0.0, |count| 6.0 + pen.width(&count, ink.weighing(400)));
+    pen.width(&name, ink) + count + 28.0
+}
+
+/// The name of a group before its tabs, at the top. A folded one says how many it has.
+pub fn tag(pen: &mut Pen<'_>, group: &Group, area: Area) {
+    let (name, count, ink) = tag_texts(pen, group);
+    let tag = Area::new(
+        area.x + 4.0,
+        area.y + (area.height - 24.0) / 2.0,
+        area.width - 8.0,
+        24.0,
+    );
+    pen.round(tag, 7.0, shades::group(group.colour)[1]);
+    let width = pen.width(&name, ink);
+    pen.text(
+        &name,
+        Area::new(tag.x + 10.0, tag.y, width, tag.height),
+        ink,
+    );
+    if let Some(count) = count {
+        let x = tag.x + 16.0 + width;
+        pen.text(
+            &count,
+            Area::new(x, tag.y, tag.right() - x, tag.height),
+            ink.weighing(400),
+        );
+    }
+    let count = pen.state.tabs.in_group(Some(group.id)).count();
+    part(pen, group, tag, count);
+}
+
+/// The colour of a group goes on under its tabs, at the top.
+pub fn under(pen: &mut Pen<'_>, colour: usize, tab: Area, is_active: bool) {
+    let height = if is_active { 3.0 } else { 2.0 };
+    let line = Area::new(tab.x - 1.0, tab.bottom() - height, tab.width + 2.0, height);
+    pen.fill(line, shades::group(colour)[0]);
+}
+
 /// The line along the tabs of an open group.
 pub fn line(pen: &mut Pen<'_>, group: &Group, x: f64, tabs: Area) {
     let line = Area::new(x, tabs.y + 3.0, 2.5, tabs.height - 6.0);
-    let [color, ..] = shades::group(&pen.colors, group.colour);
+    let [color, ..] = shades::group(group.colour);
     pen.round(line, 2.0, color);
 }
 

@@ -1,4 +1,4 @@
-// The column: search, pinned sites, groups of tabs, then the other ones.
+// The tabs with their groups, in the column or at the top, and what is around them in the column.
 
 import { send, state, view } from "./bridge.js";
 import { h } from "./dom.js";
@@ -13,6 +13,7 @@ const LINGER = 160;
 /** Time on a tab before its page is shown. */
 const REST = 600;
 
+const isAtTop = () => state.settings.tabLayout === "horizontal";
 const run = (action) => () => send("run", { action });
 export const inGroup = (id) => state.tabs.list.filter((tab) => tab.group === id);
 export const groupName = (group) => group.name || t("group.unnamed");
@@ -70,11 +71,12 @@ function pinTile(pin) {
 
 let linger = null;
 
-/** The list of a folded group, next to the narrow column. */
+/** The list of a folded group, next to the narrow column or under its tag. */
 export function openSoon(event, group) {
   clearTimeout(linger);
-  const { top, right } = event.currentTarget.getBoundingClientRect();
-  linger = setTimeout(() => look("group-list", { group: group.id, x: right, y: top }), LINGER);
+  const { top, right, bottom, left } = event.currentTarget.getBoundingClientRect();
+  const [x, y] = isAtTop() ? [left, bottom] : [right, top];
+  linger = setTimeout(() => look("group-list", { group: group.id, x, y }), LINGER);
 }
 
 /** The mouse is there while the user may be typing in the page, which keeps the keyboard. */
@@ -98,13 +100,25 @@ export function lookAway() {
 
 export function closeSoon() {
   clearTimeout(linger);
-  linger = setTimeout(() => view.panel?.name === "group-list" && closePanel(), LINGER);
+  linger = setTimeout(closeCard, LINGER);
+}
+
+function closeCard() {
+  clearTimeout(linger);
+  if (view.panel?.name === "group-list") closePanel();
 }
 
 export const stayOpen = () => clearTimeout(linger);
 
 function groupHead(group, tabs, isCollapsed) {
   const { id, isFolded } = group;
+  const hasCard = isCollapsed || isAtTop();
+  const fold = () => {
+    // The card of a folded label has nothing to say of an open one.
+    if (isAtTop()) closeCard();
+    send("group", { action: "fold", id, folded: !isFolded });
+  };
+  const count = h("span", { class: "group-count" }, String(tabs.length));
   const box = (event) => event.currentTarget.getBoundingClientRect();
   return h(
     "button",
@@ -115,9 +129,9 @@ function groupHead(group, tabs, isCollapsed) {
       "aria-label": `${groupName(group)}, ${t("group.count", { count: tabs.length })}`,
       "aria-expanded": !isFolded,
       key: "head",
-      onclick: () => send("group", { action: "fold", id, folded: !isFolded }),
-      onpointerenter: isCollapsed ? (event) => openSoon(event, group) : null,
-      onpointerleave: isCollapsed ? closeSoon : null,
+      onclick: fold,
+      onpointerenter: hasCard && (isCollapsed || isFolded) ? (event) => openSoon(event, group) : null,
+      onpointerleave: hasCard ? closeSoon : null,
       oncontextmenu: (event) => {
         event.preventDefault();
         openPanel("group-edit", { group: id, x: event.clientX || box(event).left, y: event.clientY || box(event).bottom });
@@ -125,12 +139,14 @@ function groupHead(group, tabs, isCollapsed) {
     },
     isCollapsed
       ? h("span", { class: "group-tiles" }, firstIcons(tabs))
-      : [
-          groupLabel(group),
-          h("span", { class: "group-count" }, String(tabs.length)),
-          isFolded && h("span", { class: "group-icons" }, firstIcons(tabs)),
-          icon(isFolded ? "caret-right" : "caret-down"),
-        ],
+      : isAtTop()
+        ? [groupLabel(group), isFolded && count]
+        : [
+            groupLabel(group),
+            count,
+            isFolded && h("span", { class: "group-icons" }, firstIcons(tabs)),
+            icon(isFolded ? "caret-right" : "caret-down"),
+          ],
   );
 }
 
@@ -139,12 +155,20 @@ const firstIcons = (tabs) => tabs.slice(0, 4).map((tab) => h("i", { key: tab.id 
 
 function groupSection(group, isCollapsed) {
   const tabs = inGroup(group.id);
+  // At the top, the tab in use stays in sight next to a folded label.
+  const shown = group.isFolded ? tabs.filter((tab) => isAtTop() && tab.id === state.tabs.active) : tabs;
   return h(
     "div",
     { class: "tab-group", role: "group", "aria-label": groupName(group), "data-colour": group.colour, "data-group": group.id, key: `group-${group.id}` },
     groupHead(group, tabs, isCollapsed),
-    !group.isFolded && h("div", { class: "group-tabs", key: "tabs" }, tabs.map(tabRow)),
+    shown.length > 0 && h("div", { class: "group-tabs", key: "tabs" }, shown.map(tabRow)),
   );
+}
+
+/** Each group, then the tabs that are in none. */
+export function groupsAndTabs(isCollapsed) {
+  const others = state.tabs.list.filter((tab) => tab.pin === null && tab.group === null);
+  return [state.tabs.groups.map((group) => groupSection(group, isCollapsed)), others.map(tabRow)];
 }
 
 function footer(isCollapsed) {
@@ -178,7 +202,7 @@ function possibleGroups() {
 
 export function column() {
   const isCollapsed = isColumnNarrow();
-  const { list, groups, pins } = state.tabs;
+  const { pins } = state.tabs;
   const label = t("tab.new");
   return h(
     "aside",
@@ -188,8 +212,7 @@ export function column() {
     h(
       "div",
       { class: "tabs", role: "tablist", "aria-label": t("tab.list"), "aria-orientation": "vertical", key: "tabs" },
-      groups.map((group) => groupSection(group, isCollapsed)),
-      list.filter((tab) => tab.pin === null && tab.group === null).map(tabRow),
+      groupsAndTabs(isCollapsed),
       h(
         "button",
         { type: "button", class: "new-tab", title: `${label} (Ctrl T)`, "aria-label": label, key: "new-tab", onclick: run("new-tab") },

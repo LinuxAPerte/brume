@@ -266,13 +266,15 @@ fn with_scenes(settings: Value, acts: &[&dyn Fn(&Scene)]) {
     }
 }
 
-fn fill(scene: &Scene) {
-    for place in PINNED {
-        let tab = scene.open(place);
-        scene
-            .browser
-            .send("group", json!({ "action": "pin", "tab": tab }));
+fn pin(scene: &Scene, places: &[Place]) {
+    for place in places {
+        let command = json!({ "action": "pin", "tab": scene.open(*place) });
+        scene.browser.send("group", command);
     }
+}
+
+fn fill(scene: &Scene) {
+    pin(scene, &PINNED);
     wait_until("the pinned sites", || {
         scene.browser.get("S.tabs.pins.length") == json!(PINNED.len())
     });
@@ -423,31 +425,31 @@ fn the_settings_as_they_are() {
     }
 }
 
-/// The pictures that the settings and the installer show of each style.
+/// The pictures that the settings and the installer show of each style: Brume as it is, on its own page.
 #[test]
 #[ignore = "only makes pictures"]
 fn the_styles_side_by_side() {
     for theme in ["dark", "light"] {
-        let window = json!({ "x": 0, "y": 0, "width": 1600, "height": 1000, "maximized": false });
-        let settings = json!({ "language": "french", "theme": theme, "window": window });
-        let profile = Profile::new("", settings);
-        let browser = profile.start_with(&["--demo", "--style", "simple", "--scale", "1.25"]);
-        browser.until("S.tabs.list.every((tab) => tab.icon && !tab.loading)");
-        browser
-            .interface()
-            .eval("document.querySelector('.demo-banner').remove(), window.dispatchEvent(new Event('resize'))");
-        let scene = Scene { browser };
-        for style in ["simple", "cells"] {
-            scene.browser.set("style", json!(style));
-            scene.save(&format!("{style}-{theme}"));
-            scene.browser.set("sidebarCollapsed", json!(true));
-            scene.save(&format!("{style}-narrow-{theme}"));
-            scene.browser.set("tabLayout", json!("horizontal"));
-            scene.save(&format!("{style}-top-{theme}"));
-            scene.browser.set("tabLayout", json!("vertical"));
-            scene.browser.set("sidebarCollapsed", json!(false));
-        }
-        scene.browser.close();
+        let window = json!({ "x": 0, "y": 0, "width": 1120, "height": 700, "maximized": false });
+        with_scene(json!({ "theme": theme, "window": window }), |scene| {
+            pin(scene, &PINNED[..3]);
+            scene.group("Week-end", &WEEKEND[..3]);
+            scene.group("Festival", &FESTIVAL);
+            fold(scene, &["Festival"]);
+            let last = scene.browser.get("S.tabs.list.at(-1).id");
+            scene.browser.send("select-tab", json!({ "id": last }));
+            scene.browser.until("S.page.kind === 'new-tab'");
+            for style in ["simple", "cells"] {
+                scene.browser.set("style", json!(style));
+                scene.save(&format!("{style}-{theme}"));
+                scene.browser.set("sidebarCollapsed", json!(true));
+                scene.save(&format!("{style}-narrow-{theme}"));
+                scene.browser.set("tabLayout", json!("horizontal"));
+                scene.save(&format!("{style}-top-{theme}"));
+                scene.browser.set("tabLayout", json!("vertical"));
+                scene.browser.set("sidebarCollapsed", json!(false));
+            }
+        });
     }
 }
 

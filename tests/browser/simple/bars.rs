@@ -111,6 +111,20 @@ fn the_choice_of_the_fast_bars_counts_from_the_next_start() {
     assert!(browser.has_page_of_the_interface());
 }
 
+#[test]
+fn the_page_has_its_place_under_the_drawn_bars_at_the_top() {
+    let site = Site::start(&[("/a", Page("<title>A</title>"))]);
+    let profile = Profile::new("", json!({ "tabLayout": "horizontal" }));
+    let browser = profile.start_with(&OPTIONS);
+    let page = browser.open(&site.url("/a"));
+    page.until("document.visibilityState === 'visible' && innerHeight > 300");
+    let small = page.eval("innerHeight").as_f64().unwrap();
+    // Fourteen more pixels for the tabs, and as many less for the page.
+    browser.set("tabHeight", json!(28));
+    page.until(&format!("innerHeight > {small}"));
+    browser.close();
+}
+
 /// Next to those of the page of the interface: `BRUME_OPTIONS` chooses which ones are made.
 #[test]
 #[ignore = "only makes pictures"]

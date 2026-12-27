@@ -143,6 +143,13 @@ impl Tabs {
         tabs.filter(move |tab| tab.pin.is_none() && tab.group == group)
     }
 
+    /// At the top, the tab in use stays in sight next to a folded label.
+    pub fn shown_in(&self, group: &Group) -> impl Iterator<Item = &Tab> {
+        let (is_folded, active) = (group.is_folded, self.active);
+        let tabs = self.in_group(Some(group.id));
+        tabs.filter(move |tab| !is_folded || active == Some(tab.id))
+    }
+
     /// The simple style gives their own place to the pinned tabs and to the folded groups.
     pub fn has_fixed_place(&self, id: u32) -> bool {
         let is_folded = |group| {

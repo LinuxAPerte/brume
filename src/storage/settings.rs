@@ -166,6 +166,8 @@ pub struct Settings {
     /// Brume looks for its new versions by itself.
     pub update_check: bool,
     pub mullvad: bool,
+    /// The first opening was seen. A file of an older version says nothing of it: its user knows Brume.
+    pub welcomed: bool,
     pub proxy_host: String,
     pub proxy_port: u16,
     pub window: Option<Placement>,
@@ -208,6 +210,7 @@ impl Default for Settings {
             ask_download_folder: false,
             update_check: true,
             mullvad: false,
+            welcomed: true,
             // Address of the proxy inside the Mullvad VPN.
             proxy_host: "10.64.0.1".into(),
             proxy_port: 1080,
@@ -225,6 +228,7 @@ impl Settings {
         if is_new {
             settings.style = Style::Simple;
             settings.styles.clear();
+            settings.welcomed = false;
         }
         if !is_proxy_host(&settings.proxy_host) || settings.proxy_port == 0 {
             let default = Self::default();
@@ -424,5 +428,17 @@ mod tests {
         ] {
             assert!(!is_proxy_host(host), "{host}");
         }
+    }
+
+    #[test]
+    fn only_a_new_user_is_welcomed() {
+        let folder = folder("welcome");
+        let path = folder.join("settings.json");
+        assert!(!Settings::load(&path).unwrap().welcomed);
+        // The installer writes the chosen styles before the first opening.
+        Settings::load(&path).unwrap().save(&path).unwrap();
+        assert!(!Settings::load(&path).unwrap().welcomed);
+        std::fs::write(&path, r#"{ "style": "simple" }"#).unwrap();
+        assert!(Settings::load(&path).unwrap().welcomed);
     }
 }

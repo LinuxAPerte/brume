@@ -1008,3 +1008,21 @@ Nothing moves when Windows asks for fewer animations.
 The engine gives no click to a page that it draws twice, and no rule of a style sheet changes this: version 0.4.1 lost them for half a
 second. So the circle ends as soon as the mouse leaves the choice, and what the mouse did before that is given again in the same order, to
 what is under it: `ui/presses.js`.
+
+## 73. A page of the settings is drawn once before it is asked for
+
+The page of the appearance stood still for 183 to 229 ms the first time that it opened in a session: the graphics card prepares
+each kind of drawing when it first meets it. Keeping the caches of the engine from one session to the next changed nothing, so they
+are still erased. Once the settings are open and quiet, this page is drawn a first time at an opacity of 1 %: the longest stop is
+then 17 ms in the Pixel style and 54 ms in the Simple one. The circle of a new style waits for regular frames for the same reason.
+
+The movements of the Pixel style went by steps, on purpose. Seen next to each other at 60 frames a second, they looked like a slow
+program: only the drawn sprites keep their steps. `everything_glides_without_jerks` reads each movement and refuses a step, or more
+than 260 ms.
+
+## 74. The first opening is a choice of the settings
+
+`welcomed` is false only when Brume writes its settings for the first time. A file of an older version does not have the field, and
+its user is not welcomed again. The installer writes the file before the first opening, so its absence proves nothing. The mist never
+takes a click or a letter: any gesture ends it and still reaches what is under it. It waits for the first page of
+Brume that the user looks at: after a first opening by a link, this is their first new tab.

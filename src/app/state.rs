@@ -287,7 +287,7 @@ impl App {
             "painted": tab.has_content() && tab.picture().is_none(),
             "picture": tab.picture(),
             "problem": tab.problem,
-            "canGoBack": tab.can_go_back,
+            "canGoBack": tab.can_go_back || self.before_settings(tab).is_some(),
             "canGoForward": tab.can_go_forward,
             "zoom": (tab.zoom * 100.0).round(),
             "blocked": tab.blocked_total,

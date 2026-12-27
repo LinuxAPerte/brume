@@ -6,7 +6,7 @@ import { holdTab } from "./drag.js";
 import { t } from "./i18n.js";
 import { host, icon, iconButton, shortAddress, tabIcon } from "./parts.js";
 import { openPanel } from "./panels.js";
-import { lookAway, lookSoon } from "./column.js";
+import { groupsAndTabs, lookAway, lookSoon } from "./column.js";
 
 /** Milliseconds that the mouse stays on a tab before a press is likely. */
 const APPROACH = 80;
@@ -100,6 +100,7 @@ export function tabRow(tab) {
   );
 }
 
+/** The tabs at the top. */
 export function tabList() {
   return h(
     "div",
@@ -113,7 +114,8 @@ export function tabList() {
         if (!isVertical()) event.currentTarget.scrollLeft += event.deltaY;
       },
     },
-    state.tabs.list.map(tabRow),
+    state.tabs.list.filter((tab) => tab.pin !== null).map(tabRow),
+    groupsAndTabs(false),
   );
 }
 

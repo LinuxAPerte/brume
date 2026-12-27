@@ -35,6 +35,10 @@ export const EN_SIMPLE = {
   "group.leave": "Out of the group",
   "group.close-others": "Close the others of the group",
   "colour.green": "Green",
+  "colour.red": "Red",
+  "colour.yellow": "Yellow",
+  "colour.pink": "Pink",
+  "colour.grey": "Grey",
   "colour.blue": "Blue",
   "colour.violet": "Violet",
   "colour.orange": "Orange",
@@ -50,6 +54,7 @@ export const EN_SIMPLE = {
   "tab.close-others-short": "Close the others",
   "tab.reopen-short": "Reopen the last closed",
   "newtab.bookmarks": "Bookmarks",
+  "newtab.welcome": "Welcome to Brume",
   "newtab.resume": "Pick up again",
 };
 
@@ -88,6 +93,10 @@ export const FR_SIMPLE = {
   "group.leave": "Hors du groupe",
   "group.close-others": "Fermer les autres du groupe",
   "colour.green": "Vert",
+  "colour.red": "Rouge",
+  "colour.yellow": "Jaune",
+  "colour.pink": "Rose",
+  "colour.grey": "Gris",
   "colour.blue": "Bleu",
   "colour.violet": "Violet",
   "colour.orange": "Orange",
@@ -103,5 +112,6 @@ export const FR_SIMPLE = {
   "tab.close-others-short": "Fermer les autres",
   "tab.reopen-short": "Rouvrir le dernier fermé",
   "newtab.bookmarks": "Favoris",
+  "newtab.welcome": "Bienvenue dans Brume",
   "newtab.resume": "Reprendre",
 };

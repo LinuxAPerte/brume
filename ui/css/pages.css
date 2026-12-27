@@ -206,7 +206,7 @@ main > * {
   text-align: center;
   overflow-wrap: anywhere;
   /* Most pages appear before: nothing must flash. */
-  animation: appear var(--calm) steps(3) 500ms backwards;
+  animation: appear var(--calm) var(--ease) 500ms backwards;
 }
 
 .loading .progress {

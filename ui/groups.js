@@ -9,7 +9,7 @@ import { tabRow } from "./tabs.js";
 import { closeSoon, groupLabel, inGroup, stayOpen } from "./column.js";
 import { lookAt } from "./look-at.js";
 
-const COLOURS = ["green", "blue", "violet", "orange"];
+const COLOURS = ["green", "blue", "violet", "orange", "red", "yellow", "pink", "grey"];
 
 const wanted = () => state.tabs.groups.find((group) => group.id === view.panel.group);
 const act = (action, data) => () => {
@@ -81,12 +81,14 @@ export function groupEdit() {
   const { tab } = view.panel;
   const group = tab ? null : wanted();
   if (!group && !tab) return null;
+  const isFree = (_, index) => !state.tabs.groups.some((known) => known.colour === index);
+  const present = group?.colour ?? Math.max(0, COLOURS.findIndex(isFree));
   const save = (event) => {
     event.preventDefault();
     const { name, colour } = event.currentTarget.elements;
     closePanel();
-    if (group) send("group", { action: "edit", id: group.id, name: name.value, colour: Number(colour.value) });
-    else send("group", { action: "new", tab, name: name.value });
+    const wish = { name: name.value, colour: Number(colour.value) };
+    send("group", group ? { action: "edit", id: group.id, ...wish } : { action: "new", tab, ...wish });
   };
   const title = t(group ? "group.edit" : "group.new");
   return card(
@@ -106,26 +108,26 @@ export function groupEdit() {
         initial: group?.name ?? "",
         autofocus: true,
       }),
-      group &&
-        h(
-          "div",
-          { class: "group-colours", role: "radiogroup", "aria-label": t("group.colour") },
-          COLOURS.map((colour, index) =>
-            h("input", {
-              type: "radio",
-              name: "colour",
-              value: String(index),
-              checked: index === group.colour,
-              "data-colour": index,
-              title: t(`colour.${colour}`),
-              "aria-label": t(`colour.${colour}`),
-              key: colour,
-            }),
-          ),
+      h(
+        "div",
+        { class: "group-colours", role: "radiogroup", "aria-label": t("group.colour") },
+        COLOURS.map((colour, index) =>
+          h("input", {
+            type: "radio",
+            name: "colour",
+            value: String(index),
+            checked: index === present,
+            "data-colour": index,
+            title: t(`colour.${colour}`),
+            "aria-label": t(`colour.${colour}`),
+            key: colour,
+          }),
         ),
+      ),
       h("button", { type: "submit", class: "button is-primary" }, t("group.save")),
     ),
     group && [
+      button(t("group.add"), act("add", { id: group.id })),
       button(t("group.undo"), act("undo", { id: group.id })),
       button(t("group.close"), act("close", { id: group.id })),
     ],

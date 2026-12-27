@@ -24,6 +24,7 @@ pub(super) enum GroupCommand {
     New {
         tab: TabId,
         name: String,
+        colour: Option<u8>,
     },
     Edit {
         id: GroupId,
@@ -79,8 +80,11 @@ impl App {
     pub(super) fn group_command(&mut self, command: GroupCommand) {
         match command {
             GroupCommand::Move { tab, group } => self.tabs.put_in(tab, group),
-            GroupCommand::New { tab, name } => {
-                self.tabs.new_group(tab, &name);
+            GroupCommand::New { tab, name, colour } => {
+                let id = self.tabs.new_group(tab, &name);
+                if let Some(colour) = colour {
+                    self.tabs.edit_group(id, &name, colour);
+                }
             }
             GroupCommand::Edit { id, name, colour } => self.tabs.edit_group(id, &name, colour),
             GroupCommand::Fold { id, folded } => self.tabs.fold_group(id, folded),

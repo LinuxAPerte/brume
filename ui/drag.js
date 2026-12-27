@@ -2,11 +2,10 @@
 
 import { mayMove } from "./art.js";
 import { send, state } from "./bridge.js";
-import { isSimple } from "./look.js";
+import { remember } from "./leave.js";
 
 /** Pixels that the mouse can move while a tab is only being chosen. */
 const DRAG_DISTANCE = 5;
-const GLIDE = 200;
 /** More new tabs than this come from a session that is given back. */
 const FEW = 3;
 
@@ -16,8 +15,7 @@ let glides = [];
 
 const isVertical = () => state.settings.tabLayout === "vertical";
 const pointerOn = (event) => (isVertical() ? event.clientY : event.clientX);
-/** The pixels go by steps. */
-const timing = () => ({ duration: GLIDE, easing: isSimple() ? "cubic-bezier(0.2, 0.8, 0.2, 1)" : "steps(8)" });
+const TIMING = { duration: 160, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" };
 /** The settings show a small Brume, which has tabs too. */
 const BAR = ".frame > :is(.sidebar, .tab-strip)";
 const strip = () => document.querySelector(`${BAR} .tabs`);
@@ -28,7 +26,8 @@ function movable() {
   const { list, groups } = state.tabs;
   const hasFixedPlace = ({ dataset }) => {
     const { pin, group } = list.find((tab) => tab.id === Number(dataset.tab)) ?? {};
-    return pin != null || groups.some((one) => one.id === group && one.isFolded);
+    const isFolded = groups.some((one) => one.id === group && one.isFolded);
+    return pin != null || isFolded;
   };
   return [...strip().querySelectorAll("[data-tab]")].filter((one) => !hasFixedPlace(one));
 }
@@ -45,7 +44,9 @@ function placeOf(row) {
 export function holdTab(event, id) {
   const row = event.currentTarget;
   if (row !== rowOf(id)) return;
-  const { start } = placeOf(row);
+  // Where the user sees it: it can still be gliding.
+  const box = row.getBoundingClientRect();
+  const start = isVertical() ? box.top : box.left;
   held = { id, pointer: event.pointerId, from: pointerOn(event), grab: pointerOn(event) - start, isMoving: false };
   held.index = movable().indexOf(row);
 }
@@ -74,6 +75,7 @@ function onpointermove(event) {
   if (!held.isMoving) {
     if (Math.abs(held.at - held.from) < DRAG_DISTANCE) return;
     held.isMoving = true;
+    for (const glide of rowOf(held.id)?.getAnimations() ?? []) glide.cancel();
     // Not the row: it can be drawn again elsewhere, and would lose the mouse.
     strip().setPointerCapture(event.pointerId);
   }
@@ -96,7 +98,7 @@ function letGo() {
   const { transform } = row.style;
   row.style.transform = "";
   delete row.dataset.held;
-  if (mayMove()) row.animate({ transform: [transform, "none"] }, timing());
+  if (mayMove()) row.animate({ transform: [transform, "none"] }, TIMING);
 }
 
 document.addEventListener("pointermove", onpointermove);
@@ -121,7 +123,9 @@ export function beforeTabs() {
   const layout = `${state.settings.style} ${state.settings.tabLayout}`;
   // Somebody who closes several tabs clicks again at the same place: the next cross must already be there.
   const isClosing = list.length < former.count && strip()?.matches(":hover");
-  const mustGlide = order !== former.order && layout === former.layout && !isClosing && mayMove();
+  const isChanged = order !== former.order && layout === former.layout;
+  if (isChanged) remember(document.querySelectorAll(`${BAR} [data-tab]`));
+  const mustGlide = isChanged && !isClosing && mayMove();
   former = { order, layout, count: list.length, places: mustGlide ? places() : new Map() };
 }
 
@@ -135,9 +139,9 @@ export function afterTabs() {
     glides = [...now].map(([name, { row, left, top }]) => {
       if (Number(name) === held?.id) return null;
       const before = former.places.get(name);
-      if (!before) return mayAppear ? row.animate({ opacity: [0, 1], scale: [0.92, 1] }, timing()) : null;
+      if (!before) return mayAppear ? row.animate({ opacity: [0, 1], scale: [0.92, 1] }, TIMING) : null;
       const [x, y] = [before.left - left, before.top - top];
-      return Math.abs(x) + Math.abs(y) < 1 ? null : row.animate({ translate: [`${x}px ${y}px`, "0 0"], zIndex: [0, 0] }, timing());
+      return Math.abs(x) + Math.abs(y) < 1 ? null : row.animate({ translate: [`${x}px ${y}px`, "0 0"], zIndex: [0, 0] }, TIMING);
     });
     glides = glides.filter(Boolean);
     former.places.clear();

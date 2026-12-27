@@ -133,17 +133,21 @@ impl Interface {
 }
 
 /// Of the groups of tabs, by their number.
-const GROUPS: [Color; 4] = [0xff1f_a971, 0xff4c_7dff, 0xffb6_5cf0, 0xfff0_8a24];
+const GROUPS: [Color; 8] = [
+    0xff1f_a971,
+    0xff4c_7dff,
+    0xffb6_5cf0,
+    0xfff0_8a24,
+    0xffef_5a6b,
+    0xffe3_b008,
+    0xffe8_5aa8,
+    0xff8d_94a3,
+];
 
 /// The colour of a group: its line, what is behind its name, and its name.
-pub fn group(colors: &Colors, number: usize) -> [Color; 3] {
+pub fn group(number: usize) -> [Color; 3] {
     let line = GROUPS[number % GROUPS.len()];
-    let (behind, toward, share) = if colors.is_dark {
-        (0.3, 1.0, 0.48)
-    } else {
-        (0.2, 0.0, 0.38)
-    };
-    [line, faded(line, behind), seen_mix(line, toward, share)]
+    [line, seen_mix(line, 1.0, 0.35), seen_mix(line, 0.0, 0.72)]
 }
 
 /// Behind the icons of a folded group, in a narrow column.
@@ -240,7 +244,7 @@ mod tests {
             let value = rest.trim_start().strip_prefix("--group: ").unwrap();
             assert_eq!(color(value.split_once(';').unwrap().0), *group);
         }
-        for share in ["#000 38%", "#fff 48%"] {
+        for share in ["#000 72%", "#fff 35%"] {
             assert!(css.contains(&format!("color-mix(in oklab, var(--group), {share})")));
         }
         assert_eq!(seen_mix(0xff80_8080, 0.0, 0.0), 0xff80_8080);

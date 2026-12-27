@@ -38,6 +38,11 @@ enum Command {
     Used {
         used: bool,
     },
+    /// The pages of the settings that the user can go back to, or forward.
+    SettingsWays {
+        back: bool,
+        forward: bool,
+    },
     /// Opens a panel of the interface, or closes it.
     Open {
         panel: String,
@@ -264,6 +269,7 @@ impl App {
             Command::Layout { insets, fullscreen } => self.set_insets(insets, fullscreen),
             Command::Overlay(above) => self.hear_overlay(&above),
             Command::Used { used } => self.use_helper(used),
+            Command::SettingsWays { back, forward } => self.settings_ways(back, forward),
             Command::Open { panel, data } => self.open_panel_about(&panel, &data),
             Command::NoticeReady { id } => self.notice_ready(id),
             Command::Drag { area } => self.window.start_drag(area),

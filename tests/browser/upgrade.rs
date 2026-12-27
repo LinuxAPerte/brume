@@ -1,6 +1,6 @@
 //! What a user keeps doing after an update, with the installers that people have.
 
-use std::{env, path::PathBuf, process::Command, time::Duration};
+use std::{env, fs, path::PathBuf, process::Command, time::Duration};
 
 use serde_json::json;
 
@@ -85,4 +85,28 @@ fn the_settings_still_work_after_the_updates() {
             browser.close();
         }
     }
+}
+
+/// `BRUME_SETUPS` has the path of one installer, older than the version that everybody can download.
+#[test]
+#[ignore = "asks GitHub for the version that people have"]
+fn the_published_version_is_found_and_installed() {
+    let setup = env::var("BRUME_SETUPS").expect("the path of an older installer");
+    let settings = json!({ "style": "cells", "updateCheck": true });
+    let profile = Profile::new("", settings);
+    install(&profile, &setup);
+    let former = fs::read(profile.installed()).unwrap();
+    let mut browser = profile.start();
+    browser.until("S.update.phase === 'found'");
+    let version = browser.get("S.update.version");
+    browser.interface().allow(".update-card .is-primary");
+    browser.until("S.update.phase === 'ready'");
+    assert!(fs::read(profile.installed()).unwrap() == former);
+    browser.interface().allow(".update-card .is-primary");
+    browser.wait_for_new_engine();
+    assert!(fs::read(profile.installed()).unwrap() != former);
+    println!("{version} is installed and open");
+    browser.run("settings");
+    browser.until("document.querySelectorAll('.home-card').length === 12");
+    browser.close();
 }

@@ -58,6 +58,21 @@ fn closing_a_child_goes_back_to_its_opener() {
 }
 
 #[test]
+fn what_a_pinned_tab_opens_comes_after_the_pins_and_the_groups() {
+    let mut tabs = tabs(4);
+    tabs.new_group(2, "Sea");
+    tabs.get_mut(1).unwrap().pin = Some(7);
+    tabs.arrange();
+    for expected in [2, 3] {
+        assert_eq!(tabs.position_after(1), Some(expected));
+        tabs.add(Kind::Page, Some(expected)).opener = Some(1);
+    }
+    let former = order(&tabs);
+    tabs.arrange();
+    assert_eq!(order(&tabs), former);
+}
+
+#[test]
 fn closed_tabs_come_back_in_reverse_order() {
     let mut tabs = tabs(3);
     tabs.close(1);

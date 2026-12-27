@@ -12,9 +12,25 @@ Known, open, and not started: tell in an issue that you take one.
 | `names::a_page_does_not_hold_back_the_one_that_the_user_opens` | This test fails about once in 35, and nobody knows why |
 | `blocker::what_a_page_asked_for_does_not_count_for_the_next_one` | This test fails about once in 60, and nobody knows why |
 | `handover::tests::the_keyboard_leaves_an_engine_that_waits` | This test often fails among the others, and never alone. It opens a window on the desktop: another window that takes the keyboard may be the reason |
+| `sleeping::shortage::the_heaviest_tab_goes_first_and_a_text_stays` | This test failed once in a full series on 2026-12-27, then never again: 18 times out of 18 with the same version, alone and under load |
+| Tests with the fast bars | With `BRUME_OPTIONS="--native --style simple"`, 35 tests of `browser` fail, and 0.4.2 fails the same ones at the same lines. `sealed::closing::a_text_does_not_leave_with_the_window` also fails about one time in four with a development build, never with a released one (18 times out of 18, with 0.4.2 and 0.4.3): a new page is sometimes hidden for a moment as it opens and says so, with an empty text |
+| `sleeping::arrivals::a_page_that_nothing_would_give_again_is_never_closed` | This test failed once on a busy computer on 2026-12-27, then never again: 18 times out of 18 alone, and 3 times out of 3 in the same conditions |
 | `names::a_page_does_not_read_an_address_typed_before_the_interface_is_there` | This test fails about once in 50 on a busy computer, in version 0.4.0 too: the Ctrl key that it imitates is lost, so the letters go to the page. With real keys, no letter went to the page in 652 words of version 0.4.0 |
 | Fast bars | The preview of a tab, the closed tabs, the groups in the menu of a tab and "All tabs" in the main menu are missing. Three comparisons that `cargo test` leaves out stay red until then: `same_menus::the_main_menu_is_the_same`, `same_menus::the_menu_of_a_tab_is_the_same` and `same_palette::the_palette_is_the_same` |
 | Memory in the Pixel style | Its drawings take about 50 MB more in the process that draws |
+
+## Version 0.4.3
+
+| Step | Content | Status |
+| --- | --- | --- |
+| Groups of tabs | Coloured labels in the strip, eight colours, and at the top, the tab in use stays next to a folded label | done |
+| Height of the tabs | It counts at the top and in the narrow column too | done |
+| Arrows in the settings | They go through the pages of the settings, then back to the tab that they came from | done |
+| Movements | No more jerks, 100 to 260 ms, and what closes fades | done |
+| First opening | Mist, the logo and a word of welcome, once | done |
+| First change to the Pixel style | The graphics card prepares the drawings: one stop of about 110 ms, once in a session | to do |
+| Pictures of the README | They still show the page of the demonstration | to do |
+| Brume's own screens in Rust | The fast bars exist for the Simple style only | to do |
 
 ## Version 0.4.2
 

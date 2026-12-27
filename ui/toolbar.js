@@ -20,9 +20,9 @@ function navigation() {
   return h(
     "div",
     { class: "toolbar-group", key: "navigation" },
-    iconButton("arrow-left", t("nav.back"), run("back"), { disabled: !isPage || !page.canGoBack }),
+    iconButton("arrow-left", t("nav.back"), run("back"), { disabled: !page?.canGoBack }),
     iconButton("arrow-right", t("nav.forward"), run("forward"), {
-      disabled: !isPage || !page.canGoForward,
+      disabled: !page?.canGoForward,
       class: "forward-button",
     }),
     iconButton(

@@ -25,6 +25,8 @@ impl App {
             .and_then(|id| self.tabs.position(id))
             .map(|i| i + 1);
         let id = self.tabs.add(Kind::NewTab, index).id;
+        // Its place can be in the middle of a group.
+        self.tabs.arrange();
         self.select_tab(id);
         self.focus_address();
     }
@@ -51,6 +53,7 @@ impl App {
 
     /// Shows the settings, in their tab if it is already open.
     pub(super) fn open_settings(&mut self) {
+        let from = self.tabs.active_id();
         let open = self
             .tabs
             .iter()
@@ -62,8 +65,15 @@ impl App {
                 .active_id()
                 .and_then(|id| self.tabs.position(id))
                 .map(|i| i + 1);
-            self.tabs.add(Kind::Settings, index).id
+            let id = self.tabs.add(Kind::Settings, index).id;
+            self.tabs.arrange();
+            id
         });
+        if let Some(tab) = self.tabs.get_mut(id)
+            && from != Some(id)
+        {
+            tab.opener = from;
+        }
         self.select_tab(id);
     }
 
@@ -172,6 +182,7 @@ impl App {
         let tab = self.tabs.add(Kind::Page, index);
         tab.group = group;
         let copy = tab.id;
+        self.tabs.arrange();
         self.open(copy, &url);
         self.select_tab(copy);
     }

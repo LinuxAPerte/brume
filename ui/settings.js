@@ -1,8 +1,9 @@
 // Settings: a first page, and a page for each subject.
 
 import { analysisSection } from "./analysis.js";
+import { mayMove } from "./art.js";
 import { change, send, setting, state, view } from "./bridge.js";
-import { h } from "./dom.js";
+import { h, render } from "./dom.js";
 import { isLinux, t } from "./i18n.js";
 import { importSection } from "./importing.js";
 import { mullvadSwitch } from "./mullvad.js";
@@ -91,12 +92,61 @@ export function goToWantedSection() {
 /** `null` is the first page, which a new tab of settings shows. */
 function showPage(name) {
   const { tab } = state.page;
-  if (name === null && view.settingsTab === tab) return;
   const page = name === "analysis" ? "downloads" : name;
-  change({ settingsTab: tab, section: page, search: "", news: false });
-  queueMicrotask(() => {
-    document.querySelector(name === "analysis" ? "#section-analysis" : ".settings-page h1")?.focus();
-  });
+  if (view.settingsTab !== tab) ways = { back: [], forward: [] };
+  else if (page === null) return;
+  else if (page !== view.section) ways = { back: [...ways.back, view.section], forward: [] };
+  change({ settingsTab: tab });
+  goTo(page, name === "analysis" ? "#section-analysis" : undefined);
+  if (page === null) setTimeout(drawAhead, AFTER_ENTRANCE);
+}
+
+const AFTER_ENTRANCE = 250;
+let isDrawnAhead = false;
+
+/**
+ * The graphics card prepares what it draws for the first time. The page with the most to prepare stood still for 200 ms
+ * as it opened: it is drawn once before, too faint to be seen.
+ */
+async function drawAhead() {
+  if (isDrawnAhead || view.section || state.page?.kind !== "settings" || !mayMove()) return;
+  isDrawnAhead = true;
+  const box = document.createElement("div");
+  box.className = "drawn-ahead settings-page is-look";
+  box.inert = true;
+  box.ariaHidden = "true";
+  render(box, [h("div", { class: "settings-body" }, lookPage())]);
+  for (const input of box.querySelectorAll("input")) input.removeAttribute("name");
+  document.body.append(box);
+  await Promise.all([...box.querySelectorAll("img")].map((image) => image.decode().catch(() => {})));
+  for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+  box.remove();
+}
+
+/** The pages of the settings around the one that is shown, from the oldest. */
+let ways = { back: [], forward: [] };
+
+function goTo(section, focused = ".settings-page h1") {
+  change({ section, search: "", news: false });
+  send("settings-ways", { back: ways.back.length > 0, forward: ways.forward.length > 0 });
+  queueMicrotask(() => document.querySelector(focused)?.focus());
+}
+
+/** The arrows of the bar, in the settings. */
+export function travel({ isBack }) {
+  const { back, forward } = ways;
+  const next = isBack ? back.at(-1) : forward[0];
+  if (next === undefined) return;
+  ways = isBack
+    ? { back: back.slice(0, -1), forward: [view.section, ...forward] }
+    : { back: [...back, view.section], forward: forward.slice(1) };
+  goTo(next);
+}
+
+/** The first page, from the title of another one. */
+function goHome() {
+  ways = { back: [...ways.back, view.section], forward: [] };
+  goTo(null);
 }
 
 export function settingsPage() {
@@ -114,7 +164,7 @@ export function settingsPage() {
         h(
           "h1",
           { tabindex: "-1" },
-          h("button", { type: "button", onclick: () => change({ section: null }) }, t("settings.title")),
+          h("button", { type: "button", onclick: goHome }, t("settings.title")),
           icon("caret-right"),
           h("span", {}, t(`settings.${section}`)),
         ),

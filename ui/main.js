@@ -22,7 +22,8 @@ import { lastPicture, pagePicture } from "./picture.js";
 import { closePanel, openPanel } from "./panels.js";
 import { loadingPage, problemPage } from "./problem.js";
 import { prompt } from "./prompts.js";
-import { goToWantedSection, openSection, settingsPage } from "./settings.js";
+import { fadeGone, remember } from "./leave.js";
+import { goToWantedSection, openSection, settingsPage, travel } from "./settings.js";
 import { bookmarksPanel } from "./bookmarks.js";
 import { column } from "./column.js";
 import { groupEdit, groupList } from "./groups.js";
@@ -34,6 +35,7 @@ import { followActiveTab } from "./tabs.js";
 import { tabStrip, toolbar } from "./toolbar.js";
 import { updateCard } from "./updates.js";
 import { loginsHere, loginsPanel, showPassword } from "./vault.js";
+import { welcome } from "./welcome.js";
 import { expectKeyboard, holdLostField, isWriting, keepEarly, leaveField, mayTakeKeyboard } from "./writing.js";
 import { placeEarly, usedField, watchWriting } from "./writing.js";
 
@@ -88,6 +90,7 @@ function draw() {
   fitCells();
   const isBare = state.window.fullscreen;
   beforeTabs();
+  remember(document.querySelectorAll(".menu, .popover, .toast"));
   document.documentElement.lang = language();
   render(app, [
     h(
@@ -127,6 +130,8 @@ function draw() {
   goToWantedSection();
   followActiveTab();
   afterTabs();
+  fadeGone();
+  welcome();
   watchToast();
   reportNotice();
   report();
@@ -198,7 +203,7 @@ function report() {
   }
   Object.assign(reported, { overlay, field, isUsing, isLookedAt, onScreen: Boolean(field?.closest("#content")) });
   // Brume can have its own bars: this page then only stays for the rest.
-  const others = ".layer > *, .column > :not(.toolbar, #content)";
+  const others = ".layer > :not([data-gone]), .column > :not(.toolbar, #content, [data-gone])";
   const isUsed = Boolean(overlay || isUsing || document.querySelector(others));
   if (isUsed !== reported.isUsed) send("used", { used: isUsed });
   reported.isUsed = isUsed;
@@ -213,6 +218,14 @@ const OPENERS = {
   "file-check": () => mayTakeKeyboard() && openPanel("downloads"),
 };
 
+/** The buttons on the side of the mouse, which the engine only gives to the pages of the web. */
+document.addEventListener("mouseup", (event) => {
+  const action = { 3: "back", 4: "forward" }[event.button];
+  if (!action) return;
+  event.preventDefault();
+  send("run", { action });
+});
+
 start(draw, {
   open: ({ panel: name, data, turn }) => {
     // What was said before is older than this request.
@@ -222,6 +235,7 @@ start(draw, {
       closePanel();
       OPENERS[name]();
     } else if (name === "section") openSection(data.section);
+    else if (name === "travel") travel(data);
     else if (view.panel?.name === name) closePanel();
     else if (!PAGE_PANELS.includes(name) || state.page?.kind === "page") {
       openPanel(name, data ?? {});

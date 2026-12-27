@@ -184,10 +184,10 @@ fn save(picture: &[u8], path: &Path) {
 }
 
 #[test]
-#[ignore = "only makes the pictures of the installer"]
-fn the_pictures_of_the_installer() {
+#[ignore = "only makes the pictures of the README"]
+fn the_pictures_of_the_readme() {
     let folder = env::var_os("BRUME_PICTURES").expect("the folder of the pictures");
-    // The README also has them in English.
+    // Once in each language.
     let language = env::var("BRUME_LANGUAGE").unwrap_or("french".into());
     for style in ["simple", "pixel"] {
         for theme in ["light", "dark"] {
@@ -197,7 +197,7 @@ fn the_pictures_of_the_installer() {
             let profile = Profile::new("", settings);
             let browser = profile.start_with(&["--demo", "--style", style, "--scale", "1.25"]);
             browser.until("S.tabs.list.every((tab) => tab.icon && !tab.loading)");
-            // The installer says itself what the picture is.
+            // The page says itself what the picture is.
             browser.interface().eval(
                 "document.querySelector('.demo-banner').remove(), window.dispatchEvent(new Event('resize'))",
             );

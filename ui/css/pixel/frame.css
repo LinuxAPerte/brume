@@ -19,6 +19,22 @@
     --group: #f79a3e;
   }
 
+  [data-colour="4"] {
+    --group: #ff7a85;
+  }
+
+  [data-colour="5"] {
+    --group: #f2cb3d;
+  }
+
+  [data-colour="6"] {
+    --group: #ff8ecb;
+  }
+
+  [data-colour="7"] {
+    --group: #b4bbcc;
+  }
+
   /* The line around the page is a shadow: the page itself fills the whole card. */
   main,
   .is-vertical main {
@@ -111,21 +127,6 @@
     width: 44px;
   }
 
-  /* At the top */
-
-  .tab-strip {
-    height: 52px;
-    padding: 8px 0 0 12px;
-  }
-
-  .tab-strip .tab {
-    height: 44px;
-  }
-
-  .tab-strip .tab.is-active {
-    box-shadow: inset 0 calc(var(--cell) * -2) 0 var(--lamp-fill);
-  }
-
   .is-horizontal .toolbar {
     height: var(--bar);
   }
@@ -154,6 +155,11 @@
     padding: 0;
     border-radius: var(--radius);
     justify-content: center;
+  }
+
+  .tab,
+  .new-tab {
+    height: calc(var(--tab-height) + 6px);
   }
 
   .pin .site-icon {

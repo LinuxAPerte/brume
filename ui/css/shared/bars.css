@@ -148,15 +148,6 @@
     height: 3px;
   }
 
-  .tab-strip {
-    height: 46px;
-    padding-left: 10px;
-  }
-
-  .tab-strip .window-controls {
-    height: 40px;
-  }
-
   .is-horizontal .toolbar {
     height: 48px;
   }

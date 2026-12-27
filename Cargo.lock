@@ -184,7 +184,7 @@ dependencies = [
 
 [[package]]
 name = "brume"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -223,7 +223,7 @@ dependencies = [
 
 [[package]]
 name = "brume-native"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "ab_glyph",
  "ab_glyph_rasterizer",
@@ -254,7 +254,7 @@ dependencies = [
 
 [[package]]
 name = "brume-setup"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "gtk4",
  "pangocairo",
