@@ -19,6 +19,12 @@ Known, open, and not started: tell in an issue that you take one.
 | Fast bars | The preview of a tab, the closed tabs, the groups in the menu of a tab and "All tabs" in the main menu are missing. Three comparisons that `cargo test` leaves out stay red until then: `same_menus::the_main_menu_is_the_same`, `same_menus::the_menu_of_a_tab_is_the_same` and `same_palette::the_palette_is_the_same` |
 | Memory in the Pixel style | Its drawings take about 50 MB more in the process that draws |
 
+## Version 0.4.5
+
+| Step | Content | Status |
+| --- | --- | --- |
+| Opening | A brush of mist writes the B of Brume, then the page appears through a torn hole and the B becomes its logo | done |
+
 ## Version 0.4.4
 
 | Step | Content | Status |

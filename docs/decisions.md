@@ -1023,11 +1023,12 @@ than 260 ms.
 
 ## 74. The first opening, and the one of each version, are in the settings
 
-`welcomed` is false only when Brume writes its settings for the first time. A file of an older version does not have the field: its
-user is not told "welcome" again. `arrived` is the version that was welcomed last. Another one, or none, shows the same mist with the
-number of the new version: until 0.4.3 an update came without a word, and the user asked for it. The installer writes the file before the first opening, so its absence proves nothing. The mist never
-takes a click or a letter: any gesture ends it and still reaches what is under it. It waits for the first page of
-Brume that the user looks at: after a first opening by a link, this is their first new tab.
+`welcomed` is false only when Brume writes its settings for the first time. A file of an older version does not have the field:
+its user is not told "welcome" again. `arrived` is the version that was welcomed last. Another one, or none, shows the same
+opening with the number of the new version: until 0.4.3 an update came without a word, and the user asked for it. The installer
+writes the file before the first opening, so its absence proves nothing. The mist never takes a click or a letter: any gesture
+ends it and still reaches what is under it. It waits for the first page of Brume that the user looks at: after a first opening by
+a link, this is their first new tab.
 
 ## 75. Each protection has its own switch
 
@@ -1053,3 +1054,21 @@ and the settings add the other style later. `--style both` still works on the co
 The trial used to open invented sites. It now opens the start page of Brume and three pages of a guide, still without the network.
 The pictures of the guide are those of the settings, so that nothing is drawn twice. On Linux, the page is the same without the
 pictures and the trial.
+
+## 77. The opening is a real fluid
+
+The first opening of 0.4.3 slid soft blue spots behind the logo, and the user found it ugly. The film that they had given as a model
+owes its strength to one thing: matter that moves, and a figure made of it. The figure of Brume is its letter, which is a stroke of a brush.
+
+- A small fluid is computed on the graphics card: speed, pressure and mist in one picture, and one step for each sixtieth of a second.
+  A brush crosses it from right to left and writes the letter on its way. No two openings are the same.
+- The Pixel style shows the same fluid with the cells, the dots and the four colours of the hills.
+- The page appears through a hole whose edge burns, and the letter flies to the logo of the page: nothing has to fade at the end.
+- It lasts less than four seconds, gives its memory back at once, and any gesture ends it. Without a graphics card, the letter and the
+  text appear on the colour of the page.
+- One clock moves the mist, and starts the text and the flight of the letter. A computer that stops for a moment makes the opening longer and does not cut it,
+  up to eight seconds: a new version often opens while the computer is still busy with it.
+- A window that has just appeared may say its size twice when the computer is busy: the opening goes on. If the size really changes
+  before the brush writes, it starts again around the new middle.
+- The first time, the graphics card needs about half a second to prepare. The page is there meanwhile and answers: a key or a click
+  at that moment also ends the opening.

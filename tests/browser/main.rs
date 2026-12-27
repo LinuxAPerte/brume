@@ -36,6 +36,7 @@ mod motion;
 mod mullvad;
 mod names;
 mod navigation;
+mod opening;
 mod permissions;
 mod pins;
 mod popups;

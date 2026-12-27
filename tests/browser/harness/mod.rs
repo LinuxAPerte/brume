@@ -389,9 +389,8 @@ impl<'a> Browser<'a> {
         self.desktop.run(screen::captured_above_the_page)
     }
 
-    /// Title of the window, which the taskbar shows.
-    pub fn window_title(&self) -> String {
-        Window::of_the_browser(&self.desktop).title()
+    pub fn window(&self) -> Window<'_> {
+        Window::of_the_browser(&self.desktop)
     }
 
     /// Changes one setting.

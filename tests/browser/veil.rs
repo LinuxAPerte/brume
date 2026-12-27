@@ -97,14 +97,14 @@ fn a_key_takes_the_window_out_of_the_shared_screens() {
         browser.color(0.6, 0.6) == [0, 200, 0]
     });
     assert!(browser.is_captured());
-    assert_eq!(browser.window_title(), "My account — Brume");
+    assert_eq!(browser.window().title(), "My account — Brume");
 
     browser.run("veil");
     assert!(!browser.is_captured());
     browser.until("S.window.veil === 'window'");
     // The pixels that Windows gives to another program are empty.
     assert_eq!(browser.color(0.6, 0.6), [0, 0, 0]);
-    assert_eq!(browser.window_title(), "Brume");
+    assert_eq!(browser.window().title(), "Brume");
 
     browser.run("veil");
     wait_for_capture(&browser, true);

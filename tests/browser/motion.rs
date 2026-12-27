@@ -1,7 +1,6 @@
 //! What moves in the interface: a tab under the mouse, and the change of theme or style.
 
 use serde_json::{Value, json};
-use windows::Win32::UI::Input::KeyboardAndMouse::VK_B;
 
 use crate::{
     harness::{Browser, devtools, profile::Profile},
@@ -373,83 +372,6 @@ fn a_closed_tab_fades_where_it_was() {
         interface.until("!document.querySelector('[data-gone]')");
         browser.close();
     }
-}
-
-/// It starts again at each opening until the interface has shown it once.
-#[test]
-fn the_first_opening_is_welcomed_once_and_a_key_ends_it() {
-    for mut settings in in_each_style(json!({})) {
-        settings["welcomed"] = json!(false);
-        let profile = Profile::new("", settings);
-        let browser = profile.start_with(&["--web"]);
-        let interface = browser.interface();
-        interface.until("document.querySelector('.arrival p')");
-        assert_eq!(
-            interface.eval("[document.querySelector('.arrival p').textContent, getComputedStyle(document.querySelector('.arrival')).pointerEvents]"),
-            json!(["Welcome to Brume", "none"])
-        );
-        interface.until("document.activeElement.id === 'search-field' || document.activeElement.id === 'address-field'");
-        browser.press(&[], VK_B, "true");
-        interface.until("document.activeElement.value === 'b'");
-        interface.until("!document.querySelector('.arrival')");
-        browser.close();
-        let browser = profile.start_with(&["--web"]);
-        browser.until("S.tabs.list.length === 1");
-        browser.interface().until(IS_QUIET);
-        assert_eq!(
-            browser
-                .interface()
-                .eval("document.querySelector('.arrival')"),
-            Value::Null
-        );
-        browser.close();
-    }
-}
-
-/// The file of 0.4.3 does not name a version, and the one of 0.4.4 will name it to the next one.
-#[test]
-fn each_new_version_arrives_once() {
-    for (mut settings, arrived) in in_each_style(json!({})).into_iter().zip(["", "0.4.3"]) {
-        settings["welcomed"] = json!(true);
-        settings["arrived"] = json!(arrived);
-        let profile = Profile::new("", settings);
-        let browser = profile.start_with(&["--web"]);
-        let interface = browser.interface();
-        interface.until("document.querySelector('.arrival p')");
-        assert_eq!(
-            interface.eval("document.querySelector('.arrival p').textContent"),
-            json!(format!("Brume {} is here", env!("CARGO_PKG_VERSION")))
-        );
-        // It leaves by itself.
-        interface.until("!document.querySelector('.arrival')");
-        browser.until("S.settings.arrived === S.settings.version");
-        browser.close();
-        let browser = profile.start_with(&["--web"]);
-        browser.until("S.tabs.list.length === 1");
-        browser.interface().until(IS_QUIET);
-        let seen = browser
-            .interface()
-            .eval("document.querySelector('.arrival')");
-        assert_eq!(seen, Value::Null);
-        browser.close();
-    }
-}
-
-/// The user looks at a page of the web first.
-#[test]
-fn the_welcome_waits_for_the_first_page_of_brume() {
-    let site = site();
-    let profile = Profile::new("", json!({ "welcomed": false }));
-    let browser = profile.start_with(&["--web", &site.url("/a")]);
-    browser.until("S.page.title === 'A'");
-    browser.interface().until(IS_QUIET);
-    assert_eq!(browser.get("S.settings.welcomed"), json!(false));
-    browser.run("new-tab");
-    browser
-        .interface()
-        .until("document.querySelector('.arrival p')");
-    browser.until("S.settings.welcomed");
-    browser.close();
 }
 
 /// The bars that Brume draws itself let the page of the interface go once nothing is there.

@@ -80,8 +80,6 @@ impl<'a> Window<'a> {
         })
     }
 
-    /// Only the benches need it.
-    #[allow(dead_code)]
     pub fn resize(&self, width: i32, height: i32) {
         let window = self.handle;
         self.desktop.run(move || {
