@@ -14,7 +14,7 @@
 > tes impôts et tes comptes importants.
 
 <p align="center">
-  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.4/brume-0.4.4-setup.exe"><img src="docs/images/readme/download-windows-fr.png" height="54" alt="Télécharger pour Windows"></a>
+  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-setup.exe"><img src="docs/images/readme/download-windows-fr.png" height="54" alt="Télécharger pour Windows"></a>
   <a href="#installer-sous-linux"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/download-linux-fr-dark.png"><img src="docs/images/readme/download-linux-fr.png" height="54" alt="Télécharger pour Linux"></picture></a>
 </p>
 
@@ -73,17 +73,17 @@ onglet moins vite (0,07 s contre 0,03 s). [Toutes les mesures](docs/speed.md), e
 
 Il faut Windows 10 ou 11, en 64 bits. Brume n'a été essayé que sous Windows 11 et Windows Server 2025.
 
-1. **Télécharge** [brume-0.4.4-setup.exe][exe].
+1. **Télécharge** [brume-0.4.5-setup.exe][exe].
 2. **Vérifie-le.** Dans le dossier Téléchargements, fais un clic droit dans le vide, puis « Ouvrir dans le Terminal ». Tape :
 
    ```powershell
-   Get-FileHash brume-0.4.4-setup.exe
+   Get-FileHash brume-0.4.5-setup.exe
    ```
 
    La longue suite affichée doit être celle-ci, que [la page de la version][version] donne aussi. **Sinon, supprime le fichier.**
 
    ```text
-   B6470E876DA0D25FA7659733595B6067B0A221FF0A9BC8B800FE744184BC93E6
+   063A04D48F168E5862F5211CE2B313B1DBCB58F035CBFACEE97A9E1425E63755
    ```
 3. **Ouvre-le.** Windows ne connaît pas encore Brume, et le fichier n'est pas signé : un écran bleu s'affiche sans doute.
 
@@ -121,8 +121,8 @@ Vérifier le fichier, mettre à jour, désinstaller, réparer, et la liste de ce
 [tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-x86_64.tar.gz
 [appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-x86_64.AppImage
 [setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-setup.run
-[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.4/brume-0.4.4-setup.exe
-[version]: https://github.com/LinuxAPerte/brume/releases/tag/v0.4.4
+[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-setup.exe
+[version]: https://github.com/LinuxAPerte/brume/releases/tag/v0.4.5
 
 ![Un trait de brume bleu](docs/images/readme/strip.png)
 
