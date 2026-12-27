@@ -22,16 +22,16 @@ nothing more. You need a 64-bit PC (Intel or AMD).
 
 ## 1. Take the right file
 
-Every file is on the [page of the version](https://github.com/LinuxAPerte/brume/releases/tag/v0.4.2).
+Every file is on the [page of the version](https://github.com/LinuxAPerte/brume/releases/tag/v0.4.5).
 
 | Your system | The file |
 | --- | --- |
-| Ubuntu 22.04 or newer, Debian 12 or 13, Kali, Linux Mint 22 | `brume_0.4.2_amd64.deb` |
-| Fedora, openSUSE Tumbleweed | `brume-0.4.2-1.x86_64.rpm` |
-| Arch | `PKGBUILD` and `brume-0.4.2-linux-x86_64.tar.gz` |
-| Gentoo | `brume-0.4.2-linux.run` |
-| Another one, without installing anything | `brume-0.4.2-x86_64.AppImage` |
-| With a window and without a password (tried on Ubuntu 24.04, Debian 13 and Fedora) | `brume-0.4.2-linux-setup.run` |
+| Ubuntu 22.04 or newer, Debian 12 or 13, Kali, Linux Mint 22 | `brume_0.4.5_amd64.deb` |
+| Fedora, openSUSE Tumbleweed | `brume-0.4.5-1.x86_64.rpm` |
+| Arch | `PKGBUILD` and `brume-0.4.5-linux-x86_64.tar.gz` |
+| Gentoo | `brume-0.4.5-linux.run` |
+| Another one, without installing anything | `brume-0.4.5-x86_64.AppImage` |
+| With a window and without a password (tried on Ubuntu 24.04, Debian 13 and Fedora) | `brume-0.4.5-linux-setup.run` |
 
 You do not know which system you have? Type `cat /etc/os-release` and read the first line.
 
@@ -57,7 +57,7 @@ Type each command in the folder where the file arrived.
 ### Ubuntu, Debian, Kali, Linux Mint
 
 ```sh
-sudo apt install ./brume_0.4.2_amd64.deb
+sudo apt install ./brume_0.4.5_amd64.deb
 ```
 
 Keep `./` before the name: without it, `apt` looks for Brume on the Internet and finds nothing.
@@ -65,13 +65,13 @@ Keep `./` before the name: without it, `apt` looks for Brume on the Internet and
 ### Fedora
 
 ```sh
-sudo dnf install ./brume-0.4.2-1.x86_64.rpm
+sudo dnf install ./brume-0.4.5-1.x86_64.rpm
 ```
 
 ### openSUSE Tumbleweed
 
 ```sh
-sudo zypper install --allow-unsigned-rpm ./brume-0.4.2-1.x86_64.rpm
+sudo zypper install --allow-unsigned-rpm ./brume-0.4.5-1.x86_64.rpm
 ```
 
 The package is not signed, and `zypper` asks you to accept it. This is why step 2 matters.
@@ -104,7 +104,7 @@ If `/etc/portage/package.use` is a file and not a folder, add the first line to 
 Then with your account:
 
 ```sh
-sh brume-0.4.2-linux.run --install
+sh brume-0.4.5-linux.run --install
 ```
 
 A Gentoo with musl cannot start Brume.
@@ -112,8 +112,8 @@ A Gentoo with musl cannot start Brume.
 ### The other systems
 
 ```sh
-chmod +x brume-0.4.2-x86_64.AppImage
-./brume-0.4.2-x86_64.AppImage
+chmod +x brume-0.4.5-x86_64.AppImage
+./brume-0.4.5-x86_64.AppImage
 ```
 
 Nothing is installed: Brume opens from this file. Add `--install` if you want it in your menu.
@@ -123,7 +123,7 @@ Nothing is installed: Brume opens from this file. Add `--install` if you want it
 <img src="images/readme/installer-en.png" width="100%" alt="One window, one click, done. Picture of the installer of Brume on Linux.">
 
 ```sh
-sh brume-0.4.2-linux-setup.run
+sh brume-0.4.5-linux-setup.run
 ```
 
 It asks for no password and installs Brume in `~/.local/share/brume-app`.
@@ -147,8 +147,8 @@ The engine that shows the pages is updated with your system. **Install these upd
 | the `.rpm`, on openSUSE | `sudo zypper remove brume` |
 | Arch | `sudo pacman -Rns brume-bin` |
 | the installation window | right-click on Brume in the menu, then "Uninstall" |
-| the `.run` | `sh brume-0.4.2-linux.run --uninstall` |
-| the AppImage | `./brume-0.4.2-x86_64.AppImage --uninstall`, then delete the file |
+| the `.run` | `sh brume-0.4.5-linux.run --uninstall` |
+| the AppImage | `./brume-0.4.5-x86_64.AppImage --uninstall`, then delete the file |
 
 Your bookmarks and your settings stay in `~/.local/share/Brume`. Delete this folder to erase everything.
 
@@ -162,7 +162,7 @@ Start with this. The command says what is missing, and gives the one to copy:
 brume --check
 ```
 
-With a `.run` file, type `sh brume-0.4.2-linux.run --check`.
+With a `.run` file, type `sh brume-0.4.5-linux.run --check`.
 
 | What you see | Why | What to do |
 | --- | --- | --- |

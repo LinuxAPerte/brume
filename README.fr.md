@@ -105,22 +105,22 @@ Il faut un PC 64 bits. Télécharge ton fichier, puis ouvre un terminal dans le 
 
 | Ton système | Le fichier | Quoi taper |
 | --- | --- | --- |
-| **Ubuntu, Debian, Kali, Mint** | [.deb][deb] | `sudo apt install ./brume_0.4.2_amd64.deb` |
-| **Fedora** | [.rpm][rpm] | `sudo dnf install ./brume-0.4.2-1.x86_64.rpm` |
+| **Ubuntu, Debian, Kali, Mint** | [.deb][deb] | `sudo apt install ./brume_0.4.5_amd64.deb` |
+| **Fedora** | [.rpm][rpm] | `sudo dnf install ./brume-0.4.5-1.x86_64.rpm` |
 | **Arch** | [PKGBUILD][arch] et [l'archive][tar] | `makepkg -si` |
 | **Gentoo, openSUSE** | | [Les commandes sont dans le guide](docs/linux.fr.md#3-installer) |
-| **Un autre** | [AppImage][appimage] | `chmod +x brume-0.4.2-x86_64.AppImage`, puis `./brume-0.4.2-x86_64.AppImage` |
-| **Avec une fenêtre** | [setup.run][setup] | `sh brume-0.4.2-linux-setup.run` |
+| **Un autre** | [AppImage][appimage] | `chmod +x brume-0.4.5-x86_64.AppImage`, puis `./brume-0.4.5-x86_64.AppImage` |
+| **Avec une fenêtre** | [setup.run][setup] | `sh brume-0.4.5-linux-setup.run` |
 
 Vérifier le fichier, mettre à jour, désinstaller, réparer, et la liste de ce qui a été essayé : tout est dans le
 **[guide Linux](docs/linux.fr.md)**. Si Brume ne s'ouvre pas, tape `brume --check`.
 
-[deb]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume_0.4.2_amd64.deb
-[rpm]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-1.x86_64.rpm
-[arch]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/PKGBUILD
-[tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-x86_64.tar.gz
-[appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-x86_64.AppImage
-[setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.2/brume-0.4.2-linux-setup.run
+[deb]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume_0.4.5_amd64.deb
+[rpm]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-1.x86_64.rpm
+[arch]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/PKGBUILD
+[tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-linux-x86_64.tar.gz
+[appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-x86_64.AppImage
+[setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-linux-setup.run
 [exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-setup.exe
 [version]: https://github.com/LinuxAPerte/brume/releases/tag/v0.4.5
 
