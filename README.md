@@ -21,7 +21,7 @@
 <p align="center">
   <a href="https://cdn.jsdelivr.net/gh/LinuxAPerte/brume@main/docs/video/brume.mp4"><img src="docs/images/readme/trailer.webp" width="100%" alt="The start of the film: Meet Brume, a private and secure browser. Click to watch all of it."></a>
   <br><br><a href="https://cdn.jsdelivr.net/gh/LinuxAPerte/brume@main/docs/video/brume.mp4"><img src="docs/images/readme/watch-en.png" height="54" alt="Watch the trailer"></a>
-  <br>54 seconds, in French. Turn the sound on: the music is by a real beatmaker.
+  <br>54 seconds, in French. Turn the sound on: the music is by <a href="https://www.youtube.com/@roy.2.4/">Roy</a>, a real beatmaker.
 </p>
 
 ![A blue stroke of mist](docs/images/readme/strip.png)
@@ -51,7 +51,9 @@ You choose when you install it, you can try it before, and you change whenever y
 
 | Simple | Pixel |
 | --- | --- |
-| <img src="docs/images/readme/style-simple-en.png" alt="Brume in the Simple style: the tabs in groups of colours on the side, and a page about a trip."> | <img src="docs/images/readme/style-pixel-en.png" alt="The same page in the Pixel style: the same groups, with squares, cut corners and blue."> |
+| <img src="docs/images/readme/style-simple-en.webp" alt="Brume in the Simple style: the tabs in groups of colours on the side, and the page of Belle Île on Wikipedia."> | <img src="docs/images/readme/style-pixel-en.webp" alt="The same page in the Pixel style, in dark: the same groups, with squares, cut corners and blue."> |
+
+<sub>Real captures of Brume, on a real site. Page: [Belle Île](https://en.wikipedia.org/wiki/Belle_%C3%8Ele) on Wikipedia, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).</sub>
 
 ![A blue stroke of mist](docs/images/readme/strip.png)
 

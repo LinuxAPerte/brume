@@ -21,7 +21,7 @@
 <p align="center">
   <a href="https://cdn.jsdelivr.net/gh/LinuxAPerte/brume@main/docs/video/brume.mp4"><img src="docs/images/readme/trailer.webp" width="100%" alt="Le début du film : Voici Brume, un navigateur privé et sécurisé. Clique pour le voir en entier."></a>
   <br><br><a href="https://cdn.jsdelivr.net/gh/LinuxAPerte/brume@main/docs/video/brume.mp4"><img src="docs/images/readme/watch-fr.png" height="54" alt="Voir le trailer"></a>
-  <br>54 secondes. Mets le son : la musique est d’un vrai beatmaker.
+  <br>54 secondes. Mets le son : la musique est de <a href="https://www.youtube.com/@roy.2.4/">Roy</a>, un vrai beatmaker.
 </p>
 
 ![Un trait de brume bleu](docs/images/readme/strip.png)
@@ -51,7 +51,9 @@ Tu choisis à l'installation, tu peux essayer avant, et tu changes quand tu veux
 
 | Simple | Pixel |
 | --- | --- |
-| <img src="docs/images/readme/style-simple-fr.png" alt="Brume dans le style Simple : les onglets rangés par groupes de couleur sur le côté, et une page de voyage."> | <img src="docs/images/readme/style-pixel-fr.png" alt="La même page dans le style Pixel : les mêmes groupes, avec des carrés, des coins coupés et du bleu."> |
+| <img src="docs/images/readme/style-simple-fr.webp" alt="Brume dans le style Simple : les onglets rangés par groupes de couleur sur le côté, et la carte de Belle-Île sur OpenStreetMap."> | <img src="docs/images/readme/style-pixel-fr.webp" alt="La même carte dans le style Pixel, en sombre : les mêmes groupes, avec des carrés, des coins coupés et du bleu."> |
+
+<sub>Vraies captures de Brume, sur un vrai site. Carte : © les contributeurs d’[OpenStreetMap](https://www.openstreetmap.org/copyright).</sub>
 
 ![Un trait de brume bleu](docs/images/readme/strip.png)
 
