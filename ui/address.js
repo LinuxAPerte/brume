@@ -183,6 +183,8 @@ export function addressBar() {
   const { input, suggestions } = field("address", { value: isPage ? page.url : "" });
   const isTyping = typedIn("address") !== null;
   const isUnblocked = page?.blockerOff || !settings.blocker;
+  const whyOff = settings.blocker ? "blocker.off-here" : "blocker.off-everywhere";
+  const shield = page && (isUnblocked ? t(whyOff) : t("blocker.count", { count: page.blocked }));
   return h(
     "div",
     { class: `address ${suggestions ? "is-open" : ""}`, id: "address", key: "address" },
@@ -209,8 +211,8 @@ export function addressBar() {
           {
             type: "button",
             class: `chip ${isUnblocked ? "is-off" : ""}`,
-            title: isUnblocked ? t("blocker.off-here") : t("blocker.count", { count: page.blocked }),
-            "aria-label": isUnblocked ? t("blocker.off-here") : t("blocker.count", { count: page.blocked }),
+            title: shield,
+            "aria-label": shield,
             key: "blocked",
             onclick: () => togglePanel("site"),
           },

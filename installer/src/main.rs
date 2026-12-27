@@ -40,10 +40,7 @@ fn main() -> ExitCode {
     let is_done = match Options::parse(arguments) {
         Ok(options) => run(&options),
         Err(argument) => {
-            let user = Conversation {
-                language: Language::of_system(),
-                is_quiet,
-            };
+            let user = Conversation::new(Language::of_system(), is_quiet);
             user.tell(&Screen::WrongOption(&argument));
             false
         }
@@ -56,10 +53,8 @@ fn main() -> ExitCode {
 }
 
 fn run(options: &Options) -> bool {
-    let user = Conversation {
-        language: options.language.unwrap_or_else(Language::of_system),
-        is_quiet: options.is_quiet,
-    };
+    let language = options.language.unwrap_or_else(Language::of_system);
+    let user = Conversation::new(language, options.is_quiet);
     let places = match &options.places {
         Some(root) => {
             let places = Places::under(root);

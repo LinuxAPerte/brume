@@ -6,15 +6,22 @@ use super::{
     Dialog, Mood,
     art::{self, Drawing},
     canvas::{CENTERED, Canvas, WRAPPED},
-    colors::{Color, Font, mix},
+    colors::{Color, Font, Palette, mix},
     look::Look,
     page::{Area, BOX_SIDE, Page, Part, RING, split_choice},
 };
 
 /// Where the stroke stands, in cells from the left and from the bottom: over the hills, that it never covers.
-const PLACE: (i32, i32) = (8, 26);
+const PLACE: (i32, i32) = (18, 26);
+/// The sky over the stroke, in cells.
+const OVER_STROKE: i32 = 6;
 /// The columns of the hills that are left out, so that the lowest ones are under the stroke, and the rows under the window.
 const HILLS_OUT: (i32, i32) = (130, 14);
+/// The colour of each hill in the light then in the dark, from the farthest one.
+const HILLS: [[Color; 3]; 2] = [
+    [0xbed4ff, 0x6b92ff, 0x1f3df0],
+    [0x1a266e, 0x1f3df0, 0x7fb0ff],
+];
 /// From the start of a block of the bar to the next one, and the width of one, in cells. They fill it
 /// exactly.
 const BLOCK_STEP: i32 = 12;
@@ -23,10 +30,23 @@ const BLOCK_WIDTH: i32 = 10;
 #[derive(Clone, Copy, Default, PartialEq)]
 pub struct State {
     pub has_focus: bool,
-    pub is_under_mouse: bool,
     pub is_pressed: bool,
     pub is_disabled: bool,
-    pub is_checked: bool,
+    /// Out of 255: how much the mouse lights it, and how much it is chosen. A change goes through what is between.
+    pub light: u32,
+    pub checked: u32,
+}
+
+/// The coast at one moment.
+pub struct Scene {
+    /// The frame of the stroke.
+    pub frame: usize,
+    /// Pixels from the top of the window.
+    pub shore: i32,
+    /// Pixels between each hill and its usual place, from the farthest one.
+    pub hills: [(i32, i32); 3],
+    /// How much the card of the facts is there, out of 255.
+    pub card: u32,
 }
 
 /// Milliseconds before the stroke stops: a window that nobody touches costs nothing.
@@ -37,6 +57,12 @@ const REST: u32 = 15_000;
 pub fn moment(start: Instant, has_animations: bool) -> Option<u32> {
     let elapsed = start.elapsed().as_millis() as u32;
     (has_animations && elapsed < REST).then_some(elapsed)
+}
+
+/// Milliseconds before everything is still.
+#[cfg(windows)]
+pub fn rest(start: Instant) -> f32 {
+    (REST as f32 - start.elapsed().as_secs_f32() * 1000.0).max(0.0)
 }
 
 impl Mood {
@@ -57,14 +83,32 @@ impl Mood {
     }
 }
 
-/// `elapsed` comes from `moment`. `filled` is the part of the bar.
+/// The font, the colour and the words of a part that is only read.
+pub fn text<'a>(
+    look: &Look,
+    dialog: &'a Dialog,
+    page: &Page,
+    part: Part,
+) -> Option<(Font, Color, &'a str)> {
+    let is_large = page.has_large_title;
+    let palette = &look.palette;
+    match part {
+        Part::Title => Some((Font::Title { is_large }, palette.ink, &dialog.title)),
+        Part::Text => Some((Font::Text, palette.ink_soft, &dialog.text)),
+        Part::Fact(index) => Some((Font::Text, palette.ink, &dialog.facts[index].text)),
+        Part::Choice(_) | Part::CheckBox | Part::Button(_) => None,
+    }
+}
+
+/// `filled` is the part of the bar. `draw_behind` draws what the hills cover.
 pub fn window(
     canvas: &mut Canvas,
     look: &Look,
     dialog: &Dialog,
     page: &Page,
-    elapsed: Option<u32>,
+    scene: &Scene,
     filled: Option<f32>,
+    draw_behind: impl FnOnce(&mut Canvas),
 ) {
     let (cell, palette) = (look.cell, &look.palette);
     let all = Area {
@@ -74,26 +118,25 @@ pub fn window(
         height: page.height,
     };
     canvas.fill(all, palette.surface);
+    draw_behind(canvas);
     let hills = if palette.is_dark {
         &art::COAST_NIGHT
     } else {
         &art::COAST_DAY
     };
-    let top = page.scene_height - (hills.height - HILLS_OUT.1) * cell;
-    canvas.drawing(hills, 0, -HILLS_OUT.0 * cell, top, cell);
+    let top = scene.shore - (hills.height - HILLS_OUT.1) * cell;
+    for (color, (x, y)) in (HILLS[usize::from(palette.is_dark)].into_iter()).zip(scene.hills) {
+        canvas.layer(hills, color, (x - HILLS_OUT.0 * cell, top + y), cell);
+    }
     let stroke = dialog.mood.stroke();
-    // A short screen leaves less sky: a pixel of the stroke is then one cell instead of two.
-    let grain = if page.scene_height >= (PLACE.1 + 2 * stroke.height) * cell {
-        2
-    } else {
-        1
-    };
-    let top = page.scene_height - (PLACE.1 + grain * stroke.height) * cell;
-    let frame = stroke.frame(elapsed);
-    canvas.drawing(stroke, frame, PLACE.0 * cell, top, grain * cell);
+    // A pixel of the stroke is two cells when there is enough sky.
+    let sky = scene.shore - (PLACE.1 + OVER_STROKE) * cell;
+    let grain = (sky / stroke.height).clamp(cell, 2 * cell);
+    let top = scene.shore + scene.hills[2].1 - PLACE.1 * cell - grain * stroke.height;
+    canvas.drawing(stroke, scene.frame, PLACE.0 * cell, top, grain);
     let below = Area {
-        y: page.scene_height,
-        height: page.height - page.scene_height,
+        y: scene.shore,
+        height: page.height - scene.shore,
         ..all
     };
     canvas.fill(below, palette.surface);
@@ -101,15 +144,13 @@ pub fn window(
         height: cell,
         ..below
     };
-    // A screen without room for the coast has no shore either.
-    if page.scene_height > 0 {
-        canvas.fill(shore, palette.line_strong);
-    }
+    canvas.fill(shore, palette.line_strong);
+    let fresh = |color| mix(palette.surface, color, scene.card);
     if let Some(card) = page.card {
-        canvas.card(card, cell, palette.raised, palette.line);
+        canvas.card(card, cell, fresh(palette.raised), fresh(palette.line));
     }
     for (fact, &corner) in dialog.facts.iter().zip(&page.icons) {
-        canvas.icon(fact.icon, corner, cell, palette.lamp);
+        canvas.icon(fact.icon, corner, cell, fresh(palette.lamp));
     }
     if let (Some(area), Some(filled)) = (page.bar, filled) {
         bar(canvas, look, area, filled);
@@ -122,10 +163,11 @@ fn bar(canvas: &mut Canvas, look: &Look, area: Area, filled: f32) {
     canvas.card(area, cell, palette.raised, palette.line_strong);
     let inside = area.grown(-3 * cell);
     let count = (inside.width / cell + BLOCK_STEP - BLOCK_WIDTH) / BLOCK_STEP;
-    for block in 0..(filled * count as f32) as i32 {
+    for block in 0..count {
+        let part = (filled * count as f32 - block as f32).clamp(0.0, 1.0);
         let place = Area {
             x: inside.x + block * BLOCK_STEP * cell,
-            width: BLOCK_WIDTH * cell,
+            width: (part * (BLOCK_WIDTH * cell) as f32) as i32,
             ..inside
         };
         canvas.fill(place, palette.lamp_fill);
@@ -158,7 +200,12 @@ pub fn control(
             let is_main = index == 0 && dialog.buttons.len() > 1;
             button(canvas, look, &dialog.buttons[index], is_main, area, state);
         }
-        Part::Choice(index) => choice(canvas, look, &dialog.choices[index], area, state, false),
+        Part::Choice(index) => {
+            let palette = &look.palette;
+            let (fill, border) = choice_colors(palette, state);
+            canvas.card(area, cell, fill, border);
+            choice(canvas, look, &dialog.choices[index], area, state.checked);
+        }
         Part::CheckBox => {
             let text = dialog.check_box.as_ref().map_or("", |(text, _)| text);
             let side = BOX_SIDE * cell;
@@ -176,22 +223,12 @@ pub fn control(
             };
             canvas.text(look.font(Font::Text), palette.ink, words, text, WRAPPED);
         }
-        // Windows draws the texts.
+        // See `text`.
         Part::Title | Part::Text | Part::Fact(_) => {}
-        // `Cards` draws them.
-        #[cfg(windows)]
-        Part::Style(_) => {}
     }
 }
 
-pub fn button(
-    canvas: &mut Canvas,
-    look: &Look,
-    words: &str,
-    is_main: bool,
-    area: Area,
-    state: State,
-) {
+fn button(canvas: &mut Canvas, look: &Look, words: &str, is_main: bool, area: Area, state: State) {
     let (cell, palette) = (look.cell, &look.palette);
     let (mut fill, mut border, mut ink) = if is_main {
         (palette.lamp_fill, palette.on_lamp, palette.on_lamp)
@@ -201,12 +238,13 @@ pub fn button(
     if state.is_disabled {
         (fill, border) = (palette.raised, palette.line);
         ink = mix(palette.raised, palette.ink, 150);
-    } else if state.is_under_mouse || state.is_pressed {
-        fill = if is_main {
+    } else {
+        let lit = if is_main {
             palette.lamp_strong
         } else {
             mix(palette.raised, palette.ink, 24)
         };
+        fill = mix(fill, lit, if state.is_pressed { 255 } else { state.light });
     }
     canvas.card(area, cell, fill, border);
     let line = 9 * cell;
@@ -218,36 +256,27 @@ pub fn button(
     canvas.text(look.font(Font::Strong), ink, place, words, CENTERED);
 }
 
-/// `has_box` is for the choices that do not exclude each other.
-pub fn choice(
-    canvas: &mut Canvas,
-    look: &Look,
-    text: &str,
-    area: Area,
-    state: State,
-    has_box: bool,
-) {
+/// What is behind the words of a choice, and its border.
+pub fn choice_colors(palette: &Palette, state: State) -> (Color, Color) {
+    let border = mix(palette.line, palette.line_strong, state.light);
+    (
+        mix(palette.raised, palette.lamp_soft, state.checked),
+        mix(border, palette.lamp, state.checked),
+    )
+}
+
+/// The mark and the words of a choice.
+pub fn choice(canvas: &mut Canvas, look: &Look, text: &str, area: Area, checked: u32) {
     let (cell, palette) = (look.cell, &look.palette);
-    let (fill, border) = match (state.is_checked, state.is_under_mouse) {
-        (true, _) => (palette.lamp_soft, palette.lamp),
-        (false, true) => (palette.raised, palette.line_strong),
-        (false, false) => (palette.raised, palette.line),
-    };
-    canvas.card(area, cell, fill, border);
     let mark = Area {
         x: area.x + 7 * cell,
         y: area.y + 5 * cell,
         width: BOX_SIDE * cell,
         height: BOX_SIDE * cell,
     };
-    if has_box {
-        check_box(canvas, look, mark, state);
-    } else {
-        canvas.card(mark, cell, palette.raised, palette.line_strong);
-        if state.is_checked {
-            canvas.fill(mark.grown(-2 * cell), palette.lamp);
-        }
-    }
+    canvas.card(mark, cell, palette.raised, palette.line_strong);
+    let dot = mix(palette.raised, palette.lamp, checked);
+    canvas.fill(mark.grown(-2 * cell), dot);
     let (name, detail) = split_choice(text);
     let words = Area {
         x: area.x + 23 * cell,
@@ -273,23 +302,16 @@ pub fn choice(
 
 fn check_box(canvas: &mut Canvas, look: &Look, area: Area, state: State) {
     let (cell, palette) = (look.cell, &look.palette);
-    let is_on = state.is_checked;
-    let fill: Color = if is_on {
-        palette.lamp_fill
-    } else {
-        palette.raised
-    };
+    let fill = mix(palette.raised, palette.lamp_fill, state.checked);
     canvas.card(area, cell, fill, palette.line_strong);
     // The tick, column by column.
     for (x, top) in [(2, 3), (3, 4), (4, 3), (5, 2)] {
-        if is_on {
-            let place = Area {
-                x: area.x + x * cell,
-                y: area.y + top * cell,
-                width: cell,
-                height: 2 * cell,
-            };
-            canvas.fill(place, palette.on_lamp);
-        }
+        let place = Area {
+            x: area.x + x * cell,
+            y: area.y + top * cell,
+            width: cell,
+            height: 2 * cell,
+        };
+        canvas.fill(place, mix(fill, palette.on_lamp, state.checked));
     }
 }

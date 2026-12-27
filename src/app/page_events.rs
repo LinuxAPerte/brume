@@ -122,7 +122,13 @@ impl App {
                 }
                 tab.title = title;
             }
-            ViewEvent::IconChanged(icon) => tab.icon = self.icons.set(id, icon),
+            ViewEvent::IconChanged(icon) => {
+                tab.icon = self.icons.set(id, icon);
+                // Some sites have an icon for the day and another one for the night.
+                if tab.work.takes_icon() && self.bookmarks.find(&tab.url).is_some() {
+                    self.icons.keep(id, &tab.url);
+                }
+            }
             ViewEvent::AudioChanged { playing, muted } => {
                 tab.playing = playing;
                 tab.muted = muted;

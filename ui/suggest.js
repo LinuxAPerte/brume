@@ -2,6 +2,8 @@
 
 import { availableActions } from "./actions.js";
 import { send, state, view } from "./bridge.js";
+import { groupName } from "./column.js";
+import { h } from "./dom.js";
 import { bookmarkIcon, icon, shortAddress, tabIcon } from "./parts.js";
 import { date, isToday, t, time } from "./i18n.js";
 
@@ -80,6 +82,24 @@ export function bookmarks(query, limit) {
     hint: t("suggest.bookmark"),
     run: (event) => open(bookmark.url, event),
   }));
+  return best(items, query, limit);
+}
+
+/** The groups of tabs: the chosen one opens, and shows its first tab. */
+export function tabGroups(query, limit) {
+  const items = state.tabs.groups.map((group) => {
+    const tabs = state.tabs.list.filter((tab) => tab.group === group.id);
+    return {
+      key: `group-${group.id}`,
+      icon: h("span", { class: "menu-colour", "data-colour": group.colour }),
+      title: groupName(group),
+      detail: t("group.count", { count: tabs.length }),
+      run: () => {
+        send("group", { action: "fold", id: group.id, folded: false });
+        if (!tabs.some((tab) => tab.id === state.tabs.active)) send("select-tab", { id: tabs[0].id });
+      },
+    };
+  });
   return best(items, query, limit);
 }
 

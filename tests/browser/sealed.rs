@@ -2,6 +2,7 @@
 //! speaks to another one: `127.0.0.1` and `localhost` are two sites.
 
 mod closing;
+mod switch;
 mod visitor;
 
 use std::{

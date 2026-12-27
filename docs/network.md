@@ -30,7 +30,7 @@ off unless you turn it on for one session. If you do, the programs in the sandbo
 
 ### The demonstration
 
-`--demo` shows example pages that are in the program, and has no access to the network. Every request of a page is answered
+`--demo` shows a short guide that is in the program, and has no access to the network. Every request of a page is answered
 by the program itself. Whatever would still leave the engine goes to a proxy that does not exist, `127.0.0.1:9`, with the
 options of the Mullvad mode: no name is resolved, and the calls and QUIC are off. The filter lists are not downloaded. A test
 tries an image, `fetch`, a WebSocket, a call and an address that is typed, and counts what arrives: nothing.

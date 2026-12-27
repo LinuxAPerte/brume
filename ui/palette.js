@@ -47,6 +47,7 @@ function groups(text) {
   const typed = !isEmpty && { ...suggest.typed(text, {}), title: t("palette.look-up", { text: text.trim() }), detail: null, icon: icon("globe") };
   return [
     { title: t("palette.open-tabs"), items: placed(suggest.tabs(text, isEmpty ? 5 : 6)) },
+    { title: t("palette.groups"), items: placed(suggest.tabGroups(text, 5)) },
     { title: closedTitle(), items: placed(suggest.closedTabs(text, isEmpty ? 4 : 5)) },
     { title: t("palette.bookmarks"), items: isEmpty ? [] : placed(suggest.bookmarks(text, 6)) },
     { title: t("palette.actions"), items: suggest.actions(text, isEmpty ? 20 : 6) },

@@ -1,10 +1,11 @@
-//! The real Brume with its example pages, opened from the page of the styles.
+//! The real Brume with its short guide, opened from the page of the styles.
 
 use std::{fs, thread, time::Duration};
 
 use crate::harness::{Computer, wait_until};
 
-const TRY: &str = "Essayer Pixel en vrai";
+const TRY: &str = "Essayer d’abord";
+const PIXEL: &str = "Pixel : dessiné au pixel, façon rétro.";
 
 impl Computer {
     /// The folders of the demonstration in the temporary folder of this computer.
@@ -20,6 +21,7 @@ fn a_style_is_tried_then_nothing_is_left_of_it() {
     let computer = Computer::new();
     let setup = computer.start(&computer.download_brume("0.4.0"), &["--language fr"]);
     computer.wait_for("Installer");
+    computer.press(PIXEL);
     computer.press(TRY);
     computer.wait_for_brume();
     // Each step of the installer stays at least this long.
@@ -30,6 +32,8 @@ fn a_style_is_tried_then_nothing_is_left_of_it() {
     assert!(computer.buttons().is_empty());
     computer.close_brume();
     computer.wait_for_focus(TRY);
+    // The style that was tried is still chosen.
+    assert!(computer.is_ticked(PIXEL));
     assert_eq!(computer.trials(), 0);
     computer.press("Annuler");
     assert_eq!(setup.wait(), 1);

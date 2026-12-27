@@ -354,7 +354,8 @@ impl App {
                     == (&added.url, &added.folder, &added.title)
             });
             if let Some(id) = same.map(|bookmark| bookmark.id) {
-                self.bookmarks.remove(id);
+                let removed = self.bookmarks.remove(id);
+                self.forget_icon(removed);
             }
         }
         for site in &record.sites {

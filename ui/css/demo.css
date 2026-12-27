@@ -18,3 +18,12 @@
 #app:has(~ .demo-banner) {
   height: calc(100% - 28px);
 }
+
+/* The demonstration cannot read another browser. */
+#app:has(~ .demo-banner) .no-bookmarks button {
+  display: none;
+}
+
+#app:has(~ .demo-banner) .no-bookmarks {
+  align-items: center;
+}

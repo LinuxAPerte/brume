@@ -1,8 +1,6 @@
 //! English texts of the dialogs.
 
 use super::{Folders, Offers, Screen, Words};
-#[cfg(windows)]
-use crate::platform::dialog::StyleWords;
 use crate::{
     install::Step,
     uninstall::{Data, Report},
@@ -18,7 +16,6 @@ mod system {
         "Delete my data: bookmarks, settings, saved passwords and the sites that stay signed in";
     pub const FORGOTTEN: &str =
         "Cookies, cache and history are erased on exit, except for the sites that you keep.";
-    pub const SHIELD: &str = "The shield in the address bar counts what is blocked.";
 }
 #[cfg(target_os = "linux")]
 mod system {
@@ -27,7 +24,6 @@ mod system {
     pub const NAME: &str = "The system";
     pub const ERASED: &str = "Delete my data: bookmarks and settings";
     pub const FORGOTTEN: &str = "Cookies, cache and history are erased on exit.";
-    pub const SHIELD: &str = "The shield in the address bar turns the blocker off for a site.";
 }
 
 pub const OFFERS: Offers = Offers {
@@ -38,81 +34,62 @@ pub const OFFERS: Offers = Offers {
         "Brume blocks ads and trackers, and cleans links.",
         system::FORGOTTEN,
     ],
-    first_steps: [
-        "Are your bookmarks in another browser? Settings, then Import.",
-        system::SHIELD,
-        "Do you have the Mullvad VPN? Its mode is next to the address bar.",
+    #[cfg(windows)]
+    styles: [
+        "Simple: light and modern.",
+        "Pixel: drawn in pixels, with a retro look.",
     ],
 };
 
 #[cfg(windows)]
-pub const STYLES: StyleWords = StyleWords {
-    labels: [
-        "Simple: light and modern, without pixels.",
-        "Pixel: the first style of Brume, drawn in pixels.",
-    ],
-    pictures: ["See Simple larger", "See Pixel larger"],
-    trials: ["Try Simple for real", "Try Pixel for real"],
-    shades: ["See in the dark", "See in the light"],
-    hints: [
-        "Tick at least one style.",
-        "Pixel is already in the program: you will be able to add it in the settings, without any download.",
-        "Simple is already in the program: you will be able to add it in the settings, without any download.",
-        "You will go from one style to the other whenever you want, without restarting Brume.",
-    ],
-    face_to_face: "Both styles, side by side",
-    back: "Back",
-};
+const TRY: &str = "Try it first";
 
 pub fn words(screen: &Screen) -> Words {
     let (title, text, buttons): (_, String, &[_]) = match screen {
-        Screen::Install { version, folder } => (
+        Screen::Install { version } => (
             "Install Brume",
-            format!(
-                "Version {version}, for you only.\nFolder: {}",
-                folder.display()
-            ),
+            format!("Version {version}, for you only."),
             &["Install", "Cancel"],
         ),
         Screen::Update { from, to } => (
             "Update Brume",
-            format!(
-                "Version {from} is installed. Version {to} will replace it. Your data is kept."
-            ),
+            format!("You go from version {from} to {to}. Your data is kept."),
             &["Update", "Cancel"],
         ),
         #[cfg(windows)]
         Screen::UpdateWithStyle { from, to } => (
             "Update Brume",
             format!(
-                "Version {from} is installed. Version {to} will replace it. Your data and your style are kept. \
-                 Brume also has a new style, Simple."
+                "You go from version {from} to {to}. Your data and your style are kept. There is also a new style, \
+                 Simple."
             ),
             &["Update", "See the new style", "Cancel"],
         ),
         #[cfg(windows)]
         Screen::Styles {
             version,
-            folder,
+            can_try,
             is_update,
+            ..
         } => (
             "Choose your style",
             if *is_update {
-                format!("Update to version {version}.\nYour data is kept.")
+                format!("Update to version {version}. Your data is kept.")
             } else {
-                format!("Brume {version}, for you only.\nFolder: {}", folder.display())
+                format!("Brume {version}. You can change the style whenever you want.")
             },
-            if *is_update {
-                &["Update", "Cancel"]
-            } else {
-                &["Install", "Cancel"]
+            match (is_update, can_try) {
+                (true, true) => &["Update", TRY, "Cancel"],
+                (true, false) => &["Update", "Cancel"],
+                (false, true) => &["Install", TRY, "Cancel"],
+                (false, false) => &["Install", "Cancel"],
             },
         ),
         #[cfg(windows)]
         Screen::Trial { is_open } => (
             "Trying Brume",
             if *is_open {
-                "Brume is open, with example pages and without the Internet. Close its window to come back here."
+                "Brume is open, with a short guide and without the Internet. Close its window to come back here."
             } else {
                 "Getting ready in a temporary folder. It will be deleted after the trial."
             }
@@ -124,12 +101,6 @@ pub fn words(screen: &Screen) -> Words {
             "The trial did not work",
             format!("You can still install Brume.\n\n{fault}"),
             &["Continue"],
-        ),
-        #[cfg(windows)]
-        Screen::FirstStyle(_) => (
-            "Which one opens first?",
-            "You can change whenever you want.".into(),
-            &["Continue", "Cancel"],
         ),
         Screen::InstallAgain { version } => (
             "Install Brume again",
@@ -155,9 +126,20 @@ pub fn words(screen: &Screen) -> Words {
             .into(),
             &["Close"],
         ),
-        Screen::Installed { version } => (
-            "Brume is installed",
-            format!("Version {version}. You will find it in {}.", system::MENU),
+        Screen::Installed { version, is_update } => (
+            if *is_update {
+                "Brume is up to date"
+            } else {
+                "Brume is installed"
+            },
+            if *is_update {
+                format!("You have version {version}. Your data is still there.")
+            } else {
+                format!(
+                    "You will find it in {}.\nAre your bookmarks in another browser? Settings, then Import.",
+                    system::MENU
+                )
+            },
             &["Open Brume", "Close"],
         ),
         #[cfg(target_os = "linux")]

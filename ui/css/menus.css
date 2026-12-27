@@ -3,7 +3,7 @@
 .menu {
   position: absolute;
   top: round(down, min(var(--y), 100% - 60px), var(--cell));
-  left: round(down, min(var(--x), 100% - 380px), var(--cell));
+  left: round(down, max(8px, min(var(--x), 100% - 380px)), var(--cell));
   width: calc-size(max-content, round(up, size, var(--cell)));
   min-width: 248px;
   max-width: 372px;

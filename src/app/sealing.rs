@@ -265,7 +265,7 @@ impl App {
     }
 
     pub(super) fn frame_typed(&mut self, tab: i64, frame: TypedFrame) {
-        if !self.tab_of(tab).is_some_and(|tab| self.protects(tab)) {
+        if !self.tab_of(tab).is_some_and(|tab| self.holds_typed(tab)) {
             return;
         }
         if let Some(tab) = self.tab_of_extension(tab) {
@@ -301,7 +301,7 @@ impl App {
         };
         // The extension may not know this tab yet: only the browser speaks here.
         let id = self.tabs.active_id();
-        if self.tabs.active().is_some_and(|tab| self.protects(tab))
+        if self.tabs.active().is_some_and(|tab| self.holds_typed(tab))
             && let Some(tab) = id.and_then(|id| self.tabs.get_mut(id))
         {
             tab.seal(frame);
@@ -317,7 +317,7 @@ impl App {
         }
         let is_protected = {
             let mut tabs = self.tabs.iter().chain(&self.downloads.parked);
-            tabs.any(|tab| tab.id == id && self.protects(tab))
+            tabs.any(|tab| tab.id == id && self.holds_typed(tab))
         };
         let Some(tab) = self.sealed_tab(id) else {
             return;

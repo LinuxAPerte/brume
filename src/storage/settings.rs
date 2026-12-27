@@ -9,7 +9,9 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use super::files::{self, ReadError};
-use crate::{engine::requests::Permission, platform::window::Placement};
+use crate::{
+    engine::requests::Permission, platform::window::Placement, privacy::site_data::EVERY_SITE,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -142,6 +144,12 @@ pub struct Settings {
     pub theme: Theme,
     pub language: Language,
     pub blocker: bool,
+    /// What is typed stays in the page until the user sends it.
+    pub hold_typed: bool,
+    /// A file that can act is set aside until the user answers.
+    pub isolate_files: bool,
+    /// The sign-ins and the data of the sites go away with the window. The cache and the history always do.
+    pub forget_sites: bool,
     /// Sites where the blocker is off.
     pub unblocked_sites: BTreeSet<String>,
     pub https_only: bool,
@@ -168,6 +176,8 @@ pub struct Settings {
     pub mullvad: bool,
     /// The first opening was seen. A file of an older version says nothing of it: its user knows Brume.
     pub welcomed: bool,
+    /// The version that was welcomed last. Empty in the file of a version that did not say it.
+    pub arrived: String,
     pub proxy_host: String,
     pub proxy_port: u16,
     pub window: Option<Placement>,
@@ -195,6 +205,9 @@ impl Default for Settings {
             theme: Theme::default(),
             language: Language::default(),
             blocker: true,
+            hold_typed: true,
+            isolate_files: true,
+            forget_sites: true,
             unblocked_sites: BTreeSet::new(),
             https_only: true,
             http_sites: BTreeSet::new(),
@@ -211,6 +224,7 @@ impl Default for Settings {
             update_check: true,
             mullvad: false,
             welcomed: true,
+            arrived: String::new(),
             // Address of the proxy inside the Mullvad VPN.
             proxy_host: "10.64.0.1".into(),
             proxy_port: 1080,
@@ -220,6 +234,15 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// The sites whose data outlives the window, for `site_data`.
+    pub fn sites_to_keep(&self) -> Vec<String> {
+        if self.forget_sites {
+            self.kept_sites.iter().cloned().collect()
+        } else {
+            vec![EVERY_SITE.into()]
+        }
+    }
+
     /// An error means that the choices of the user are unknown: the default ones are not a safe
     /// replacement, as they connect without the proxy.
     pub fn load(path: &Path) -> Result<Self, ReadError> {
@@ -428,6 +451,21 @@ mod tests {
         ] {
             assert!(!is_proxy_host(host), "{host}");
         }
+    }
+
+    #[test]
+    fn the_protections_are_on_until_the_user_says_otherwise() {
+        let folder = folder("protections");
+        let path = folder.join("settings.json");
+        let load = |text: &str| {
+            std::fs::write(&path, text).unwrap();
+            Settings::load(&path).unwrap()
+        };
+        let former = load(r#"{ "blocker": false, "keptSites": ["example.com"] }"#);
+        assert!(former.hold_typed && former.isolate_files && former.forget_sites);
+        assert_eq!(former.sites_to_keep(), ["example.com"]);
+        let kept = load(r#"{ "forgetSites": false }"#);
+        assert_eq!(kept.sites_to_keep(), [EVERY_SITE]);
     }
 
     #[test]

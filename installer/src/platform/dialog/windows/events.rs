@@ -4,31 +4,28 @@ use std::time::Duration;
 
 use windows::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
-    Graphics::Gdi::{
-        BeginPaint, EndPaint, HDC, InvalidateRect, PAINTSTRUCT, SetBkMode, SetTextColor,
-        TRANSPARENT,
-    },
+    Graphics::Gdi::{BeginPaint, EndPaint, InvalidateRect, PAINTSTRUCT},
     UI::{
-        Controls::{CDRF_SKIPDEFAULT, NM_CUSTOMDRAW, NMCUSTOMDRAW},
+        Controls::{CDRF_SKIPDEFAULT, DRAWITEMSTRUCT, NM_CUSTOMDRAW, NMCUSTOMDRAW},
         Input::KeyboardAndMouse::{GetFocus, VIRTUAL_KEY, VK_ESCAPE, VK_RETURN},
         WindowsAndMessaging::{
-            BN_CLICKED, BN_SETFOCUS, DefWindowProcW, DispatchMessageW, IsDialogMessageW, MSG,
-            MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
-            TranslateMessage, WM_CLOSE, WM_COMMAND, WM_CTLCOLORSTATIC, WM_DPICHANGED,
+            BN_CLICKED, BN_SETFOCUS, DefWindowProcW, DispatchMessageW, IsDialogMessageW, KillTimer,
+            MSG, MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, PM_REMOVE, PeekMessageW,
+            QS_ALLINPUT, TranslateMessage, WM_CLOSE, WM_COMMAND, WM_DPICHANGED, WM_DRAWITEM,
             WM_ERASEBKGND, WM_KEYDOWN, WM_NOTIFY, WM_PAINT, WM_SETFOCUS, WM_TIMER,
         },
     },
 };
 
 use super::{
-    canvas::Canvas,
-    cards::StylePart,
-    controls,
-    look::to_windows,
-    page::Part,
-    paint,
+    View,
+    canvas::{Canvas, WRAPPED},
+    cards, controls,
+    page::{Area, Part},
+    paint::{self, Scene},
     window::{Shown, Window, current},
 };
+use crate::styles::Style;
 
 impl Window {
     pub fn handle_message(&self, message: &MSG) {
@@ -42,9 +39,6 @@ impl Window {
                     // SAFETY: plain query.
                     return match self.part_of(unsafe { GetFocus() }) {
                         Some(Part::Button(index)) => self.press(Some(index)),
-                        Some(Part::Style(part)) if !matches!(part, StylePart::Tick(_)) => {
-                            self.click(part);
-                        }
                         Some(_) => self.press(Some(0)),
                         None => {}
                     };
@@ -67,17 +61,36 @@ impl Window {
         let dc = unsafe { BeginPaint(self.handle, &mut paint) };
         if let Some(shown) = self.shown.borrow().as_ref() {
             let (page, look) = (&shown.page, self.look.borrow());
-            if let Ok(mut canvas) = Canvas::new(dc, page.width, page.height) {
+            // What is under the part to draw is not drawn.
+            if let Ok(mut canvas) = Canvas::new(dc, page.width, paint.rcPaint.bottom) {
+                let motion = self.motion.borrow();
+                let moment = paint::moment(self.start.get(), self.has_animations);
+                let scene = Scene {
+                    frame: shown.dialog.mood.frame(moment),
+                    shore: motion.shore(),
+                    hills: motion.hills(look.cell),
+                    card: motion.presence(Part::Fact(0)),
+                };
                 let filled = shown
                     .progress
                     .map(|progress| progress.filled(self.has_animations));
+                let draw_behind = |canvas: &mut Canvas| {
+                    if let View::Rising(style) = shown.dialog.view
+                        && let Some(picture) =
+                            (self.pictures).get(style, look.palette.is_dark, page.picture)
+                    {
+                        cards::draw_rising(canvas, &look, page, &picture, &motion);
+                    }
+                };
+                let dialog = &shown.dialog;
                 paint::window(
                     &mut canvas,
                     &look,
-                    &shown.dialog,
+                    dialog,
                     page,
-                    paint::moment(self.start.get(), self.has_animations),
+                    &scene,
                     filled,
+                    draw_behind,
                 );
                 canvas.show(dc, &paint.rcPaint);
             }
@@ -86,45 +99,90 @@ impl Window {
         let _ = unsafe { EndPaint(self.handle, &paint) };
     }
 
-    /// Draws the hills and the stroke again when it has changed, and the bar.
-    fn animate(&self) {
+    /// Goes to the next frame, and asks for what has changed to be drawn again. The window goes to rest once nothing moves.
+    pub fn animate(&self) {
         let shown = self.shown.borrow();
         let Some(shown) = shown.as_ref() else {
             return;
         };
-        let moment = paint::moment(self.start.get(), self.has_animations);
+        let (page, moment) = (
+            &shown.page,
+            paint::moment(self.start.get(), self.has_animations),
+        );
+        let mut motion = self.motion.borrow_mut();
+        let before = motion.shore();
+        let has_moved = motion.advance(&self.goal(shown));
         let frame = Some(shown.dialog.mood.frame(moment));
         let mut changed = Vec::new();
-        if self.frame.replace(frame) != frame {
-            changed.push((0, shown.page.scene_height));
+        if self.frame.replace(frame) != frame || has_moved {
+            let lowest = before.max(motion.shore()).max(page.scene_height);
+            changed.push((0, lowest + self.look.borrow().cell));
         }
-        changed.extend(shown.page.bar.map(|bar| (bar.y, bar.y + bar.height)));
+        changed.extend(page.bar.map(|bar| (bar.y, bar.y + bar.height)));
+        if motion.is_changing(Part::Fact(0)) {
+            changed.extend(page.card.map(|card| (card.y, card.y + card.height)));
+        }
         for (top, bottom) in changed {
             let place = RECT {
                 left: 0,
                 top,
-                right: shown.page.width,
+                right: page.width,
                 bottom,
             };
             // SAFETY: the rectangle outlives the call, which only takes note of it.
             let _ = unsafe { InvalidateRect(Some(self.handle), Some(&place), false) };
         }
+        let mut is_still = !has_moved && shown.progress.is_none() && moment.is_none();
+        for &(part, control) in &shown.controls {
+            if motion.is_changing(part) {
+                is_still = false;
+                // SAFETY: see above.
+                let _ = unsafe { InvalidateRect(Some(control), None, false) };
+            }
+        }
+        if is_still && self.is_awake.replace(false) {
+            // SAFETY: plain call on a live window.
+            let _ = unsafe { KillTimer(Some(self.handle), 1) };
+        }
     }
 
-    /// The colours of a text drawn by Windows. Gives the brush of its background.
-    fn color_text(&self, dc: HDC, control: HWND) -> LRESULT {
-        let (look, part) = (self.look.borrow(), self.part_of(control));
-        let (ink, brush) = match part {
-            Some(Part::Text | Part::Style(_)) => (look.palette.ink_soft, look.brushes[0]),
-            Some(Part::Fact(_)) => (look.palette.ink, look.brushes[1]),
-            _ => (look.palette.ink, look.brushes[0]),
-        };
-        // SAFETY: plain calls on the context that Windows gave for this control.
-        unsafe {
-            SetTextColor(dc, to_windows(ink));
-            SetBkMode(dc, TRANSPARENT);
+    fn draw_text(&self, canvas: &mut Canvas, part: Part, all: Area) {
+        let (shown, look) = (self.shown.borrow(), self.look.borrow());
+        let palette = &look.palette;
+        let words =
+            (shown.as_ref()).and_then(|shown| paint::text(&look, &shown.dialog, &shown.page, part));
+        if let Some((font, ink, words)) = words {
+            let ground = match part {
+                Part::Fact(_) => palette.raised,
+                _ => palette.surface,
+            };
+            canvas.fill(all, ground);
+            canvas.text(look.font(font), ink, all, words, WRAPPED);
+            canvas.fade(palette.surface, self.motion.borrow().presence(part));
         }
-        LRESULT(brush.0 as isize)
+    }
+
+    fn draw_control(&self, canvas: &mut Canvas, part: Part, control: HWND, all: Area) {
+        let (shown, look) = (self.shown.borrow(), self.look.borrow());
+        let Some(Shown { dialog, page, .. }) = shown.as_ref() else {
+            return;
+        };
+        let (mut state, wanted) = controls::state(control);
+        let mut motion = self.motion.borrow_mut();
+        [state.light, state.checked] = motion.light(part, wanted);
+        match (part, dialog.view) {
+            (Part::Choice(index), View::Choices) => {
+                let is_dark = look.palette.is_dark;
+                let picture = self.pictures.get(Style::ALL[index], is_dark, page.picture);
+                let picture = (page.picture, picture.as_deref());
+                cards::draw(canvas, &look, &dialog.choices[index], picture, all, state);
+            }
+            _ => paint::control(canvas, &look, dialog, part, all, state),
+        }
+        canvas.fade(look.palette.surface, motion.presence(part));
+        if motion.is_changing(part) {
+            self.wake();
+        }
     }
 
     /// Nothing when Windows has to do what it usually does.
@@ -140,17 +198,21 @@ impl Window {
                 self.show_again((place.left, place.top));
             }
             WM_SETFOCUS => self.give_focus(),
+            WM_DRAWITEM => {
+                // SAFETY: the description lives during the call.
+                let event = unsafe { &*(second.0 as *const DRAWITEMSTRUCT) };
+                let part = self.part_of(event.hwndItem)?;
+                controls::draw(event.hDC, &event.rcItem, |canvas, all| {
+                    self.draw_text(canvas, part, all);
+                });
+            }
             WM_COMMAND => {
                 let part = self.part_of(HWND(second.0 as _))?;
                 match ((first.0 >> 16) as u32, part) {
                     (BN_SETFOCUS, _) => self.focused.set(part),
                     (BN_CLICKED, Part::Button(index)) => self.press(Some(index)),
-                    (BN_CLICKED, Part::Style(part)) => self.click(part),
                     _ => return None,
                 }
-            }
-            WM_CTLCOLORSTATIC => {
-                return Some(self.color_text(HDC(first.0 as _), HWND(second.0 as _)));
             }
             WM_NOTIFY => {
                 // SAFETY: every notification starts with this header, and lives during the call. The one
@@ -164,15 +226,8 @@ impl Window {
                 };
                 let control = event.hdr.hwndFrom;
                 let part = self.part_of(control)?;
-                let state = controls::state(control);
-                let shown = self.shown.borrow();
-                let Shown { dialog, cards, .. } = shown.as_ref()?;
-                let look = &self.look.borrow();
-                controls::draw(event.hdc, &event.rc, |canvas, all| match (part, cards) {
-                    (Part::Style(part), Some(cards)) => {
-                        cards.draw(canvas, look, &self.pictures, (part, all), state);
-                    }
-                    _ => paint::control(canvas, look, dialog, part, all, state),
+                controls::draw(event.hdc, &event.rc, |canvas, all| {
+                    self.draw_control(canvas, part, control, all);
                 });
                 return Some(LRESULT(CDRF_SKIPDEFAULT as isize));
             }

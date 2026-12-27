@@ -1,6 +1,8 @@
 //! Real pictures of the program for the page that presents the project. They prove nothing, and are only made when asked for:
 //! `BRUME_PICTURES` names their folder.
 
+mod sites;
+
 use std::{env, fs, path::Path, thread, time::Duration};
 
 use serde_json::json;
@@ -90,6 +92,14 @@ fn the_program_as_it_is() {
             .interface()
             .until("document.querySelector('.guards')");
         save(&browser, folder, &format!("{language}-privacy"));
+        // The guide that the installer opens.
+        browser.set("style", json!("simple"));
+        for theme in ["light", "dark"] {
+            browser.set("theme", json!(theme));
+            save(&browser, folder, &format!("{language}-guards-{theme}"));
+        }
+        browser.set("theme", json!("light"));
+        browser.set("style", json!("cells"));
         browser.interface().eval(
             "document.querySelector('[data-part=\"forget\"]').scrollIntoView({ block: 'center' })",
         );
@@ -98,5 +108,30 @@ fn the_program_as_it_is() {
         drop(site);
         // Nothing is left to prove, and the window may ask to stay or not.
         browser.kill();
+    }
+}
+
+/// What the installer opens to try a style.
+#[test]
+#[ignore = "only makes pictures"]
+fn the_guide_as_it_is() {
+    let folder = env::var_os("BRUME_PICTURES").expect("the folder of the pictures");
+    for (language, style, theme) in [("french", "simple", "light"), ("english", "pixel", "dark")] {
+        let window = json!({ "x": 0, "y": 0, "width": 1600, "height": 1000, "maximized": false });
+        let settings = json!({ "language": language, "theme": theme, "window": window });
+        let profile = Profile::new("", settings);
+        let browser = profile.start_with(&["--demo", "--style", style, "--scale", "1.25"]);
+        browser.until("S.tabs.list.filter((tab) => tab.icon && !tab.loading).length === 3");
+        for index in 0..4 {
+            let tab = browser.get(&format!("S.tabs.list[{index}].id"));
+            browser.send("select-tab", json!({ "id": tab }));
+            browser.until(&format!("S.tabs.active === {tab}"));
+            save(
+                &browser,
+                Path::new(&folder),
+                &format!("{language}-guide-{index}"),
+            );
+        }
+        browser.close();
     }
 }

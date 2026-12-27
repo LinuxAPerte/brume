@@ -141,9 +141,13 @@ fn the_panel_of_the_site_is_the_same() {
     for system in ["windows", "linux"] {
         for language in ["french", "english"] {
             for (blocker, https_only) in BOTH.map(|on| BOTH.map(|other| (on, other))).concat() {
-                for page in pages() {
+                for (page, forgets) in pages()
+                    .into_iter()
+                    .flat_map(|page| BOTH.map(|on| (page.clone(), on)))
+                {
                     let settings = json!({
                         "system": system, "language": language, "blocker": blocker, "httpsOnly": https_only,
+                        "forgetSites": forgets,
                     });
                     cases.push(json!({ "page": page, "settings": settings }));
                 }

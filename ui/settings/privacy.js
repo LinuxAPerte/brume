@@ -8,18 +8,26 @@ import { button, icon, iconButton, siteIcon, toggle } from "../parts.js";
 import { openSection } from "../settings.js";
 import { connection } from "./rows.js";
 
-/** What cannot be turned off. */
+/** What cannot be turned off: on Linux, the engine writes nothing on the disk. */
 export const always = () => h("span", { class: "always" }, icon("done"), t("settings.always"));
 
-function guard(name, symbol, control, facts) {
+/** The switch of each protection, by its name in the settings. */
+export function guardSwitch(name, id = name) {
+  const field = { block: "blocker", hold: "holdTyped", isolate: "isolateFiles", forget: "forgetSites" }[name];
+  if (name === "forget" && isLinux()) return always();
+  const label = name === "block" ? t("settings.blocker") : t(`guard.${name}`);
+  return toggle(id, state.settings[field], (value) => setting(field, value), { "aria-label": label });
+}
+
+function guard(name, symbol, isOn, facts) {
   return h(
     "section",
-    { class: "guard", "data-part": name, key: name },
+    { class: `guard ${isOn ? "" : "is-off"}`, "data-part": name, key: name },
     h("span", { class: "guard-scene", "aria-hidden": "true" }, h("span", {}, name === "forget" ? null : t(`guard.${name}-scene`))),
     icon(symbol),
     h("h2", {}, t(`guard.${name}`)),
-    control,
-    h("p", {}, t(`guard.${name}-detail`)),
+    guardSwitch(name),
+    h("p", {}, t(`guard.${name}-${isOn ? "detail" : "off"}`)),
     h("ul", {}, facts.filter(Boolean).map((fact) => h("li", { key: fact }, icon("done"), fact))),
   );
 }
@@ -57,17 +65,17 @@ export function row(symbol, title, detail, control) {
 }
 
 export function privacyPage() {
-  const { blocker, keptSites, permissions } = state.settings;
+  const { blocker, holdTyped, isolateFiles, forgetSites, keptSites, permissions } = state.settings;
   const answers = Object.values(permissions).reduce((count, kept) => count + Object.keys(kept).length, 0);
   const aside = state.downloads.filter((item) => item.state === "dangerous").length;
   return [
     h(
       "div",
       { class: "guards", key: "guards" },
-      guard("block", "color-shield", toggle("blocker", blocker, (value) => setting("blocker", value), { "aria-label": t("settings.blocker") }), filterFacts()),
-      guard("hold", "color-lock", always(), [t("guard.hold-fact")]),
-      guard("isolate", "color-vault", always(), [aside ? t("guard.aside", { count: aside }) : t("guard.isolate-fact")]),
-      guard("forget", "color-forget", always(), [keptSites.length ? t("guard.kept", { count: keptSites.length }) : t("guard.forget-fact")]),
+      guard("block", "color-shield", blocker, blocker ? filterFacts() : []),
+      !isLinux() && guard("hold", "color-lock", holdTyped, [holdTyped && t("guard.hold-fact")]),
+      guard("isolate", "color-vault", isolateFiles, [aside ? t("guard.aside", { count: aside }) : isolateFiles && t("guard.isolate-fact")]),
+      guard("forget", "color-forget", forgetSites, [forgetSites && (keptSites.length ? t("guard.kept", { count: keptSites.length }) : t("guard.forget-fact"))]),
     ),
     h("h2", { key: "connection-title" }, t("settings.connection")),
     h("section", { class: "rows", key: "connection" }, connection(), mullvadSwitch("mullvad-switch", "tunnel")),
@@ -75,7 +83,7 @@ export function privacyPage() {
     h(
       "section",
       { class: "rows", key: "exceptions" },
-      !isLinux() && row("stay", t("settings.stay-connected"), null, chips(keptSites)),
+      !isLinux() && forgetSites && row("stay", t("settings.stay-connected"), null, chips(keptSites)),
       row(
         "camera",
         t("settings.permissions"),

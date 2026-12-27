@@ -96,7 +96,7 @@ fn a_group_is_made_and_changed_with_the_mouse_at_the_top() {
         interface.until("!document.querySelector('.group-card')");
         interface.right_click(".group-head");
         interface.until("document.querySelector('.group-card')");
-        interface.click(".group-card .button:not([type=submit])");
+        interface.click(".group-card .menu-item");
         browser.until("S.tabs.list.filter((tab) => tab.group !== null).length === 2");
         browser.close();
     }

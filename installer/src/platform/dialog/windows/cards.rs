@@ -1,240 +1,145 @@
-//! The page where the user chooses the styles: a picture of each one, that can be seen larger, a box to tick, and the
-//! demonstration.
-
-use windows::{
-    Win32::{
-        Graphics::Gdi::InvalidateRect, UI::Input::KeyboardAndMouse::EnableWindow,
-        UI::WindowsAndMessaging::SetWindowTextW,
-    },
-    core::{HSTRING, Result},
-};
+//! The real pictures of Brume: one on the card of each style, and the one that comes out of the hills.
 
 use super::{
-    Answer, Dialog,
+    Dialog,
     canvas::Canvas,
-    colors::Palette,
-    controls,
     look::Look,
-    page::{Area, Part, RING},
+    motion::Motion,
+    page::{Area, MARGIN, Measure, Page, Part, RING, choice_height},
     paint::{self, State},
-    pictures::Pictures,
-    window::Window,
+    pictures,
 };
-use crate::styles::Style;
 
-/// The texts of the page, in one language. Those that go by two are in the order of `Style::ALL`.
-pub struct StyleWords {
-    pub labels: [&'static str; 2],
-    /// Says to a screen reader what a press on the picture does.
-    pub pictures: [&'static str; 2],
-    pub trials: [&'static str; 2],
-    /// To see the pictures in the dark, then in the light.
-    pub shades: [&'static str; 2],
-    /// Without any style, with the first one, with the second one, then with both.
-    pub hints: [&'static str; 4],
-    pub face_to_face: &'static str,
-    pub back: &'static str,
+/// Cells of all the pages with pictures, on a screen that is high enough.
+pub const PAGE_HEIGHT: i32 = 336;
+/// Cells between both cards.
+const GAP: i32 = 12;
+const SMALLEST_PICTURE: i32 = 40;
+/// Cells between the shore and the picture that is out of the hills, then over this picture, then under the coast.
+const UNDER_PICTURE: i32 = 20;
+const OVER_PICTURE: i32 = 18;
+const UNDER_COAST: i32 = 118;
+/// The mist hides the picture little by little, between these heights over the shore, in cells.
+const MIST: (i32, i32) = (56, 24);
+/// Parts of the veil on a card that is not chosen, out of 255.
+const VEIL: u32 = 110;
+
+/// Width and height of a picture that has this width at most, and this height.
+fn fitted(width: i32, height: i32) -> (i32, i32) {
+    let (file_width, file_height) = pictures::size();
+    let width = width.min(height * file_width / file_height);
+    (width, width * file_height / file_width)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum StylePart {
-    Picture(Style),
-    Tick(Style),
-    Try(Style),
-    Shade,
-    Hint,
+/// Size of the picture in a window of this width in pixels, and of this height at most in cells: the same one on every page.
+pub fn rising_size(page_width: i32, cell: i32, tallest: i32) -> (i32, i32) {
+    let coast = tallest.min(PAGE_HEIGHT) - UNDER_COAST;
+    let height = (coast - UNDER_PICTURE - OVER_PICTURE) * cell;
+    fitted(page_width * 5 / 9, height)
 }
 
-/// What the page of the styles adds to a dialog.
-#[derive(Clone)]
-pub struct Cards {
-    pub words: &'static StyleWords,
-    pub can_try: bool,
-    /// Shows nothing but the pictures, as large as the screen allows.
-    pub is_large: bool,
-    ticked: [bool; 2],
-    is_dark: bool,
-    /// What was pressed, when it is not one of the buttons of the dialog.
-    pressed: Option<StylePart>,
-}
-
-impl Cards {
-    pub fn new(words: &'static StyleWords, chosen: &[Style], can_try: bool) -> Self {
-        Self {
-            words,
-            can_try,
-            is_large: false,
-            ticked: Style::ALL.map(|style| chosen.contains(&style)),
-            is_dark: Palette::of_system().is_dark,
-            pressed: None,
-        }
-    }
-
-    pub fn chosen(&self) -> Vec<Style> {
-        let is_ticked = |style: &Style| self.ticked[*style as usize];
-        Style::ALL.into_iter().filter(is_ticked).collect()
-    }
-
-    /// The style that the user wants to try, which is not an answer to the question.
-    pub fn trial(&self) -> Option<Style> {
-        match self.pressed {
-            Some(StylePart::Try(style)) => Some(style),
-            _ => None,
-        }
-    }
-
-    /// Whether the first button of the dialog can be pressed.
-    pub fn can_accept(&self) -> bool {
-        self.is_large || self.pressed.is_some() || self.ticked.contains(&true)
-    }
-
-    /// Leaves only the pictures. Gives the dialog that goes with them.
-    pub fn enlarge(&mut self, dialog: &Dialog) -> Dialog {
-        self.is_large = true;
-        Dialog {
-            title: self.words.face_to_face.into(),
-            text: String::new(),
-            check_box: None,
-            buttons: vec![self.words.back.into()],
-            ..dialog.clone()
-        }
-    }
-
-    /// Whether something else comes after this page, whatever the answer is.
-    pub fn is_followed(&self) -> bool {
-        self.is_large || self.pressed.is_some()
-    }
-
-    pub fn take_pressed(&mut self) -> Option<StylePart> {
-        self.pressed.take()
-    }
-
-    pub fn words_of(&self, part: StylePart) -> &'static str {
-        match part {
-            StylePart::Picture(style) => self.words.pictures[style as usize],
-            StylePart::Tick(style) => self.words.labels[style as usize],
-            StylePart::Try(style) => self.words.trials[style as usize],
-            StylePart::Shade => self.words.shades[usize::from(self.is_dark)],
-            StylePart::Hint => {
-                let [first, second] = self.ticked.map(usize::from);
-                self.words.hints[first + 2 * second]
-            }
-        }
-    }
-
-    /// Draws a control in a canvas of its size.
-    pub fn draw(
-        &self,
-        canvas: &mut Canvas,
-        look: &Look,
-        pictures: &Pictures,
-        (part, all): (StylePart, Area),
-        state: State,
-    ) {
-        let area = paint::background(canvas, look, all, state);
-        match part {
-            StylePart::Picture(style) => {
-                let (cell, palette) = (look.cell, &look.palette);
-                let border = if state.is_under_mouse {
-                    palette.lamp
-                } else {
-                    palette.line_strong
+/// Draws the picture, that the mist hides under the hills. The pixels of the mist are cells.
+pub fn draw_rising(
+    canvas: &mut Canvas,
+    look: &Look,
+    page: &Page,
+    picture: &[u32],
+    motion: &Motion,
+) {
+    /// How much mist takes each of the 4 by 4 cells, out of 16.
+    const GRAIN: [[i32; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+    let (cell, palette) = (look.cell, &look.palette);
+    let ((width, height), shore) = (page.picture, motion.shore());
+    let way = (height + UNDER_PICTURE * cell) as f32;
+    let area = Area {
+        x: page.width - MARGIN * cell - width,
+        y: shore - (way * motion.rise()) as i32,
+        width,
+        height,
+    };
+    canvas.fill(area.grown(cell), palette.line_strong);
+    canvas.picture(area, picture, (palette.surface, 0));
+    let (start, end) = (shore - MIST.0 * cell, shore - MIST.1 * cell);
+    let columns = area.width / cell + 3;
+    for line in 0..MIST.0 {
+        let y = start + line * cell;
+        let mist = 16 * (y - start) / (end - start);
+        for column in 0..columns {
+            let is_hidden = GRAIN[line as usize % 4][column as usize % 4] < mist;
+            if is_hidden && y >= area.y - cell {
+                let place = Area {
+                    x: area.x + (column - 1) * cell,
+                    y,
+                    width: cell,
+                    height: cell,
                 };
-                let inside = area.grown((RING - 1) * cell);
-                canvas.fill(inside, border);
-                let size = (area.width, area.height);
-                if let Some(picture) = pictures.get(style, self.is_dark, size) {
-                    copy(canvas, area, &picture);
-                }
+                canvas.fill(place, palette.surface);
             }
-            StylePart::Tick(_) => {
-                paint::choice(canvas, look, self.words_of(part), area, state, true);
-            }
-            StylePart::Try(_) | StylePart::Shade => {
-                paint::button(canvas, look, self.words_of(part), false, area, state);
-            }
-            // Windows draws the texts.
-            StylePart::Hint => {}
         }
     }
 }
 
-/// `picture` has the size of the area, which is in the canvas.
-fn copy(canvas: &mut Canvas, area: Area, picture: &[u32]) {
-    let width = canvas.size().0 as usize;
-    let lines = canvas.pixels().chunks_exact_mut(width);
-    let sources = picture.chunks_exact(area.width as usize);
-    for (line, source) in lines.skip(area.y as usize).zip(sources) {
-        line[area.x as usize..][..source.len()].copy_from_slice(source);
+impl Page {
+    /// Gives the end of the cards. `free` is the room for the pictures, in pixels.
+    pub fn add_cards(
+        &mut self,
+        dialog: &Dialog,
+        cell: i32,
+        top: i32,
+        free: i32,
+        measure: Measure,
+    ) -> i32 {
+        let width = (self.width - (2 * MARGIN + GAP) * cell) / 2;
+        let labels = (dialog.choices.iter()).map(|text| choice_height(text, width, cell, measure));
+        let label = labels.max().unwrap_or_default();
+        self.picture = fitted(width - 2 * cell, free.max(SMALLEST_PICTURE * cell));
+        let height = cell + self.picture.1 + label;
+        for index in 0..dialog.choices.len() {
+            let place = Area {
+                x: MARGIN * cell + index as i32 * (width + GAP * cell),
+                y: top,
+                width,
+                height,
+            };
+            self.controls
+                .push((Part::Choice(index), place.grown(RING * cell)));
+        }
+        top + height
     }
 }
 
-impl Window {
-    /// Shows the page of the styles and waits for the answer, or for a style to try. `cards` keeps what the user did.
-    pub fn ask_styles(&self, dialog: &Dialog, cards: &mut Cards) -> Result<Answer> {
-        let mut dialog = dialog.clone();
-        loop {
-            let answer = self.ask_with(&dialog, Some(cards))?;
-            if !matches!(cards.pressed, Some(StylePart::Picture(_))) {
-                return Ok(answer);
-            }
-            if let Some(check_box) = &mut dialog.check_box {
-                check_box.1 = answer.is_checked;
-            }
-            let picture = cards.pressed.take();
-            let large = cards.enlarge(&dialog);
-            self.ask_with(&large, Some(cards))?;
-            cards.is_large = false;
-            // The focus comes back where it was.
-            cards.pressed = picture;
-        }
+/// Draws a card in a canvas of its size: the picture, then the words.
+pub fn draw(
+    canvas: &mut Canvas,
+    look: &Look,
+    text: &str,
+    ((width, height), picture): ((i32, i32), Option<&[u32]>),
+    all: Area,
+    state: State,
+) {
+    let (cell, palette) = (look.cell, &look.palette);
+    let area = paint::background(canvas, look, all, state);
+    let (fill, border) = paint::choice_colors(palette, state);
+    canvas.card(area, cell, fill, border);
+    let place = Area {
+        x: area.x + (area.width - width) / 2,
+        y: area.y + cell,
+        width,
+        height,
+    };
+    if let Some(picture) = picture {
+        let veil = VEIL * (255 - state.checked) / 255 * (255 - state.light / 2) / 255;
+        canvas.picture(place, picture, (palette.surface, veil));
     }
-
-    pub fn click(&self, part: StylePart) {
-        if let Some(cards) =
-            (self.shown.borrow_mut().as_mut()).and_then(|shown| shown.cards.as_mut())
-        {
-            match part {
-                StylePart::Tick(style) => cards.ticked[style as usize] ^= true,
-                StylePart::Shade => cards.is_dark ^= true,
-                // A large picture only goes back.
-                StylePart::Picture(_) | StylePart::Try(_) if !cards.is_large => {
-                    cards.pressed = Some(part);
-                }
-                _ => {}
-            }
-        }
-        match part {
-            StylePart::Picture(_) | StylePart::Try(_) => self.press(Some(0)),
-            _ => self.refresh_cards(),
-        }
-    }
-
-    /// Shows what the user has chosen on the page of the styles.
-    pub fn refresh_cards(&self) {
-        let Some((cards, controls)) = (self.shown.borrow().as_ref())
-            .and_then(|shown| Some((shown.cards.clone()?, shown.controls.clone())))
-        else {
-            return;
-        };
-        for (part, control) in controls {
-            // SAFETY: plain calls on live windows. The text is zero-terminated and copied.
-            unsafe {
-                match part {
-                    Part::Style(StylePart::Tick(style)) => {
-                        controls::tick(control, cards.ticked[style as usize]);
-                    }
-                    Part::Style(part @ (StylePart::Shade | StylePart::Hint)) => {
-                        let _ = SetWindowTextW(control, &HSTRING::from(cards.words_of(part)));
-                    }
-                    Part::Button(0) => {
-                        let _ = EnableWindow(control, cards.can_accept());
-                    }
-                    Part::Style(StylePart::Picture(_)) => {}
-                    _ => continue,
-                }
-                let _ = InvalidateRect(Some(control), None, false);
-            }
-        }
-    }
+    let words = Area {
+        y: place.y + height,
+        height: area.height - cell - height,
+        ..area
+    };
+    let line = Area {
+        height: cell,
+        ..words
+    };
+    canvas.fill(line, border);
+    paint::choice(canvas, look, text, words, state.checked);
 }

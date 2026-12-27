@@ -18,6 +18,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use allowed::AllowedSites;
+pub use allowed::EVERY_SITE;
 
 use crate::storage::files::retry;
 

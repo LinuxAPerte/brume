@@ -393,3 +393,44 @@ fn a_kept_program_has_no_tick() {
     assert_ne!(icons[0], icons[1]);
     browser.close();
 }
+
+#[test]
+fn without_the_isolation_a_program_arrives_and_is_still_not_started() {
+    let site = Site::start(&[
+        (
+            "/a",
+            Page("<title>A</title><a id=exe href=/setup.exe>x</a><a id=msi href=/other.msi>x</a>"),
+        ),
+        ("/setup.exe", File),
+        ("/other.msi", File),
+    ]);
+    let profile = Profile::new("", json!({}));
+    let browser = profile.start();
+    let page = browser.open(&site.url("/a"));
+    page.click("#exe");
+    browser.until(&format!("{STATES} === 'dangerous'"));
+    // The file that waits for an answer still waits.
+    browser.set("isolateFiles", json!(false));
+    page.click("#msi");
+    browser.until("S.downloads.some((item) => item.name === 'other.msi' && item.state === 'done')");
+    let of = |name: &str, what: &str| {
+        browser.get(&format!(
+            "S.downloads.find((item) => item.name === '{name}').{what}"
+        ))
+    };
+    assert_eq!(of("setup.exe", "state"), json!("dangerous"));
+    // It is still a program: its button shows the folder, and its details say who made it.
+    assert_eq!(of("other.msi", "canHarm"), json!(true));
+    browser.until(
+        "S.downloads.find((item) => item.name === 'other.msi').inspection?.state === 'done'",
+    );
+    let path = profile.downloads().join("other.msi");
+    let mark = fs::read_to_string(format!("{}:Zone.Identifier", path.display())).unwrap();
+    assert!(
+        mark.contains("ZoneId=3") && !mark.contains("http"),
+        "{mark}"
+    );
+    // Brume asks before it leaves, since a file still waits. That one goes away.
+    browser.close_anyway();
+    assert_eq!(names(&profile.downloads()), ["other.msi"]);
+}

@@ -175,7 +175,7 @@ impl App {
 
     pub(super) fn erase_and_quit(&self) {
         let engine: PathBuf = self.paths.engine.clone();
-        let kept: Vec<_> = self.settings.kept_sites.iter().cloned().collect();
+        let kept = self.settings.sites_to_keep();
         let copies = self.paths.import.clone();
         let remote = self.queue.remote();
         thread::spawn(move || {

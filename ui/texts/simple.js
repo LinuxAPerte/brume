@@ -28,7 +28,10 @@ export const EN_SIMPLE = {
   "group.name": "Name of the group",
   "group.colour": "Colour",
   "group.add": "New tab in the group",
-  "group.save": "Save",
+  "group.done": "Done",
+  "group.create": "Create the group",
+  "group.right-click": "Right-click to change it",
+  "palette.groups": "Groups",
   "group.undo": "Ungroup the tabs",
   "group.close": "Close the group",
   "group.move": "Move to",
@@ -55,6 +58,7 @@ export const EN_SIMPLE = {
   "tab.reopen-short": "Reopen the last closed",
   "newtab.bookmarks": "Bookmarks",
   "newtab.welcome": "Welcome to Brume",
+  "newtab.updated": "Brume {version} is here",
   "newtab.resume": "Pick up again",
 };
 
@@ -86,7 +90,10 @@ export const FR_SIMPLE = {
   "group.name": "Nom du groupe",
   "group.colour": "Couleur",
   "group.add": "Nouvel onglet dans le groupe",
-  "group.save": "Enregistrer",
+  "group.done": "Terminé",
+  "group.create": "Créer le groupe",
+  "group.right-click": "Clic droit pour le modifier",
+  "palette.groups": "Groupes",
   "group.undo": "Dégrouper les onglets",
   "group.close": "Fermer le groupe",
   "group.move": "Déplacer vers",
@@ -113,5 +120,6 @@ export const FR_SIMPLE = {
   "tab.reopen-short": "Rouvrir le dernier fermé",
   "newtab.bookmarks": "Favoris",
   "newtab.welcome": "Bienvenue dans Brume",
+  "newtab.updated": "Brume {version} est là",
   "newtab.resume": "Reprendre",
 };

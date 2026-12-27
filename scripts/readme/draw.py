@@ -20,7 +20,7 @@ import gestures
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "docs/images/readme"
-NAMES = ["filters", "typed", "file", "erased", "installer", "smartscreen", "download-windows"]
+NAMES = ["filters", "typed", "file", "erased", "installer", "smartscreen", "download-windows", "watch"]
 NAMES = [f"{name}-{tongue}" for name in NAMES for tongue in ("fr", "en")]
 NAMES += [f"{name}-{tongue}{end}" for name in ("banner", "compare", "contribute", "download-linux") for tongue in ("fr", "en") for end in ("", "-dark")]
 NAMES += ["star-fr", "star-en", "share-fr", "share-en", "strip"]

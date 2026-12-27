@@ -21,7 +21,7 @@ function places({ id, group }, x, y) {
       icon: "x",
       run: () => send("group", { action: "move", tab: id, group: null }),
     },
-    { label: t("group.new"), icon: "plus", run: () => openPanel("group-edit", { tab: id, x, y }) },
+    { label: t("group.new"), icon: "plus", keys: group === null && `Alt ${t("key.shift")} G`, run: () => openPanel("group-edit", { tab: id, x, y }) },
   ];
 }
 

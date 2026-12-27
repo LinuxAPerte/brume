@@ -4,7 +4,7 @@ use std::{cell::RefCell, io::Cursor, rc::Rc};
 
 use crate::styles::Style;
 
-/// `tests/browser/demo.rs` makes them again with the real program.
+/// `tests/browser/portraits/sites.rs` makes them again with the real program.
 const FILES: [[&[u8]; 2]; 2] = [
     [
         include_bytes!("../../../../images/simple-light.png"),

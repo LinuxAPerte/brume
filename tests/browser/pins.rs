@@ -1,9 +1,11 @@
 //! What becomes of a pinned tab when its bookmark leaves, when its site is hidden, and when others move around it.
 
+use std::{thread, time::Duration};
+
 use serde_json::{Value, json};
 
 use crate::{
-    harness::{Browser, profile::Profile},
+    harness::{Browser, profile::Profile, wait_until},
     server::{Answer, Site},
 };
 
@@ -128,5 +130,78 @@ fn a_tab_at_the_top_goes_where_the_mouse_takes_it() {
     browser.until("S.tabs.list.map((tab) => tab.url.split('/').at(-1)).join('') === 'abdce'");
     drag(tab(&browser, "/d"), tab(&browser, "/e"));
     browser.until("S.tabs.list.map((tab) => tab.url.split('/').at(-1)).join('') === 'abced'");
+    browser.close();
+}
+
+/// Some sites have an icon for the day and another one for the night: the one of a pinned site must follow. An icon that
+/// counts messages must not stay on the disk.
+#[test]
+fn the_icon_of_a_pinned_site_follows_the_one_of_its_page() {
+    const DRAWN: &str = "<title>Lamp</title><link id=icon rel=icon><script>
+        function paint(color) {
+            const image = document.createElement('canvas');
+            image.width = image.height = 32;
+            const pen = image.getContext('2d');
+            pen.fillStyle = color;
+            pen.fillRect(0, 0, 32, 32);
+            document.getElementById('icon').href = image.toDataURL();
+        }
+        paint(sessionStorage.seen ? '#0000ff' : '#ff0000');
+        sessionStorage.seen = 1;
+        matchMedia('(prefers-color-scheme: dark)').onchange = () => paint('#ff00ff');
+    </script>";
+    let site = Site::start(&[("/a", Answer::Page(DRAWN))]);
+    let profile = Profile::new("", simple(json!({ "theme": "light" })));
+    let browser = profile.start();
+    let page = browser.open(&site.url("/a"));
+    browser.until("S.tabs.list.find((tab) => tab.url.endsWith('/a')).icon");
+    pin(&browser, "/a");
+    browser.until("S.tabs.pins[0]?.icon");
+    browser.run("new-tab");
+    let interface = browser.interface();
+    let shows = |red: u8, blue: u8| {
+        interface.until(&format!(
+            "(() => {{
+                const image = document.querySelector('.favourites img');
+                if (!image?.complete || !image.naturalWidth) return false;
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 1;
+                const pen = canvas.getContext('2d');
+                pen.drawImage(image, 0, 0, 1, 1);
+                const [red, , blue] = pen.getImageData(0, 0, 1, 1).data;
+                return red === {red} && blue === {blue};
+            }})()"
+        ));
+    };
+    shows(255, 0);
+
+    // Long after its arrival, the page only changes its own tab.
+    thread::sleep(Duration::from_millis(5200));
+    let icon = || browser.get("S.tabs.list.find((tab) => tab.url.endsWith('/a')).icon");
+    let counts_messages = || {
+        let (before, kept) = (icon(), browser.get("S.tabs.pins[0].icon"));
+        page.eval("paint('#00ff00'); 0");
+        wait_until("the icon of the tab", || icon() != before);
+        assert_eq!(browser.get("S.tabs.pins[0].icon"), kept);
+    };
+    counts_messages();
+    shows(255, 0);
+
+    // The page only knows the new theme once it is shown.
+    let select = |tab: Value| browser.send("select-tab", json!({ "id": tab }));
+    let (own, blank) = (
+        browser.get("S.tabs.list.find((tab) => tab.url.endsWith('/a')).id"),
+        browser.get("S.tabs.active"),
+    );
+    browser.set("theme", json!("dark"));
+    let before = icon();
+    select(own);
+    wait_until("the icon of the night", || icon() != before);
+    counts_messages();
+    select(blank);
+    shows(255, 255);
+
+    page.eval("location.reload(); 0");
+    shows(0, 255);
     browser.close();
 }

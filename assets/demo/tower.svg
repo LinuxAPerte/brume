@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice">
-<path fill="#f6c9cf" d="M0 0h800v400H0z"/><path fill="#8fd0d3" d="M0 0h800v190Q400 260 0 150z"/>
-<path fill="#d9d3c6" d="M430 400V120l130-60 130 60v280z"/><path fill="#b9b1a0" d="M560 60l130 60v280H560z"/>
-<g fill="#5f7f8f"><path d="M456 150h34v30h-34zM506 130h34v30h-34zM456 206h34v30h-34zM506 190h34v30h-34zM456 262h34v30h-34zM506 250h34v30h-34zM456 318h34v30h-34zM506 310h34v30h-34z"/></g>
-<g fill="#4c6674"><path d="M584 130h32v30h-32zM636 154h32v30h-32zM584 190h32v30h-32zM636 210h32v30h-32zM584 250h32v30h-32zM636 266h32v30h-32z"/></g>
-</svg>

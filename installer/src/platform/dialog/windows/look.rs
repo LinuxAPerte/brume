@@ -6,9 +6,8 @@ use windows::{
         Graphics::Gdi::{
             AddFontMemResourceEx, CLIP_DEFAULT_PRECIS, COLOR_BTNFACE, COLOR_GRAYTEXT,
             COLOR_HIGHLIGHT, COLOR_HIGHLIGHTTEXT, COLOR_WINDOW, COLOR_WINDOWTEXT, CreateFontW,
-            CreateSolidBrush, DEFAULT_CHARSET, DEFAULT_QUALITY, DeleteObject, FF_MODERN,
-            FIXED_PITCH, FONT_QUALITY, GetSysColor, HBRUSH, HFONT, NONANTIALIASED_QUALITY,
-            OUT_DEFAULT_PRECIS, SYS_COLOR_INDEX,
+            DEFAULT_CHARSET, DEFAULT_QUALITY, DeleteObject, FF_MODERN, FIXED_PITCH, FONT_QUALITY,
+            GetSysColor, HFONT, NONANTIALIASED_QUALITY, OUT_DEFAULT_PRECIS, SYS_COLOR_INDEX,
         },
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
@@ -99,14 +98,12 @@ fn query<T>(action: SYSTEM_PARAMETERS_INFO_ACTION, size: u32, answer: &mut T) ->
     .is_ok()
 }
 
-/// The fonts and the brushes for one size of the cells.
+/// The fonts for one size of the cells.
 pub struct Look {
     pub palette: Palette,
     /// Pixels of the screen on a side of a cell, which is the pixel of the drawings.
     pub cell: i32,
     fonts: [HFONT; 4],
-    /// The background of the texts, on the window and on a card.
-    pub brushes: [HBRUSH; 2],
 }
 
 impl Look {
@@ -123,13 +120,10 @@ impl Look {
             let name = w!("Atkinson Hyperlegible Mono");
             font(name, 7 * cell, weight, DEFAULT_QUALITY)
         };
-        // SAFETY: plain calls. `drop` deletes the brushes.
-        let brush = |color| unsafe { CreateSolidBrush(to_windows(color)) };
         Self {
             palette,
             cell,
             fonts: [title(11), title(22), text(400), text(700)],
-            brushes: [brush(palette.surface), brush(palette.raised)],
         }
     }
 
@@ -148,9 +142,6 @@ impl Drop for Look {
         unsafe {
             for font in self.fonts {
                 let _ = DeleteObject(font.into());
-            }
-            for brush in self.brushes {
-                let _ = DeleteObject(brush.into());
             }
         }
     }

@@ -7,9 +7,6 @@ mod canvas;
 #[cfg(windows)]
 #[path = "windows/cards.rs"]
 mod cards;
-#[cfg(windows)]
-#[path = "windows/cards_page.rs"]
-mod cards_page;
 #[cfg(all(windows, test))]
 #[path = "windows/cards_tests.rs"]
 mod cards_tests;
@@ -23,6 +20,9 @@ mod events;
 #[cfg_attr(windows, path = "windows/look.rs")]
 #[cfg_attr(target_os = "linux", path = "linux/look.rs")]
 mod look;
+#[cfg(windows)]
+#[path = "windows/motion.rs"]
+mod motion;
 mod page;
 mod paint;
 #[cfg(windows)]
@@ -40,10 +40,11 @@ use gtk::glib::BoolError as Error;
 use windows::core::Error;
 
 use art::Icon;
-#[cfg(windows)]
-pub use cards::{Cards, StyleWords};
 pub use progress::show_progress;
 use window::Window;
+
+#[cfg(windows)]
+use crate::styles::Style;
 
 type Result<T> = std::result::Result<T, Error>;
 
@@ -65,18 +66,37 @@ pub struct Fact {
     pub text: String,
 }
 
+/// The real pictures of Brume on a page.
+#[cfg(windows)]
+#[derive(Clone, Copy, PartialEq)]
+pub enum View {
+    None,
+    /// One on each choice, in the order of `Style::ALL`.
+    Choices,
+    /// One that comes out of the hills. A work shows it little by little.
+    Rising(Style),
+}
+
 #[derive(Clone)]
 pub struct Dialog {
     pub mood: Mood,
     pub title: String,
     pub text: String,
     pub facts: Vec<Fact>,
-    /// One of them can be chosen. The first one is chosen at the start.
+    #[cfg(windows)]
+    pub view: View,
+    /// One of them can be chosen.
     pub choices: Vec<String>,
+    /// The one that is chosen at the start, which is always the first one on Linux.
+    #[cfg(windows)]
+    pub chosen: usize,
     /// Text of the check box, and whether it is ticked at the start.
     pub check_box: Option<(String, bool)>,
     /// The first one answers to the Enter key.
     pub buttons: Vec<String>,
+    /// The one that has the keyboard at the start, which is always the first one on Linux.
+    #[cfg(windows)]
+    pub focused: usize,
 }
 
 #[derive(Debug, PartialEq)]
@@ -91,12 +111,6 @@ pub struct Answer {
 /// Shows the dialog and waits for the answer.
 pub fn ask(dialog: &Dialog) -> Result<Answer> {
     Window::open()?.ask(dialog)
-}
-
-/// Shows the page of the styles and waits for the answer, or for a style to try: see `Cards::trial`.
-#[cfg(windows)]
-pub fn ask_styles(dialog: &Dialog, cards: &mut Cards) -> Result<Answer> {
-    Window::open()?.ask_styles(dialog, cards)
 }
 
 /// Puts a text in the clipboard, where it stays as long as the window is open.

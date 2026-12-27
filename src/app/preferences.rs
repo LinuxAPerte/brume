@@ -51,6 +51,9 @@ pub(super) enum Change {
     Theme(Theme),
     Language(Language),
     Blocker(bool),
+    HoldTyped(bool),
+    IsolateFiles(bool),
+    ForgetSites(bool),
     HttpsOnly(bool),
     CleanLinks(bool),
     MemorySaver(MemorySaver),
@@ -166,12 +169,18 @@ impl App {
             }
             Change::TabLayout(layout) => self.settings.tab_layout = layout,
             Change::SidebarCollapsed(collapsed) => self.settings.sidebar_collapsed = collapsed,
-            Change::Welcomed(is_done) => self.settings.welcomed = is_done,
+            Change::Welcomed(is_done) => {
+                self.settings.welcomed = is_done;
+                self.settings.arrived = env!("CARGO_PKG_VERSION").into();
+            }
             Change::Theme(theme) => {
                 self.settings.theme = theme;
                 self.apply_theme();
             }
             Change::Language(language) => self.settings.language = language,
+            Change::HoldTyped(is_on) => self.settings.hold_typed = is_on,
+            Change::IsolateFiles(is_on) => self.settings.isolate_files = is_on,
+            Change::ForgetSites(is_on) => self.settings.forget_sites = is_on,
             Change::Blocker(on) => {
                 self.settings.blocker = on;
                 self.configure_blocker();

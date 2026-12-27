@@ -134,7 +134,7 @@ impl App {
         let long_parts: [LongPart; 3] = [
             (
                 "bookmarks",
-                self.bookmarks.revision(),
+                self.bookmarks.revision() + self.icons.revision(),
                 Self::bookmarks_state,
             ),
             ("vault", self.vault_revision, Self::vault_state),
@@ -293,7 +293,7 @@ impl App {
             "blocked": tab.blocked_total,
             "blockedHosts": tab.blocked,
             "blockerOff": has(&self.settings.unblocked_sites),
-            "kept": has(&self.settings.kept_sites),
+            "kept": !self.settings.forget_sites || has(&self.settings.kept_sites),
             "veiled": has(&self.settings.veiled_sites),
             "turbo": has(&self.settings.turbo_sites),
             "httpAllowed": has(&self.settings.http_sites),

@@ -12,7 +12,10 @@ use serde_json::{Value, json};
 
 use crate::{
     harness::{Browser, profile::Profile, wait_until},
-    server::{Answer::Page, Site},
+    server::{
+        Answer::{Image, Page},
+        Site,
+    },
     settings_pages::{in_each_style, open_settings},
 };
 
@@ -200,6 +203,30 @@ fn chosen_sites_arrive_from_chrome_which_is_not_touched() {
     }
     assert_eq!(files(&profile.browsers()), before);
     assert!(!profile.data().join("import").exists());
+    browser.close();
+}
+
+/// The icon tells which site was visited.
+#[test]
+fn an_import_that_is_undone_takes_its_icons_with_it() {
+    let site = Site::start(&[
+        (
+            "/",
+            Page("<title>Kept</title><link rel=icon href=/icon.png>"),
+        ),
+        ("/icon.png", Image),
+    ]);
+    let profile = Profile::new("", json!({}));
+    chrome(&profile, &site.url("/"));
+    let icons = || fs::read_dir(profile.data().join("icons")).map_or(0, Iterator::count);
+    let browser = profile.start();
+    preview(&browser);
+    let summary = confirm(&browser, &["127.0.0.1"]);
+    browser.open(&site.url("/"));
+    wait_until("the icon is kept", || icons() == 1);
+    browser.send("import", json!({ "step": "undo", "id": summary["id"] }));
+    browser.until("S.import.records.length === 0 && S.bookmarks.length === 0");
+    assert_eq!(icons(), 0);
     browser.close();
 }
 

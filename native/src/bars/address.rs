@@ -181,9 +181,14 @@ fn site_button(pen: &mut Pen<'_>, page: &Page, inside: Area, has_room: bool) -> 
 
 /// The shield: its icon, its name, how much it stopped, and whether it is off.
 pub fn shield(pen: &Pen<'_>, page: &Page) -> (&'static Icon, String, Option<String>, bool) {
-    if page.blocker_off || !pen.state.settings.blocker {
-        let name = pen.texts.get("blocker.off-here");
-        return (&icons::SHIELD_SLASH, name, None, true);
+    let is_on = pen.state.settings.blocker;
+    if page.blocker_off || !is_on {
+        let why = if is_on {
+            "blocker.off-here"
+        } else {
+            "blocker.off-everywhere"
+        };
+        return (&icons::SHIELD_SLASH, pen.texts.get(why), None, true);
     }
     let name = pen.texts.count("blocker.count", page.blocked);
     let count = (page.blocked > 0).then(|| page.blocked.to_string());

@@ -54,6 +54,8 @@ impl Profile {
         // The browser asks GitHub for its new versions when it starts: only `updates.rs` gives it an answer.
         let mut stored = json!({
             "downloadFolder": profile.downloads(), "language": "english", "updateCheck": false,
+            // Or each test would start under the mist of a new version.
+            "arrived": env!("CARGO_PKG_VERSION"),
         });
         if used::is_asked() {
             fs::write(&file, stored.to_string()).unwrap();

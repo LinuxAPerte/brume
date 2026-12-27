@@ -13,7 +13,7 @@ use crate::{
     privacy::{links, site::site_of},
 };
 
-/// A page that has just arrived still gives itself a title.
+/// A page that has just arrived still gives itself a title and an icon.
 const SETTLED: Duration = Duration::from_secs(5);
 /// Parameters of an address that a site often accepts only once. Those of a token are found by their name.
 const SINGLE_USE: [&str; 5] = ["code", "nonce", "otp", "session_id", "ticket"];
@@ -37,6 +37,8 @@ pub struct Work {
     /// The page changed its title while it was hidden.
     is_alive: bool,
     since: Option<Instant>,
+    /// The page has not changed its icon since the theme did. A hidden page only does it once it is shown.
+    is_in_new_theme: bool,
 }
 
 /// The way of a page to the tab.
@@ -122,7 +124,21 @@ impl Work {
 
     /// The title of a hidden page changed: it can be a message that arrives.
     pub fn title_changed(&mut self) {
-        self.is_alive |= self.since.is_some_and(|since| since.elapsed() > SETTLED);
+        self.is_alive |= self.has_settled();
+    }
+
+    /// What the page changes from now on is news, not what it is.
+    fn has_settled(&self) -> bool {
+        self.since.is_some_and(|since| since.elapsed() > SETTLED)
+    }
+
+    pub fn theme_changed(&mut self) {
+        self.is_in_new_theme = true;
+    }
+
+    /// Tells whether the icon that the page gives now is its own. Later, an icon counts messages.
+    pub fn takes_icon(&mut self) -> bool {
+        std::mem::take(&mut self.is_in_new_theme) || !self.has_settled()
     }
 
     /// The page is the answer to a form, or to an address used once: the engine would send it again to go back there.

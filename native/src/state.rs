@@ -215,6 +215,10 @@ pub struct Page {
     pub bubble: Option<Bubble>,
 }
 
+fn is_on() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -223,6 +227,8 @@ pub struct Settings {
     pub sidebar_collapsed: bool,
     pub blocker: bool,
     pub https_only: bool,
+    #[serde(default = "is_on")]
+    pub forget_sites: bool,
     pub mullvad: bool,
     pub proxy_host: String,
     pub proxy_port: u16,

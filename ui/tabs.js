@@ -138,9 +138,10 @@ export function newTabButton() {
 
 let shown = null;
 
-/** Keeps the active tab in sight when it changes. */
+/** Keeps the active tab in sight when it changes, or when the tabs go to another side. */
 export function followActiveTab() {
-  if (shown === state.tabs.active) return;
-  shown = state.tabs.active;
+  const place = `${state.settings.tabLayout} ${state.tabs.active}`;
+  if (shown === place) return;
+  shown = place;
   document.querySelector(".tab.is-active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }

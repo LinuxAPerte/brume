@@ -1,4 +1,4 @@
-//! Brume with its example pages, to try a style before the installation. It lives in a temporary folder, with its data,
+//! Brume with its short guide, to try a style before the installation. It lives in a temporary folder, with its data,
 //! and everything goes away when its window is closed.
 
 use std::{

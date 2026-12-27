@@ -11,8 +11,6 @@ use super::{Dialog, events, window::Window};
 
 /// Each step stays this long, even when its work takes less: nobody could read what was done.
 const STEP_TIME: Duration = Duration::from_millis(700);
-/// The bar reaches the end of the step a little sooner.
-const FILLING_TIME: Duration = Duration::from_millis(550);
 /// A work that fails sooner shows no step.
 const SHORT_WORK: Duration = Duration::from_millis(100);
 
@@ -33,9 +31,9 @@ impl Progress {
         }
     }
 
-    /// Part of the bar that is filled. Without animations, a step fills its part at once.
+    /// Part of the bar that is filled. It never stops during a quick work. Without animations, a step fills its part at once.
     pub fn filled(&self, is_animated: bool) -> f32 {
-        let part = self.since.elapsed().as_secs_f32() / FILLING_TIME.as_secs_f32();
+        let part = self.since.elapsed().as_secs_f32() / STEP_TIME.as_secs_f32();
         let part = if is_animated { part.min(1.0) } else { 1.0 };
         (self.step as f32 + part) / self.count as f32
     }

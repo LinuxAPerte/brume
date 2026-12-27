@@ -2,6 +2,7 @@
 //! `BRUME_PICTURES_SETTINGS` has the settings to change, in JSON, and `BRUME_PICTURES_SCALE` the scale of Windows.
 
 mod bars;
+mod tags;
 
 use std::{env, fmt::Write, fs, path::Path, thread, time::Duration};
 
@@ -420,34 +421,6 @@ fn the_settings_as_they_are() {
                 }
                 interface.eval("document.querySelector('.settings-head h1 button').click()");
                 interface.until("document.querySelector('.home-card')");
-            }
-        });
-    }
-}
-
-/// The pictures that the settings and the installer show of each style: Brume as it is, on its own page.
-#[test]
-#[ignore = "only makes pictures"]
-fn the_styles_side_by_side() {
-    for theme in ["dark", "light"] {
-        let window = json!({ "x": 0, "y": 0, "width": 1120, "height": 700, "maximized": false });
-        with_scene(json!({ "theme": theme, "window": window }), |scene| {
-            pin(scene, &PINNED[..3]);
-            scene.group("Week-end", &WEEKEND[..3]);
-            scene.group("Festival", &FESTIVAL);
-            fold(scene, &["Festival"]);
-            let last = scene.browser.get("S.tabs.list.at(-1).id");
-            scene.browser.send("select-tab", json!({ "id": last }));
-            scene.browser.until("S.page.kind === 'new-tab'");
-            for style in ["simple", "cells"] {
-                scene.browser.set("style", json!(style));
-                scene.save(&format!("{style}-{theme}"));
-                scene.browser.set("sidebarCollapsed", json!(true));
-                scene.save(&format!("{style}-narrow-{theme}"));
-                scene.browser.set("tabLayout", json!("horizontal"));
-                scene.save(&format!("{style}-top-{theme}"));
-                scene.browser.set("tabLayout", json!("vertical"));
-                scene.browser.set("sidebarCollapsed", json!(false));
             }
         });
     }

@@ -9,6 +9,7 @@ import { downloadsPanel } from "./downloads.js";
 import { afterTabs, beforeTabs } from "./drag.js";
 import { closeFind, findBar, openFind } from "./find.js";
 import { fullscreenNotice, reportNotice } from "./fullscreen.js";
+import { answer } from "./gestures.js";
 import { watchGivingButtons } from "./giving.js";
 import { language } from "./i18n.js";
 import { applyLook, fitCells, zoom } from "./look.js";
@@ -25,7 +26,7 @@ import { prompt } from "./prompts.js";
 import { fadeGone, remember } from "./leave.js";
 import { goToWantedSection, openSection, settingsPage, travel } from "./settings.js";
 import { bookmarksPanel } from "./bookmarks.js";
-import { column } from "./column.js";
+import { besideOf, column } from "./column.js";
 import { groupEdit, groupList } from "./groups.js";
 import { tabLook } from "./look-at.js";
 import { overview } from "./overview.js";
@@ -131,6 +132,7 @@ function draw() {
   followActiveTab();
   afterTabs();
   fadeGone();
+  answer();
   welcome();
   watchToast();
   reportNotice();
@@ -212,6 +214,10 @@ function report() {
 const OPENERS = {
   address: focusAddress,
   find: openFind,
+  "new-group": () => {
+    const { active } = state.tabs;
+    openPanel("group-edit", { tab: active, ...besideOf(document.querySelector(`.frame [data-tab="${active}"]`) ?? app) });
+  },
   // Shown by its own state.
   question: () => {},
   // Unlike the command of the user, it never closes the panel.

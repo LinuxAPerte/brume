@@ -160,3 +160,15 @@
     transition: box-shadow var(--glide);
   }
 }
+
+/* A protection that is turned off goes grey. */
+:is(.guard, .home-quick) > :is(.icon, .guard-scene) {
+  transition:
+    filter var(--glide),
+    opacity var(--glide);
+}
+
+:is(.guard, .home-quick).is-off > :is(.icon, .guard-scene) {
+  filter: grayscale(1);
+  opacity: 0.5;
+}

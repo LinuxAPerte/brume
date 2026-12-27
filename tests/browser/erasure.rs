@@ -118,6 +118,48 @@ fn only_the_data_of_kept_sites_stays() {
     assert_eq!(holders_of(&profile.data(), "keptmark"), [""; 0]);
 }
 
+/// The cache goes away in any case, and nothing is lost when Brume is cut.
+#[test]
+fn every_site_stays_until_the_user_wants_to_forget_again() {
+    let site = site();
+    let (kept, other) = (site.url_of(KEPT, "/s"), site.url_of(ERASED, "/s"));
+    let profile = Profile::new("", json!({ "forgetSites": false, "keptSites": [KEPT] }));
+    let browser = profile.start();
+    store(&browser, &kept, "keptmark");
+    store(&browser, &other, "erasedmark");
+    browser.close();
+    let without_cache = |name: &str| {
+        let mut expected = all(name);
+        expected[3] = json!(false);
+        expected
+    };
+    for name in ["keptmark", "erasedmark"] {
+        assert_eq!(
+            kinds_on_disk(&profile, name, ALL_KINDS),
+            KEPT_KINDS,
+            "{name}"
+        );
+    }
+    // The disk is not read again: the engine can press what it writes there.
+    let is_there = |browser: &Browser| {
+        assert_eq!(read(browser, &kept), without_cache("keptmark"));
+        assert_eq!(read(browser, &other), without_cache("erasedmark"));
+    };
+    let browser = profile.start();
+    is_there(&browser);
+    browser.kill();
+    let browser = profile.start();
+    is_there(&browser);
+    // The choice counts from this close.
+    browser.set("forgetSites", json!(true));
+    browser.close();
+    assert_eq!(holders_of(&profile.data(), "erasedmark"), [""; 0]);
+    let browser = profile.start();
+    assert_eq!(read(&browser, &kept), without_cache("keptmark"));
+    assert_eq!(read(&browser, &other), json!(["", null, null, false]));
+    browser.close();
+}
+
 #[test]
 fn a_killed_browser_is_cleaned_at_the_next_start() {
     let site = site();

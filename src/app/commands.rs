@@ -470,6 +470,7 @@ impl App {
             Action::Veil => self.toggle_veil(),
             Action::Bookmark => self.ask_for_bookmark(),
             Action::Bubble => self.open_bubble(),
+            Action::Group => self.turn_group(),
             Action::CutWire => self.cut_wire(),
             Action::Downloads => self.open_panel("downloads"),
             Action::Settings => self.open_settings(),

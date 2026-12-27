@@ -308,12 +308,20 @@ impl App {
         }
     }
 
-    /// The user did not ask to leave the site of this tab alone.
     pub(super) fn protects(&self, tab: &Tab) -> bool {
+        self.settings.blocker && !self.leaves_alone(tab)
+    }
+
+    /// What is typed in this tab stays in its page. The switch of the blocker does not change it, but the one of a site does.
+    pub(super) fn holds_typed(&self, tab: &Tab) -> bool {
+        self.settings.hold_typed && !self.leaves_alone(tab)
+    }
+
+    /// The user asked to leave the site of this tab alone.
+    fn leaves_alone(&self, tab: &Tab) -> bool {
         let next = tab.target.as_ref().map_or(&tab.url, |target| &target.url);
         let site = Url::parse(next).ok().and_then(|url| site_of(&url));
-        self.settings.blocker
-            && site.is_none_or(|site| !self.settings.unblocked_sites.contains(&site))
+        site.is_some_and(|site| self.settings.unblocked_sites.contains(&site))
     }
 
     fn count_blocked(&mut self, request: &Blocked) {

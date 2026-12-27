@@ -46,20 +46,24 @@ fn for_each_screen(check: impl Fn(Dialog, Dialog)) {
     };
     let (from, to, version) = ("0.1.0", "0.2.0", "0.2.0");
     let mut screens = vec![
-        Screen::Install { version, folder },
+        Screen::Install { version },
         Screen::Update { from, to },
         #[cfg(windows)]
         Screen::UpdateWithStyle { from, to },
         #[cfg(windows)]
         Screen::Styles {
             version,
-            folder,
+            chosen: Style::Simple,
+            can_try: true,
+            is_tried: false,
             is_update: false,
         },
         #[cfg(windows)]
         Screen::Styles {
             version,
-            folder,
+            chosen: Style::Pixel,
+            can_try: false,
+            is_tried: true,
             is_update: true,
         },
         #[cfg(windows)]
@@ -68,15 +72,20 @@ fn for_each_screen(check: impl Fn(Dialog, Dialog)) {
         Screen::Trial { is_open: true },
         #[cfg(windows)]
         Screen::TrialFailed(&fault),
-        #[cfg(windows)]
-        Screen::FirstStyle(&Style::ALL),
         Screen::InstallAgain { version },
         Screen::Downgrade { from, to },
         Screen::Installing(Step::Files),
         Screen::Installing(Step::Replacement),
         Screen::Installing(Step::Shortcuts),
         Screen::Installing(Step::Registration),
-        Screen::Installed { version },
+        Screen::Installed {
+            version,
+            is_update: false,
+        },
+        Screen::Installed {
+            version,
+            is_update: true,
+        },
         #[cfg(target_os = "linux")]
         Screen::NotReady {
             text: "sudo reason",

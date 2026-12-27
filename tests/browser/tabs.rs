@@ -111,6 +111,25 @@ fn the_layout_changes_without_a_restart() {
 }
 
 #[test]
+fn the_tab_in_use_stays_in_sight_when_the_tabs_go_to_the_top() {
+    let profile = Profile::new("", json!({}));
+    let browser = profile.start_with(&["--web"]);
+    for _ in 0..19 {
+        browser.send("run", json!({ "action": "new-tab" }));
+    }
+    browser.until("S.tabs.list.length === 20 && S.tabs.active === S.tabs.list[19].id");
+    browser.set("tabLayout", json!("horizontal"));
+    browser.interface().until(
+        "(() => {
+            const [bar, tab] = ['.tab-strip .tabs', '.tab-strip .tab.is-active']
+                .map((name) => document.querySelector(name)?.getBoundingClientRect());
+            return tab && tab.left >= bar.left - 1 && tab.right <= bar.right + 1;
+        })()",
+    );
+    browser.close();
+}
+
+#[test]
 fn a_second_start_hands_its_address_over() {
     let site = site();
     let profile = Profile::new("", json!({}));

@@ -2,6 +2,8 @@
 
 use std::{process::Command, sync::atomic::Ordering};
 
+#[cfg(windows)]
+use crate::trial;
 use crate::{
     conversation::Conversation,
     entry,
@@ -13,8 +15,6 @@ use crate::{
     screens::Screen,
     styles::{self, Style},
 };
-#[cfg(windows)]
-use crate::{platform::dialog::Cards, screens::style_words, trial};
 
 /// Before this version, Brume had only the style in pixels.
 const FIRST_WITH_STYLES: [u32; 2] = [0, 4];
@@ -24,6 +24,10 @@ pub fn run(places: &Places, package: &Package, styles: &[Style], user: &Conversa
     let Some(wanted) = offer(places, package, styles, user) else {
         return false;
     };
+    #[cfg(windows)]
+    if let Some(&style) = wanted.styles.first() {
+        user.style.set(style);
+    }
     let result = user.work(&Step::ALL.map(Screen::Installing), |patience, reached| {
         let reach = |step| reached.store(step as usize, Ordering::Relaxed);
         install::run(
@@ -53,8 +57,11 @@ pub fn run(places: &Places, package: &Package, styles: &[Style], user: &Conversa
     if !is_ready(places, user) {
         return true;
     }
-    let version = package.version;
-    if !user.is_quiet && user.ask(&Screen::Installed { version }, None).button == 0 {
+    let installed = Screen::Installed {
+        version: package.version,
+        is_update: wanted.is_update,
+    };
+    if !user.is_quiet && user.ask(&installed, None).button == 0 {
         open(places, user);
     }
     true
@@ -89,6 +96,8 @@ struct Wanted {
     has_desktop_shortcut: bool,
     /// Empty to change nothing. The first one is shown.
     styles: Vec<Style>,
+    /// Whether an older version is there.
+    is_update: bool,
 }
 
 /// Asks what to do. Nothing after a refusal.
@@ -109,25 +118,27 @@ fn offer(
     } else {
         styles
     };
+    let is_update = (installed.as_deref()).is_some_and(|from| numbers(from) < numbers(version));
     let wanted = |has_desktop_shortcut| Wanted {
         has_desktop_shortcut,
         styles: kept.to_vec(),
+        is_update,
     };
     if user.is_quiet {
         return Some(wanted(false));
     }
+    #[cfg(windows)]
+    user.style.set(match kept {
+        [style, ..] => *style,
+        [] => styles::shown(places),
+    });
     // An update leaves the desktop as the user arranged it, unless the box is ticked.
     let has_box = !places.desktop.exists() && folders::has_desktop_shortcuts();
     let shortcut = has_box.then_some(installed.is_none());
     #[cfg(windows)]
     match installed.as_deref() {
         None if !styles::has_settings(places) => {
-            let usual = if styles.is_empty() {
-                &[Style::Simple]
-            } else {
-                styles
-            };
-            return choose_styles(places, package, usual, shortcut, false, user);
+            return choose_style(package, styles, shortcut, false, user);
         }
         Some(from) if is_former && styles.is_empty() => {
             let screen = Screen::UpdateWithStyle { from, to: version };
@@ -135,17 +146,14 @@ fn offer(
             let shortcut = shortcut.and(Some(answer.is_checked));
             return match answer.button {
                 0 => Some(wanted(answer.is_checked)),
-                1 => choose_styles(places, package, &[Style::Pixel], shortcut, true, user),
+                1 => choose_style(package, &[Style::Pixel], shortcut, true, user),
                 _ => None,
             };
         }
         _ => {}
     }
     let screen = match installed.as_deref() {
-        None => Screen::Install {
-            version,
-            folder: &places.program,
-        },
+        None => Screen::Install { version },
         Some(installed) if installed == version => Screen::InstallAgain { version },
         Some(installed) if numbers(installed) > numbers(version) => Screen::Downgrade {
             from: installed,
@@ -160,54 +168,45 @@ fn offer(
     (answer.button == 0).then(|| wanted(answer.is_checked))
 }
 
-/// Shows the page of the styles, where those of `usual` are ticked, then asks which one comes first. Nothing after a
-/// refusal.
+/// Asks for the style, which can be tried first. Those that the user `has` stay in the settings. Nothing after a refusal.
 #[cfg(windows)]
-fn choose_styles(
-    places: &Places,
+fn choose_style(
     package: &Package,
-    usual: &[Style],
+    has: &[Style],
     shortcut: Option<bool>,
     is_update: bool,
     user: &Conversation,
 ) -> Option<Wanted> {
-    let screen = Screen::Styles {
-        version: package.version,
-        folder: &places.program,
-        is_update,
-    };
-    let mut cards = Cards::new(style_words(user.language), usual, trial::is_possible());
-    let mut shortcut = shortcut;
+    let can_try = trial::is_possible();
+    let mut chosen = has.first().copied().unwrap_or(Style::Simple);
+    let (mut shortcut, mut is_tried) = (shortcut, false);
     let answer = loop {
-        let answer = user.ask_styles(&screen, shortcut, &mut cards);
-        let Some(style) = cards.trial() else {
-            break answer;
+        let screen = Screen::Styles {
+            version: package.version,
+            chosen,
+            can_try,
+            is_tried,
+            is_update,
         };
-        shortcut = shortcut.and(Some(answer.is_checked));
+        let answer = user.ask(&screen, shortcut);
+        chosen = Style::ALL[answer.choice];
+        if !can_try || answer.button != 1 {
+            break answer;
+        }
+        (shortcut, is_tried) = (shortcut.and(Some(answer.is_checked)), true);
         let steps = [false, true].map(|is_open| Screen::Trial { is_open });
         let tried = user.work(&steps, |_, reached| {
-            trial::run(package, style, reached).map_err(Failure::Undone)
+            trial::run(package, chosen, reached).map_err(Failure::Undone)
         });
         if let Err(Failure::Undone(fault)) = tried {
             user.tell(&Screen::TrialFailed(&fault));
         }
     };
-    if answer.button != 0 {
-        return None;
-    }
-    let mut styles = cards.chosen();
-    // The one that the user already knows is offered first.
-    styles.sort_by_key(|style| !usual.contains(style));
-    if styles.len() > 1 {
-        let first = user.ask(&Screen::FirstStyle(&styles), None);
-        if first.button != 0 {
-            return None;
-        }
-        styles.swap(0, first.choice);
-    }
-    Some(Wanted {
+    let others = has.iter().copied().filter(|style| *style != chosen);
+    (answer.button == 0).then(|| Wanted {
         has_desktop_shortcut: answer.is_checked,
-        styles,
+        styles: [chosen].into_iter().chain(others).collect(),
+        is_update,
     })
 }
 

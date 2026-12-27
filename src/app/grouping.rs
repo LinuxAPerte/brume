@@ -79,7 +79,13 @@ pub(super) enum GroupCommand {
 impl App {
     pub(super) fn group_command(&mut self, command: GroupCommand) {
         match command {
-            GroupCommand::Move { tab, group } => self.tabs.put_in(tab, group),
+            GroupCommand::Move { tab, group } => {
+                self.tabs.put_in(tab, group);
+                // The user sees where the tab went, and it stays there once they leave it.
+                if let Some(group) = group {
+                    self.tabs.fold_group(group, false);
+                }
+            }
             GroupCommand::New { tab, name, colour } => {
                 let id = self.tabs.new_group(tab, &name);
                 if let Some(colour) = colour {
@@ -148,6 +154,19 @@ impl App {
             tab.group = None;
         }
         self.tabs.arrange();
+    }
+
+    /// Folds the group of the tab in use, or opens it. Without a group, the tab gets one.
+    pub(super) fn turn_group(&mut self) {
+        let Some(tab) = self.tabs.active().filter(|tab| tab.pin.is_none()) else {
+            return;
+        };
+        let Some(id) = tab.group else {
+            return self.open_panel("new-group");
+        };
+        let mut groups = self.tabs.groups().iter();
+        let is_folded = groups.any(|group| group.id == id && group.is_folded);
+        self.tabs.fold_group(id, !is_folded);
     }
 
     fn open_pin(&mut self, id: u32) {

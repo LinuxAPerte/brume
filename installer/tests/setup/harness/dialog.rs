@@ -1,7 +1,7 @@
 //! Finds the dialogs by the text of their buttons, and presses them.
 #![allow(unsafe_code)]
 
-use std::{env, path::Path};
+use std::{env, path::Path, thread, time::Duration};
 
 use windows::{
     Win32::{
@@ -166,6 +166,8 @@ impl Computer {
         let Some(folder) = env::var_os("BRUME_PICTURES") else {
             return;
         };
+        // The page appears little by little.
+        thread::sleep(Duration::from_millis(1500));
         self.desktop.run(|| {
             let mut size = RECT::default();
             // SAFETY: the rectangle outlives the call.

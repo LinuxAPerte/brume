@@ -4,11 +4,18 @@ use url::Url;
 
 use crate::privacy::site::{site_of, site_of_host};
 
+/// Alone in the list, it allows every site. No site can have this name, even one that the user types.
+pub const EVERY_SITE: &str = "/";
+
 pub struct AllowedSites<'a>(pub &'a [String]);
 
 impl AllowedSites<'_> {
+    fn has_site(&self, site: &String) -> bool {
+        self.0 == [EVERY_SITE] || self.0.contains(site)
+    }
+
     pub fn has_host(&self, host: &str) -> bool {
-        self.0.contains(&site_of_host(host))
+        self.has_site(&site_of_host(host))
     }
 
     /// `origin` must be written exactly like `https://host` or `https://host:port`. Everything else
@@ -17,7 +24,7 @@ impl AllowedSites<'_> {
         Url::parse(origin).is_ok_and(|url| {
             matches!(url.scheme(), "http" | "https")
                 && url.origin().ascii_serialization() == origin
-                && site_of(&url).is_some_and(|site| self.0.contains(&site))
+                && site_of(&url).is_some_and(|site| self.has_site(&site))
         })
     }
 
@@ -45,6 +52,19 @@ mod tests {
 
     fn allow(sites: &[&str]) -> Vec<String> {
         sites.iter().map(|site| site.to_string()).collect()
+    }
+
+    #[test]
+    fn every_site_is_still_a_site() {
+        let sites = allow(&[EVERY_SITE]);
+        let allowed = AllowedSites(&sites);
+        assert!(allowed.has_host("a.example.com") && allowed.has_origin("https://a.example.com"));
+        assert!(allowed.has_folder_origin("https_a.example.com_0"));
+        // What belongs to a site inside another one stays out, like for a chosen site.
+        assert!(!allowed.has_origin("https://a.example.com/^0https://b.example"));
+        assert!(!allowed.has_origin("devtools://devtools"));
+        // `https://*` is an address.
+        assert!(!AllowedSites(&allow(&["*"])).has_host("example.com"));
     }
 
     #[test]

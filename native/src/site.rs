@@ -103,10 +103,15 @@ pub fn lines(state: &State, texts: Texts) -> Vec<Line> {
         is_on: settings.blocker && !page.blocker_off,
         is_enabled: settings.blocker,
     };
+    let mut kept = line(Choice::Kept, "site.keep", page.kept);
+    if !settings.forget_sites {
+        kept.detail = texts.get("site.keep-all");
+        kept.is_enabled = false;
+    }
     let mut lines = vec![
         blocker,
         line(Choice::Turbo, "site.turbo", page.turbo),
-        line(Choice::Kept, "site.keep", page.kept),
+        kept,
         line(Choice::Veiled, "site.veil", page.veiled),
     ];
     if page.http_allowed && settings.https_only {

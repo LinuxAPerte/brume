@@ -3,8 +3,8 @@
 import { language } from "./i18n.js";
 
 const TEXTS = {
-  fr: "Démonstration : des pages d’exemple, sans Internet. Fermez la fenêtre pour revenir.",
-  en: "Demonstration: example pages, without the Internet. Close the window to go back.",
+  fr: "Démonstration : sans Internet, rien n’est installé. Fermez la fenêtre pour revenir.",
+  en: "Demonstration: without the Internet, nothing is installed. Close the window to go back.",
 };
 
 if (location.search === "?demo") {

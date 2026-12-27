@@ -63,12 +63,26 @@
   }
 
   .menu.is-branch {
-    top: -7px;
+    top: calc(-7px - var(--up));
     bottom: auto;
     left: calc(100% + 6px);
     width: max-content;
     min-width: 216px;
+    max-width: 320px;
     max-height: 60vh;
+  }
+
+  .menu.is-branch.is-before {
+    right: calc(100% + 6px);
+    left: auto;
+  }
+
+  .menu.is-branch.is-under {
+    top: 100%;
+    left: 24px;
+    z-index: 1;
+    min-width: 0;
+    max-width: calc(100% - 24px);
   }
 
   .menu-colour {
@@ -245,7 +259,7 @@
   .group-card {
     position: absolute;
     top: min(var(--y), 100% - 420px);
-    left: min(var(--x) + 8px, 100% - 360px);
+    left: max(8px, min(var(--x) + 8px, 100% - 360px));
     display: grid;
     gap: 6px;
     width: 340px;
@@ -272,8 +286,8 @@
   }
 
   .group-card.is-list {
-    left: min(var(--x) + 8px, 100% - 660px);
-    width: 640px;
+    left: max(8px, min(var(--x) + 8px, 100% - 660px));
+    width: min(640px, 100% - 16px);
   }
 
   .group-card header .icon-button + .icon-button {
@@ -345,28 +359,51 @@
   }
 
   .group-card.is-edit {
-    width: 260px;
+    top: max(8px, min(var(--y), 100% - 350px));
+    left: max(8px, min(var(--x), 100% - 312px));
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    width: 300px;
   }
 
   .group-card form {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-    margin-bottom: 4px;
+  }
+
+  .group-card.is-edit hr {
+    width: 100%;
+    margin: 10px 0 6px;
+    border: 0;
+    border-top: var(--border);
   }
 
   .group-colours {
-    display: flex;
-    gap: 12px;
-    padding: 2px 4px;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    justify-items: center;
+    padding: 4px 0;
   }
 
   .group-colours input {
     width: 22px;
     height: 22px;
     margin: 0;
+    transition:
+      scale var(--glide),
+      box-shadow var(--glide);
     border-radius: min(50%, var(--cut));
     background: var(--group);
     appearance: none;
+  }
+
+  .group-colours input:hover {
+    scale: 1.12;
+  }
+
+  .group-colours input:active {
+    scale: 0.9;
   }
 
   .group-colours input:checked {

@@ -26,6 +26,7 @@ const WORDS = {
     banner: ["Voici Brume.", "Un navigateur\nprivé et sécurisé."],
     windows: "Télécharger pour Windows",
     linux: "Télécharger pour Linux",
+    watch: "Voir le trailer",
     filters: ["Plus de\n<b>140 000</b> filtres\ncontre les pubs\net les pisteurs.", "", "PUB"],
     typed: ["Ce que tu tapes\nreste dans\nla page.", "Tant que tu n’as pas cliqué sur Envoyer.", "lea@exemple.fr"],
     file: ["Un fichier\ndangereux ne\nse lance jamais\ntout seul.", "Brume le met de côté\net te demande.", "facture\n.pdf.exe"],
@@ -53,6 +54,7 @@ const WORDS = {
     banner: ["Meet Brume.", "A private and\nsecure browser."],
     windows: "Download for Windows",
     linux: "Download for Linux",
+    watch: "Watch the trailer",
     filters: ["More than\n<b>140,000</b> filters\nagainst ads\nand trackers.", "", "AD"],
     typed: ["What you type\nstays in\nthe page.", "Until you click Send.", "lea@example.com"],
     file: ["A dangerous\nfile never\nstarts by itself.", "Brume sets it aside\nand asks you.", "invoice\n.pdf.exe"],
@@ -140,6 +142,13 @@ function button(text, background, color = PAPER) {
   Object.assign(image.style, { font: "700 68px/170px Sans", letterSpacing: "-.035em" });
   image.textContent = text;
   cut(image);
+}
+
+function watch() {
+  button(words.watch, BLUE);
+  const mark = { width: "44px", height: "52px", marginRight: "30px", background: PAPER };
+  image.prepend(document.createElement("i"));
+  Object.assign(image.firstChild.style, mark, { position: "static", display: "inline-block", clipPath: "polygon(0 0, 100% 50%, 0 100%)" });
 }
 
 function contribute() {
@@ -344,6 +353,7 @@ await {
   banner: () => banner(2560, 1000),
   share: () => banner(1280, 640),
   "download-windows": () => button(words.windows, BLUE),
+  watch: () => watch(),
   "download-linux": () => (dark ? button(words.linux, PAPER, INK) : button(words.linux, INK)),
   compare, contribute, star, filters, typed, file, erased, installer, smartscreen, strip,
 }[name]();

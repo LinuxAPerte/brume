@@ -11,14 +11,14 @@ use crate::{
     platform::{
         dialog::{
             Dialog, Fact, Mood,
-            art::{ICON_COOKIE, ICON_EYE_SLASH, ICON_SHIELD_CHECK, ICON_SUITCASE, ICON_TUNNEL},
+            art::{ICON_COOKIE, ICON_EYE_SLASH, ICON_SHIELD_CHECK},
         },
         folders,
     },
     uninstall::Report,
 };
 #[cfg(windows)]
-use crate::{platform::dialog::StyleWords, styles::Style};
+use crate::{platform::dialog::View, styles::Style};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Language {
@@ -53,7 +53,6 @@ impl Language {
 pub enum Screen<'a> {
     Install {
         version: &'a str,
-        folder: &'a Path,
     },
     Update {
         from: &'a str,
@@ -65,23 +64,23 @@ pub enum Screen<'a> {
         from: &'a str,
         to: &'a str,
     },
-    /// The page of the styles, which goes with `style_words`, and which is also the offer to install.
+    /// The choice of the style, which is also the offer to install. The button in the middle opens the chosen one.
     #[cfg(windows)]
     Styles {
         version: &'a str,
-        folder: &'a Path,
+        chosen: Style,
+        can_try: bool,
+        /// Back from a trial.
+        is_tried: bool,
         is_update: bool,
     },
-    /// While Brume shows its example pages.
+    /// While Brume is open for a trial.
     #[cfg(windows)]
     Trial {
         is_open: bool,
     },
     #[cfg(windows)]
     TrialFailed(&'a Fault),
-    /// Which one of these styles is shown at the start.
-    #[cfg(windows)]
-    FirstStyle(&'a [Style]),
     InstallAgain {
         version: &'a str,
     },
@@ -92,6 +91,7 @@ pub enum Screen<'a> {
     Installing(Step),
     Installed {
         version: &'a str,
+        is_update: bool,
     },
     /// Installed, but this computer lacks something. The text says what, and has the command to type if there is one.
     #[cfg(target_os = "linux")]
@@ -139,8 +139,9 @@ struct Offers {
     desktop_shortcut: &'static str,
     /// What Brume does for the privacy of the user.
     promises: [&'static str; 3],
-    /// What to look at once it is installed.
-    first_steps: [&'static str; 3],
+    /// In the order of `Style::ALL`.
+    #[cfg(windows)]
+    styles: [&'static str; 2],
 }
 
 impl Screen<'_> {
@@ -153,23 +154,13 @@ impl Screen<'_> {
         let choices = match self {
             Self::Uninstall { has_data: true } => offers.data_choices.to_vec(),
             #[cfg(windows)]
-            Self::FirstStyle(styles) => {
-                let labels = style_words(language).labels;
-                styles.iter().map(|&style| labels[style as usize]).collect()
-            }
+            Self::Styles { .. } => offers.styles.to_vec(),
             _ => Vec::new(),
         };
         let facts = match self {
-            Self::Install { .. }
-            | Self::Update { .. }
-            | Self::InstallAgain { .. }
-            | Self::Installing(_) => Some((
+            Self::Install { .. } | Self::Update { .. } | Self::InstallAgain { .. } => Some((
                 [&ICON_EYE_SLASH, &ICON_SHIELD_CHECK, &ICON_COOKIE],
                 offers.promises,
-            )),
-            Self::Installed { .. } => Some((
-                [&ICON_SUITCASE, &ICON_SHIELD_CHECK, &ICON_TUNNEL],
-                offers.first_steps,
             )),
             _ => None,
         };
@@ -185,11 +176,37 @@ impl Screen<'_> {
                     text: text.to_owned(),
                 })
                 .collect(),
+            #[cfg(windows)]
+            view: match self {
+                Self::Styles { .. } => View::Choices,
+                _ => View::None,
+            },
             choices: choices.into_iter().map(str::to_owned).collect(),
+            #[cfg(windows)]
+            chosen: match self {
+                Self::Styles { chosen, .. } => *chosen as usize,
+                _ => 0,
+            },
             check_box: has_desktop_shortcut
                 .map(|is_ticked| (offers.desktop_shortcut.to_owned(), is_ticked)),
             buttons: words.buttons.iter().map(|&text| text.to_owned()).collect(),
+            #[cfg(windows)]
+            focused: usize::from(matches!(self, Self::Styles { is_tried: true, .. })),
         }
+    }
+
+    /// Whether the page shows Brume as it will be, or as it is.
+    #[cfg(windows)]
+    pub fn shows_brume(&self) -> bool {
+        matches!(
+            self,
+            Self::Install { .. }
+                | Self::Update { .. }
+                | Self::UpdateWithStyle { .. }
+                | Self::InstallAgain { .. }
+                | Self::Installing(_)
+                | Self::Installed { .. }
+        )
     }
 
     fn mood(&self) -> Mood {
@@ -201,8 +218,6 @@ impl Screen<'_> {
             Self::Installed { .. } => Mood::Happy,
             #[cfg(windows)]
             Self::UpdateWithStyle { .. } | Self::Styles { .. } => Mood::Welcoming,
-            #[cfg(windows)]
-            Self::FirstStyle(_) => Mood::Asking,
             #[cfg(windows)]
             Self::Trial { .. } => Mood::Working,
             #[cfg(windows)]
@@ -223,14 +238,6 @@ impl Screen<'_> {
             | Self::NoUserFolder
             | Self::WrongOption(_) => Mood::Sad,
         }
-    }
-}
-
-#[cfg(windows)]
-pub fn style_words(language: Language) -> &'static StyleWords {
-    match language {
-        Language::English => &english::STYLES,
-        Language::French => &french::STYLES,
     }
 }
 

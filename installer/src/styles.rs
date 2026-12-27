@@ -1,5 +1,7 @@
 //! The styles of Brume. Brume keeps the choice in its own settings: the installer only tells it.
 
+#[cfg(windows)]
+use std::fs;
 use std::{
     io,
     process::Command,
@@ -45,6 +47,18 @@ pub fn from_option(code: &str) -> Option<Vec<Style>> {
 /// Whether Brume already knows how the user wants it.
 pub fn has_settings(places: &Places) -> bool {
     places.data.join("settings.json").exists()
+}
+
+/// The style that Brume shows. A user without settings is offered the first one.
+#[cfg(windows)]
+pub fn shown(places: &Places) -> Style {
+    let settings = fs::read_to_string(places.data.join("settings.json")).unwrap_or_default();
+    let words: String = settings.split_whitespace().collect();
+    if words.contains(r#""style":"cells""#) {
+        Style::Pixel
+    } else {
+        Style::Simple
+    }
 }
 
 /// Tells the installed Brume what the user chose. It will show the first one. Nothing is done without a choice.

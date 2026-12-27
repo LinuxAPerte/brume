@@ -106,7 +106,7 @@ let isDrawnAhead = false;
 
 /**
  * The graphics card prepares what it draws for the first time. The page with the most to prepare stood still for 200 ms
- * as it opened: it is drawn once before, too faint to be seen.
+ * as it opened: it is drawn once before, too faint to be seen, piece after piece so that nothing else stands still.
  */
 async function drawAhead() {
   if (isDrawnAhead || view.section || state.page?.kind !== "settings" || !mayMove()) return;
@@ -117,9 +117,16 @@ async function drawAhead() {
   box.ariaHidden = "true";
   render(box, [h("div", { class: "settings-body" }, lookPage())]);
   for (const input of box.querySelectorAll("input")) input.removeAttribute("name");
+  const parts = [...box.querySelectorAll(".look-page > div > *, .picture-choice, .accents > *, .rows > *")];
+  for (const part of parts) part.style.display = "none";
   document.body.append(box);
-  await Promise.all([...box.querySelectorAll("img")].map((image) => image.decode().catch(() => {})));
-  for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+  const frame = () => new Promise(requestAnimationFrame);
+  for (const part of parts) {
+    if (view.section || state.page?.kind !== "settings") break;
+    part.style.display = "";
+    await Promise.all([...part.querySelectorAll("img")].map((image) => image.decode().catch(() => {})));
+    for (let count = 0; count < 3; count++) await frame();
+  }
   box.remove();
 }
 

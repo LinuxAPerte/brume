@@ -315,7 +315,7 @@ impl App {
         }
     }
 
-    pub(super) fn apply_theme(&self) {
+    pub(super) fn apply_theme(&mut self) {
         let (scheme, dark) = match self.settings.theme {
             Theme::System => (ColorScheme::System, shell::prefers_dark()),
             Theme::Light => (ColorScheme::Light, false),
@@ -335,6 +335,9 @@ impl App {
         let page = self.tabs.iter().find_map(|tab| tab.view.as_ref());
         for view in page.into_iter().chain(&self.interface) {
             view.set_color_scheme(scheme);
+        }
+        for tab in self.tabs.iter_mut() {
+            tab.work.theme_changed();
         }
     }
 
@@ -380,7 +383,7 @@ impl App {
 
     fn wait_for_exit(&self) {
         let is_all_erased =
-            self.engine.phase == Phase::Leaving && self.settings.kept_sites.is_empty();
+            self.engine.phase == Phase::Leaving && self.settings.sites_to_keep().is_empty();
         // Its process is gone: nothing is left to write, and only an answer about a view is still awaited.
         let is_over = self.engine.is_gone && self.engine.phase == Phase::Restarting;
         let is_unused = self.engine.process.is_none() || is_over;

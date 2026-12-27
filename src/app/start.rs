@@ -123,6 +123,7 @@ pub fn start(mut options: StartOptions) -> Result<Ended, String> {
         // Its own folders, which go away with it.
         settings.download_folder = Some(data_dir.clone());
         settings.welcomed = true;
+        settings.arrived = env!("CARGO_PKG_VERSION").into();
         options.browsers_dir = Some(data_dir.join("browsers"));
     }
     let language = settings.language;
@@ -316,7 +317,7 @@ impl App {
         self.engine.is_preparing = true;
         let engine = self.paths.engine.clone();
         let blocker = self.blocker.folder().clone();
-        let kept: Vec<_> = self.settings.kept_sites.iter().cloned().collect();
+        let kept = self.settings.sites_to_keep();
         let (remote, blocker_remote) = (self.queue.remote(), self.queue.remote());
         thread::spawn(move || {
             let prepared = panic::catch_unwind(|| blocker::prepare(&blocker));

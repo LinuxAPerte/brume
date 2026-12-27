@@ -91,8 +91,8 @@ export function sitePanel() {
       option(
         "site-kept",
         t("site.keep"),
-        t(page.kept ? "site.keep-on" : "site.keep-off"),
-        toggle("site-kept", page.kept, setSite("kept"), { disabled: isLinux() }),
+        t(state.settings.forgetSites ? (page.kept ? "site.keep-on" : "site.keep-off") : "site.keep-all"),
+        toggle("site-kept", page.kept, setSite("kept"), { disabled: isLinux() || !state.settings.forgetSites }),
       ),
       option(
         "site-veil",

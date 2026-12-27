@@ -1,9 +1,8 @@
 //! The demonstration that the installer opens: nothing goes out, and nothing of the user is read.
 
 use std::{
-    env, fs,
+    fs,
     net::UdpSocket,
-    path::Path,
     process::Command,
     thread,
     time::{Duration, Instant},
@@ -37,6 +36,15 @@ const TRIES: &str = "(async () => {
   await late();
   return true;
 })()";
+
+const GUIDE: &str = "https://guide.example/onglets";
+
+/// The first page of the guide, instead of the one of Brume.
+fn show_the_guide(browser: &Browser) {
+    let guide = browser.get("S.tabs.list[0].id");
+    browser.send("select-tab", json!({ "id": guide }));
+    browser.loaded(GUIDE);
+}
 
 /// Tries everything from the page on the screen, whose address is given.
 fn try_everything(browser: &Browser, address: &str, site: &Site, call: &UdpSocket) {
@@ -75,7 +83,8 @@ fn nothing_leaves_the_demonstration() {
     let (unreached, call) = site();
     let profile = Profile::new("", json!({ "httpsOnly": false }));
     let browser = profile.start_with(&["--demo", "--style", "simple"]);
-    try_everything(&browser, "https://cotesauvage.example/", &unreached, &call);
+    show_the_guide(&browser);
+    try_everything(&browser, GUIDE, &unreached, &call);
     // What the user types: an address, and words for a search engine.
     for (input, address) in [
         (unreached.url("/"), unreached.url("/")),
@@ -111,7 +120,7 @@ fn nothing_leaves_the_demonstration() {
 fn the_demonstration_opens_no_file() {
     let profile = Profile::new("", json!({}));
     let browser = profile.start_with(&["--demo", "--style", "simple"]);
-    browser.loaded("https://cotesauvage.example/");
+    show_the_guide(&browser);
     let file = profile.data().join("local.html");
     fs::write(&file, "<title>Secret</title>").unwrap();
     for file in [file.to_str().unwrap(), r"\\192.0.2.204\a\b.html"] {
@@ -136,17 +145,17 @@ fn the_demonstration_shows_its_pages_and_says_what_it_is() {
     wait_until("the pages of the demonstration", || {
         browser.get("S.tabs.list.map((tab) => tab.title)")
             == json!([
-                "Deux jours au bout du ponton",
-                "124 logements pour ce week-end",
-                "Le tour des dunes",
-                "Départs de Lannivel",
-                "Budget du festival",
+                "Ranger ses onglets",
+                "Ce que Brume protège",
+                "Changer le style",
+                "",
             ])
     });
-    browser.until("S.tabs.list.every((tab) => tab.icon)");
+    browser.until("S.page.kind === 'new-tab'");
+    browser.until("S.tabs.list.every((tab) => tab.icon || tab.kind === 'new-tab')");
     assert_eq!(
         browser.get("S.tabs.groups.map((group) => group.name)"),
-        json!(["Week-end", "Festival"])
+        json!(["Découvrir Brume"])
     );
     let banner = "document.querySelector('.demo-banner')";
     browser.until(&format!("{banner}.textContent.startsWith('Démonstration')"));
@@ -162,50 +171,4 @@ fn the_demonstration_shows_its_pages_and_says_what_it_is() {
 
     let browser = profile.start();
     assert_eq!(browser.get(banner), json!(null));
-}
-
-/// `picture` is a file of Windows: the last line comes first, and blue before red.
-fn save(picture: &[u8], path: &Path) {
-    let number = |at: usize| u32::from_le_bytes(picture[at..at + 4].try_into().unwrap());
-    let (width, height) = (number(18), number(22));
-    let pixels = &picture[picture.len() - (width * height * 4) as usize..];
-    let lines = pixels.chunks_exact(width as usize * 4).rev();
-    let colours: Vec<u8> = lines
-        .flat_map(|line| line.as_chunks().0)
-        .flat_map(|&[blue, green, red, _]| [red, green, blue])
-        .collect();
-    let mut file = png::Encoder::new(fs::File::create(path).unwrap(), width, height);
-    file.set_color(png::ColorType::Rgb);
-    file.set_compression(png::Compression::High);
-    file.write_header()
-        .unwrap()
-        .write_image_data(&colours)
-        .unwrap();
-}
-
-#[test]
-#[ignore = "only makes the pictures of the README"]
-fn the_pictures_of_the_readme() {
-    let folder = env::var_os("BRUME_PICTURES").expect("the folder of the pictures");
-    // Once in each language.
-    let language = env::var("BRUME_LANGUAGE").unwrap_or("french".into());
-    for style in ["simple", "pixel"] {
-        for theme in ["light", "dark"] {
-            let window =
-                json!({ "x": 0, "y": 0, "width": 1600, "height": 1000, "maximized": false });
-            let settings = json!({ "language": language, "theme": theme, "window": window });
-            let profile = Profile::new("", settings);
-            let browser = profile.start_with(&["--demo", "--style", style, "--scale", "1.25"]);
-            browser.until("S.tabs.list.every((tab) => tab.icon && !tab.loading)");
-            // The page says itself what the picture is.
-            browser.interface().eval(
-                "document.querySelector('.demo-banner').remove(), window.dispatchEvent(new Event('resize'))",
-            );
-            // The end of what moves in the interface.
-            thread::sleep(Duration::from_secs(2));
-            let path = Path::new(&folder).join(format!("{style}-{theme}.png"));
-            save(&browser.picture(), &path);
-            browser.close();
-        }
-    }
 }

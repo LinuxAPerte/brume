@@ -19,6 +19,23 @@ Known, open, and not started: tell in an issue that you take one.
 | Fast bars | The preview of a tab, the closed tabs, the groups in the menu of a tab and "All tabs" in the main menu are missing. Three comparisons that `cargo test` leaves out stay red until then: `same_menus::the_main_menu_is_the_same`, `same_menus::the_menu_of_a_tab_is_the_same` and `same_palette::the_palette_is_the_same` |
 | Memory in the Pixel style | Its drawings take about 50 MB more in the process that draws |
 
+## Version 0.4.4
+
+| Step | Content | Status |
+| --- | --- | --- |
+| Card of a group | Everything holds in it, its changes show at once, and a menu waits for the mouse to reach its other lines | done |
+| Shortcut of the groups | `Alt+Shift+G` makes a group or folds it, and `Ctrl+K` finds the groups | done |
+| Protections | Block, hold, isolate and forget each have a switch | done |
+| Movements | The star, the button to load again, the downloads and the labels answer what has just happened | done |
+| New version | The mist of the first opening shows once after each update | done |
+| Installer | One question, the style, with a real picture of each. Brume comes out of the hills while it is installed, and the hills move | done on Windows |
+| Trial of a style | It opens the start page of Brume and a short guide, instead of invented sites | done on Windows |
+| Pictures | Those of the installer, of the settings and of the styles in the README show Brume on real public sites | done |
+| Icon of a bookmark | It follows the one of its site, which can be dark by day and light by night | done |
+| Blue screen of Windows | The README has a drawing of it: no program could take its picture | to do |
+| Fast bars | They have neither this mist nor the groups in `Ctrl+K` | to do |
+| First opening of the settings | In the Simple style, one stop of about 190 ms, whose cause is unknown | to do |
+
 ## Version 0.4.3
 
 | Step | Content | Status |
@@ -49,7 +66,7 @@ Known, open, and not started: tell in an issue that you take one.
 | --- | --- | --- |
 | Simple style | Tabs in groups on the side, pinned sites, all the tabs at once, a colour to choose, settings by pages | done |
 | Pixel style | The same parts as the simple one with its own look, and its size, letters and icons to choose | done |
-| Installer | The choice of the style with real pictures, and a trial with example pages and without the network | done on Windows |
+| Installer | The choice of the style with real pictures, and a trial with a short guide and without the network | done on Windows |
 | New versions | Announced by Brume, checked with a signature, installed after a click | done on Windows; on Linux, the page of the version opens |
 | Bars drawn in Rust | The bar and the column of the Simple style | in progress, behind an option |
 

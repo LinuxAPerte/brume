@@ -8,6 +8,7 @@ import { openSection } from "./settings.js";
 
 const run = (action) => () => send("run", { action });
 const always = () => true;
+const activeTab = () => state.tabs.list.find((tab) => tab.id === state.tabs.active);
 const hasPage = () => state.page?.kind === "page";
 
 /** `keys` is only shown. */
@@ -18,6 +19,7 @@ export const ACTIONS = [
   { name: "reload", icon: "arrow-clockwise", keys: "Ctrl R", when: hasPage },
   { name: "bookmark", icon: "star", keys: "Ctrl D", when: hasPage },
   { name: "bubble", icon: "bubble", keys: "Ctrl Maj B", when: () => isLinux() && hasPage() },
+  { name: "group", icon: "group", keys: "Alt Maj G", when: () => activeTab()?.pin === null },
   { name: "find", icon: "file-magnifying-glass", keys: "Ctrl F", when: showsPage },
   { name: "print", icon: "printer", keys: "Ctrl P", when: showsPage },
   { name: "fullscreen", icon: "corners-out", keys: "F11" },
@@ -75,6 +77,10 @@ export function label(name) {
     return t(settings.tabLayout === "vertical" ? "action.layout-top" : "action.layout-side");
   }
   if (name === "blocker") return t(settings.blocker ? "action.blocker-off" : "action.blocker-on");
+  if (name === "group") {
+    const group = state.tabs.groups.find((known) => known.id === activeTab()?.group);
+    return t(group ? (group.isFolded ? "group.unfold" : "group.fold") : "group.new");
+  }
   if (name === "veil" && state.window.veil === "window") return t("action.veil-off");
   if (name === "bookmark" && state.page?.bookmark) return t("action.bookmark-edit");
   return t(`action.${name}`);

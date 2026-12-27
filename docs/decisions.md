@@ -680,7 +680,7 @@ request back and says who was about to receive it.
 - The texts stay in memory, are never written, and never reach the interface. The notice keeps the same site
   until the user answers. It names the most serious kind of text, and only this kind is let through, to this site
   only, for one tab: a password never leaves behind an address. The switch of the blocker for a site also turns
-  this off.
+  this off. The switch of the blocker for every site does not: this one has its own (decision 75).
 
 What it does not see: a message that the engine does not show to Brume, a text that the page hides well enough, for example
 by encrypting it, the first five characters, and what is typed in the very instant when a page opens a window or when its tab
@@ -1014,15 +1014,42 @@ what is under it: `ui/presses.js`.
 The page of the appearance stood still for 183 to 229 ms the first time that it opened in a session: the graphics card prepares
 each kind of drawing when it first meets it. Keeping the caches of the engine from one session to the next changed nothing, so they
 are still erased. Once the settings are open and quiet, this page is drawn a first time at an opacity of 1 %: the longest stop is
-then 17 ms in the Pixel style and 54 ms in the Simple one. The circle of a new style waits for regular frames for the same reason.
+then 17 ms in the Pixel style and 54 ms in the Simple one. That first drawing itself stopped the movements of the page on
+screen for 246 and 300 ms. Since version 0.4.4 it goes piece after piece, and the longest stop is about 100 ms. The circle of a new style waits for regular frames for the same reason.
 
 The movements of the Pixel style went by steps, on purpose. Seen next to each other at 60 frames a second, they looked like a slow
 program: only the drawn sprites keep their steps. `everything_glides_without_jerks` reads each movement and refuses a step, or more
 than 260 ms.
 
-## 74. The first opening is a choice of the settings
+## 74. The first opening, and the one of each version, are in the settings
 
-`welcomed` is false only when Brume writes its settings for the first time. A file of an older version does not have the field, and
-its user is not welcomed again. The installer writes the file before the first opening, so its absence proves nothing. The mist never
+`welcomed` is false only when Brume writes its settings for the first time. A file of an older version does not have the field: its
+user is not told "welcome" again. `arrived` is the version that was welcomed last. Another one, or none, shows the same mist with the
+number of the new version: until 0.4.3 an update came without a word, and the user asked for it. The installer writes the file before the first opening, so its absence proves nothing. The mist never
 takes a click or a letter: any gesture ends it and still reaches what is under it. It waits for the first page of
 Brume that the user looks at: after a first opening by a link, this is their first new tab.
+
+## 75. Each protection has its own switch
+
+"Block", "hold", "isolate" and "forget" are four switches, all on for everybody, and for the settings of an older version too. Until
+0.4.3, only the first one was a switch, and it also turned off the second one while its card said "always".
+
+- Without "hold", a page can send what is typed before the user does, like in another browser.
+- Without "isolate", a program goes to the downloads without a question. It still waits under another name until it is received and
+  described, since the engine never finishes such a file under its own name. Windows still knows that it comes from the internet,
+  and Brume still never starts it. A file that already waits for an answer keeps waiting. What cannot be described is asked about.
+- Without "forget", every site counts as a site that the user chose to keep: its cookies and its data stay, by the same copy as the
+  others. The cache, the history of the engine and what belongs to a site inside another one still go away. Turned on again, it
+  erases from the next close.
+
+On Linux, the engine cannot hold a request, so the card "hold" is not shown, and "forget" stays on.
+
+## 76. The installer asks one question
+
+A new installation only asks for the style: two cards with a real picture, one already chosen, and one button to install. The
+folder, the page with large pictures and the choice of both styles at once are gone. "Try it first" shows a style in its real size,
+and the settings add the other style later. `--style both` still works on the command line.
+
+The trial used to open invented sites. It now opens the start page of Brume and three pages of a guide, still without the network.
+The pictures of the guide are those of the settings, so that nothing is drawn twice. On Linux, the page is the same without the
+pictures and the trial.

@@ -2,11 +2,11 @@
 
 import { change, setting, state, view } from "../bridge.js";
 import { h } from "../dom.js";
-import { language, t } from "../i18n.js";
-import { button, folders, icon, toggle } from "../parts.js";
+import { isLinux, language, t } from "../i18n.js";
+import { button, folders, icon } from "../parts.js";
 import { openSection } from "../settings.js";
 import { accentName, place } from "./look.js";
-import { always } from "./privacy.js";
+import { guardSwitch } from "./privacy.js";
 
 const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -18,8 +18,9 @@ const STATES = {
     return groups.length ? `${t(`place.${place()}`)}, ${t("home.groups", { count: groups.length })}` : t(`place.${place()}`);
   },
   privacy: () => {
-    const { blocker, httpsOnly, cleanLinks } = state.settings;
-    const off = [blocker, httpsOnly, cleanLinks].filter((isOn) => !isOn).length;
+    const { blocker, holdTyped, isolateFiles, forgetSites, httpsOnly, cleanLinks } = state.settings;
+    const ofWindows = isLinux() ? [] : [holdTyped, forgetSites];
+    const off = [blocker, isolateFiles, httpsOnly, cleanLinks, ...ofWindows].filter((isOn) => !isOn).length;
     return off ? t("home.protections-off", { count: off }) : t("home.all-on");
   },
   sites: () => {
@@ -115,13 +116,13 @@ function card(name) {
   );
 }
 
-function quick(name, symbol, control) {
+function quick(name, symbol, isOn) {
   return h(
     "section",
-    { class: "home-quick", "data-part": name, key: name },
+    { class: `home-quick ${isOn ? "" : "is-off"}`, "data-part": name, key: name },
     icon(symbol),
-    h("div", {}, h("b", {}, t(`guard.${name}`)), h("small", {}, t(`guard.${name}-short`))),
-    control,
+    h("div", {}, h("b", {}, t(`guard.${name}`)), h("small", {}, t(isOn ? `guard.${name}-short` : `guard.${name}-off-short`))),
+    guardSwitch(name, `quick-${name}`),
   );
 }
 
@@ -208,9 +209,9 @@ export function homePage() {
           h(
             "div",
             { class: "home-cards", key: "quick" },
-            quick("block", "color-shield", toggle("quick-blocker", state.settings.blocker, (value) => setting("blocker", value), { "aria-label": t("settings.blocker") })),
-            quick("hold", "color-lock", always()),
-            quick("forget", "color-forget", always()),
+            quick("block", "color-shield", state.settings.blocker),
+            !isLinux() && quick("hold", "color-lock", state.settings.holdTyped),
+            quick("forget", "color-forget", state.settings.forgetSites),
           ),
           h("h2", { key: "all" }, t("home.all")),
           h("div", { class: "home-cards", key: "cards" }, Object.keys(STATES).map(card)),

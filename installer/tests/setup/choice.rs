@@ -1,13 +1,14 @@
-//! The page of the styles, with the real Brume, which keeps the choice in its settings.
+//! The choice of the style, with the real Brume, which keeps it in its settings.
 
 use std::{env, fs, path::Path, thread};
 
-use windows::Win32::UI::Input::KeyboardAndMouse::{VK_ESCAPE, VK_RETURN, VK_TAB};
+use windows::Win32::UI::Input::KeyboardAndMouse::{VK_ESCAPE, VK_RETURN, VK_RIGHT, VK_TAB};
 
 use crate::harness::{Computer, Process, wait_until};
 
-const SIMPLE: &str = "Simple : clair et moderne, sans pixels.";
-const PIXEL: &str = "Pixel : le style d’origine de Brume, dessiné au pixel.";
+const SIMPLE: &str = "Simple : clair et moderne.";
+const PIXEL: &str = "Pixel : dessiné au pixel, façon rétro.";
+const TRY: &str = "Essayer d’abord";
 const FORMER: &str = r#"{ "theme": "dark", "keptSites": ["example.com"] }"#;
 
 impl Computer {
@@ -18,14 +19,6 @@ impl Computer {
         assert_eq!(setup.wait(), 0);
         computer.write_settings(FORMER);
         computer
-    }
-
-    /// Answers to the question that follows the choice of both styles. The page before it has the same names.
-    fn choose_first(&self, style: &str) {
-        self.wait_for("Continuer");
-        self.picture("premier-style");
-        self.press(style);
-        self.press("Continuer");
     }
 
     /// Opens the installed Brume, with the data of this computer.
@@ -44,23 +37,15 @@ impl Computer {
 }
 
 #[test]
-fn a_new_installation_with_each_of_the_three_choices() {
-    // What is pressed on the page, the first style if there is a question, then what the settings keep.
-    let choices: [(&[&str], _, _); 3] = [
-        (&[], None, None),
-        (
-            &[SIMPLE, PIXEL],
-            None,
-            Some(r#""style":"cells","styles":["cells"]"#),
-        ),
-        (
-            &[PIXEL],
-            Some(PIXEL),
-            Some(r#""style":"cells","styles":["simple","cells"]"#),
-        ),
+fn a_new_installation_with_each_style() {
+    // What is pressed on the page, then what the settings keep.
+    let choices: [(&[&str], _); 3] = [
+        (&[], None),
+        (&[PIXEL], Some(r#""style":"cells","styles":["cells"]"#)),
+        (&[PIXEL, SIMPLE], None),
     ];
     thread::scope(|scope| {
-        for (number, (pressed, first, kept)) in choices.into_iter().enumerate() {
+        for (number, (pressed, kept)) in choices.into_iter().enumerate() {
             scope.spawn(move || {
                 let computer = Computer::new();
                 let setup = computer.start(&computer.download_brume("0.4.0"), &["--language fr"]);
@@ -68,17 +53,14 @@ fn a_new_installation_with_each_of_the_three_choices() {
                 assert!(computer.is_ticked(SIMPLE) && !computer.is_ticked(PIXEL));
                 for style in pressed {
                     computer.press(style);
+                    // Only one of them is chosen.
+                    let other = [SIMPLE, PIXEL].into_iter().find(|other| other != style);
+                    wait_until("the style is chosen", || {
+                        computer.is_ticked(style) && !computer.is_ticked(other.unwrap())
+                    });
                 }
-                // The presses are answered in their order.
-                let ticked = pressed.contains(&PIXEL);
-                wait_until("the style is ticked", || {
-                    computer.is_ticked(PIXEL) == ticked
-                });
                 computer.picture(&format!("neuve-{number}-1"));
                 computer.press("Installer");
-                if let Some(first) = first {
-                    computer.choose_first(first);
-                }
                 computer.wait_for("Ouvrir Brume");
                 computer.picture(&format!("neuve-{number}-fin"));
                 computer.press("Fermer");
@@ -97,53 +79,31 @@ fn a_new_installation_with_each_of_the_three_choices() {
 }
 
 #[test]
-fn the_large_pictures_come_back_to_the_same_page() {
+fn a_choice_that_is_given_up_leaves_nothing() {
     let computer = Computer::new();
     let setup = computer.start(&computer.download("0.4.0"), &["--language fr"]);
     computer.press(PIXEL);
-    computer.press("Voir Pixel en grand");
-    computer.wait_for_focus("Retour");
-    computer.picture("styles-grand");
-    // Escape only goes back here. The keyboard is where it was, and Enter does what the control says.
-    computer.press_key("Retour", VK_ESCAPE);
-    computer.wait_for_focus("Voir Pixel en grand");
-    computer.press_key("Voir Pixel en grand", VK_RETURN);
-    computer.press("Retour");
-    computer.wait_for("Installer");
-    assert!(computer.is_ticked(SIMPLE) && computer.is_ticked(PIXEL));
-    // Without any style, there is nothing to install.
-    computer.press(PIXEL);
-    computer.press(SIMPLE);
-    wait_until("the button is off", || {
-        !computer.buttons().contains(&"Installer".into())
-    });
-    computer.picture("styles-aucun");
+    wait_until("the style is chosen", || computer.is_ticked(PIXEL));
     computer.press("Annuler");
     assert_eq!(setup.wait(), 1);
     assert_eq!(computer.left(), ["Places/Local/"]);
 }
 
-/// Without the mouse: the Tab key goes through everything, in the order of the page.
+/// Without the mouse: the Tab key goes through everything, in the order of the page, and an arrow changes the style.
 #[test]
 fn the_page_is_used_with_the_keyboard_alone() {
     let computer = Computer::new();
     let setup = computer.start(&computer.download_brume("0.4.0"), &["--language fr"]);
     computer.wait_for_focus("Installer");
-    let shade = ["Voir en sombre", "Voir en clair"]
-        .into_iter()
-        .find(|shade| computer.buttons().contains(&(*shade).into()))
-        .unwrap();
     let order = [
+        TRY,
         "Annuler",
-        shade,
-        "Voir Simple en grand",
         SIMPLE,
-        "Essayer Simple en vrai",
-        "Voir Pixel en grand",
-        PIXEL,
-        "Essayer Pixel en vrai",
         "Raccourci sur le bureau",
         "Installer",
+        TRY,
+        "Annuler",
+        SIMPLE,
     ];
     let mut focused = "Installer";
     for next in order {
@@ -151,19 +111,22 @@ fn the_page_is_used_with_the_keyboard_alone() {
         computer.wait_for_focus(next);
         focused = next;
     }
-    computer.press_space(PIXEL);
-    wait_until("the style is ticked", || computer.is_ticked(PIXEL));
-    computer.press_space(SIMPLE);
-    wait_until("the style is not ticked", || !computer.is_ticked(SIMPLE));
-    computer.press_key("Installer", VK_RETURN);
+    computer.press_key(SIMPLE, VK_RIGHT);
+    computer.wait_for_focus(PIXEL);
+    wait_until("the style is chosen", || {
+        computer.is_ticked(PIXEL) && !computer.is_ticked(SIMPLE)
+    });
+    let shortcut = "Raccourci sur le bureau";
+    assert!(computer.is_ticked(shortcut));
+    computer.press_space(shortcut);
+    wait_until("the box is empty", || !computer.is_ticked(shortcut));
+    // Enter on a card accepts, as on the first button.
+    computer.press_key(PIXEL, VK_RETURN);
     computer.press_key("Fermer", VK_ESCAPE);
     assert_eq!(setup.wait(), 0);
-    assert!(
-        computer
-            .settings()
-            .unwrap()
-            .contains(r#""styles":["cells"]"#)
-    );
+    let settings = computer.settings().unwrap();
+    assert!(settings.contains(r#""styles":["cells"]"#), "{settings}");
+    assert!(!computer.desktop_shortcut().exists());
 }
 
 #[test]
@@ -181,7 +144,6 @@ fn an_update_proposes_the_new_style_and_changes_nothing_alone() {
     let see = "Voir le nouveau style";
     assert_eq!(update(&["Annuler"]), 1);
     assert_eq!(update(&[see, SIMPLE, "Annuler"]), 1);
-    let first = "Continuer";
     let setup = computer.start(&computer.download_brume("0.4.0"), &["--language fr"]);
     computer.wait_for(see);
     computer.picture("mise-a-jour-1");
@@ -190,10 +152,7 @@ fn an_update_proposes_the_new_style_and_changes_nothing_alone() {
     assert!(!computer.is_ticked(SIMPLE) && computer.is_ticked(PIXEL));
     computer.picture("mise-a-jour-2");
     computer.press(SIMPLE);
-    computer.press("Mettre à jour");
-    computer.wait_for(first);
-    // The style that the user has is offered first.
-    assert!(computer.is_ticked(PIXEL));
+    wait_until("the style is chosen", || computer.is_ticked(SIMPLE));
     computer.picture("mise-a-jour-3");
     computer.press("Annuler");
     assert_eq!(setup.wait(), 1);
@@ -221,7 +180,6 @@ fn an_update_adds_the_style_that_is_asked() {
     for button in ["Voir le nouveau style", SIMPLE, "Mettre à jour"] {
         computer.press(button);
     }
-    computer.choose_first(SIMPLE);
     computer.press("Fermer");
     assert_eq!(setup.wait(), 0);
     let settings = computer.settings().unwrap();
@@ -294,7 +252,14 @@ fn an_update_that_is_given_up_changes_nothing() {
     let computer = Computer::with_former("0.3.0");
     // Brume is open, so its files cannot be replaced.
     let brume = computer.open_brume();
-    let settings = fs::read(computer.data().join("settings.json")).unwrap();
+    // It writes down that its first opening was shown.
+    let is_written = || {
+        computer
+            .settings()
+            .is_some_and(|settings| settings.contains("arrived"))
+    };
+    wait_until("Brume has written its settings", is_written);
+    let settings = computer.settings();
     let setup = computer.start(&computer.download_brume("0.4.0"), &["--language fr"]);
     for button in ["Voir le nouveau style", SIMPLE, PIXEL, "Mettre à jour"] {
         computer.press(button);
@@ -304,10 +269,7 @@ fn an_update_that_is_given_up_changes_nothing() {
     computer.press("Annuler");
     assert_eq!(setup.wait(), 1);
     assert_eq!(computer.version(), "0.3.0");
-    assert_eq!(
-        fs::read(computer.data().join("settings.json")).unwrap(),
-        settings
-    );
+    assert_eq!(computer.settings(), settings);
     computer.close_brume();
     brume.wait_for_all();
 }

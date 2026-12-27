@@ -12,7 +12,7 @@ const STROKES: [&str; 6] = [
     "trait-error",
     "trait-danger",
 ];
-const ICONS: [&str; 5] = ["eye-slash", "shield-check", "cookie", "suitcase", "tunnel"];
+const ICONS: [&str; 3] = ["eye-slash", "shield-check", "cookie"];
 
 /// Writes `art.rs`, and the pixels of each drawing next to it.
 pub fn write(interface: &Path, out: &Path) -> Result<(), Box<dyn Error>> {

@@ -3,7 +3,8 @@
 import { change, send, state, view } from "./bridge.js";
 import { h } from "./dom.js";
 import { t } from "./i18n.js";
-import { button, iconButton } from "./parts.js";
+import { iconButton } from "./parts.js";
+import { item } from "./menus.js";
 import { backdrop, closePanel, keepFocus, openPanel } from "./panels.js";
 import { tabRow } from "./tabs.js";
 import { closeSoon, groupLabel, inGroup, stayOpen } from "./column.js";
@@ -76,28 +77,33 @@ export function groupList() {
   );
 }
 
-/** Names a new group for a tab, or changes one that is there. */
+/** Names a new group for a tab. What changes in one that is there shows at once. */
 export function groupEdit() {
-  const { tab } = view.panel;
+  const { tab, colour: chosen } = view.panel;
   const group = tab ? null : wanted();
   if (!group && !tab) return null;
   const isFree = (_, index) => !state.tabs.groups.some((known) => known.colour === index);
-  const present = group?.colour ?? Math.max(0, COLOURS.findIndex(isFree));
-  const save = (event) => {
-    event.preventDefault();
-    const { name, colour } = event.currentTarget.elements;
-    closePanel();
-    const wish = { name: name.value, colour: Number(colour.value) };
-    send("group", group ? { action: "edit", id: group.id, ...wish } : { action: "new", tab, ...wish });
+  const present = group?.colour ?? chosen ?? Math.max(0, COLOURS.findIndex(isFree));
+  const wish = ({ name, colour }) => ({ name: name.value, colour: Number(colour.value) });
+  const oninput = ({ currentTarget: { elements } }) => {
+    if (group) send("group", { action: "edit", id: group.id, ...wish(elements) });
+    else change({ panel: { ...view.panel, colour: wish(elements).colour } });
   };
-  const title = t(group ? "group.edit" : "group.new");
+  const onsubmit = (event) => {
+    event.preventDefault();
+    const { elements } = event.currentTarget;
+    closePanel();
+    if (!group) send("group", { action: "new", tab, ...wish(elements) });
+  };
+  const line = (name, symbol, action, data) =>
+    item({ label: t(name), icon: symbol, run: () => send("group", { action, id: group.id, ...data }) }, closePanel);
   return card(
     "is-edit",
-    title,
+    t(group ? "group.edit" : "group.new"),
     {},
     h(
       "form",
-      { onsubmit: save },
+      { oninput, onsubmit },
       h("input", {
         type: "text",
         name: "name",
@@ -124,12 +130,14 @@ export function groupEdit() {
           }),
         ),
       ),
-      h("button", { type: "submit", class: "button is-primary" }, t("group.save")),
+      h("button", { type: "submit", class: "button is-primary" }, t(group ? "group.done" : "group.create")),
     ),
     group && [
-      button(t("group.add"), act("add", { id: group.id })),
-      button(t("group.undo"), act("undo", { id: group.id })),
-      button(t("group.close"), act("close", { id: group.id })),
+      h("hr", {}),
+      line("group.add", "plus", "add"),
+      line(group.isFolded ? "group.unfold" : "group.fold", group.isFolded ? "caret-down" : "caret-up", "fold", { folded: !group.isFolded }),
+      line("group.undo", "group", "undo"),
+      line("group.close", "x", "close"),
     ],
   );
 }

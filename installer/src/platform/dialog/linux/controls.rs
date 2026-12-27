@@ -77,12 +77,13 @@ pub fn create(
 
 fn state(button: &gtk::Button) -> State {
     let flags = button.state_flags();
+    let shown = |is_on| if is_on { 255 } else { 0 };
     State {
         has_focus: button.has_focus(),
-        is_under_mouse: flags.contains(StateFlags::PRELIGHT),
         is_pressed: flags.contains(StateFlags::ACTIVE),
         is_disabled: flags.contains(StateFlags::INSENSITIVE),
-        is_checked: is_checked(button.upcast_ref()),
+        light: shown(flags.contains(StateFlags::PRELIGHT)),
+        checked: shown(is_checked(button.upcast_ref())),
     }
 }
 

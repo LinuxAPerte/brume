@@ -38,24 +38,27 @@ use windows::{
 };
 
 use super::{
-    Answer, Dialog,
+    Answer, Dialog, Mood, View,
     canvas::measure,
-    cards::Cards,
-    cards_page,
     colors::Palette,
     controls,
     events::on_message,
     look::{Look, has_animations, load_fonts, to_windows},
+    motion::{Goal, Motion},
     page::{self, Area, Measure, Page, Part},
+    paint,
     pictures::Pictures,
     progress::Progress,
 };
+use crate::styles::Style;
 
 const CLASS: PCWSTR = w!("BrumeSetup");
 const STYLE: WINDOW_STYLE =
     WINDOW_STYLE(WS_CAPTION.0 | WS_SYSMENU.0 | WS_MINIMIZEBOX.0 | WS_CLIPCHILDREN.0);
-/// Milliseconds between two looks at the animations.
-const TICK: u32 = 40;
+/// Milliseconds asked between two frames. Windows gives about 60 of them each second.
+const TICK: u32 = 10;
+/// The part of the picture that is out of the hills before the work.
+const PEEK: f32 = 0.6;
 
 thread_local! {
     static WINDOW: RefCell<Option<Rc<Window>>> = const { RefCell::new(None) };
@@ -73,8 +76,6 @@ pub struct Shown {
     pub controls: Vec<(Part, HWND)>,
     /// Nothing for a question. The buttons are disabled during a work.
     pub progress: Option<Progress>,
-    /// Only for the page of the styles.
-    pub cards: Option<Cards>,
 }
 
 pub struct Window {
@@ -89,6 +90,9 @@ pub struct Window {
     /// The control that has the keyboard, or that receives it when the window comes back.
     pub focused: Cell<Part>,
     pub frame: Cell<Option<usize>>,
+    pub motion: RefCell<Motion>,
+    /// Whether the frames follow one another.
+    pub is_awake: Cell<bool>,
     pub pictures: Pictures,
 }
 
@@ -129,15 +133,19 @@ impl Window {
             )?
         };
         color_title(handle, &palette);
+        // The tests look at the page as soon as it is there.
+        let has_animations = has_animations() && !cfg!(test);
         let window = Rc::new(Self {
             handle,
             start: Cell::new(Instant::now()),
-            has_animations: has_animations(),
+            has_animations,
             look: RefCell::new(Look::new(palette, 2)),
             shown: RefCell::new(None),
             pressed: Cell::new(None),
             focused: Cell::new(Part::Button(0)),
             frame: Cell::default(),
+            motion: RefCell::new(Motion::new(has_animations)),
+            is_awake: Cell::default(),
             pictures: Pictures::default(),
         });
         WINDOW.with(|slot| slot.replace(Some(window.clone())));
@@ -147,12 +155,7 @@ impl Window {
     /// Shows the dialog and waits for the answer. The window stays when the answer is not the last button:
     /// something comes next.
     pub fn ask(&self, dialog: &Dialog) -> Result<Answer> {
-        self.ask_with(dialog, None)
-    }
-
-    /// `cards` receives what the user did.
-    pub fn ask_with(&self, dialog: &Dialog, mut cards: Option<&mut Cards>) -> Result<Answer> {
-        self.show_at(None, dialog, None, cards.as_deref().cloned())?;
+        self.show(dialog, None)?;
         self.pressed.set(None);
         let last = dialog.buttons.len().saturating_sub(1);
         let button = loop {
@@ -167,12 +170,7 @@ impl Window {
             self.handle_message(&message);
         };
         let (choice, is_checked) = self.choices();
-        let shown = (self.shown.borrow().as_ref()).and_then(|shown| shown.cards.clone());
-        let is_followed = shown.as_ref().is_some_and(Cards::is_followed);
-        if let (Some(cards), Some(shown)) = (&mut cards, shown) {
-            **cards = shown;
-        }
-        if button == last && !is_followed {
+        if button == last {
             // SAFETY: plain call.
             let _ = unsafe { ShowWindow(self.handle, SW_HIDE) };
         } else {
@@ -187,12 +185,7 @@ impl Window {
 
     /// Replaces the content of the window.
     pub fn show(&self, dialog: &Dialog, progress: Option<Progress>) -> Result<()> {
-        self.show_at(None, dialog, progress, None)
-    }
-
-    #[cfg(test)]
-    pub fn show_styles(&self, dialog: &Dialog, cards: Cards) -> Result<()> {
-        self.show_at(None, dialog, None, Some(cards))
+        self.show_at(None, dialog, progress)
     }
 
     /// Without a corner, the window stays where it is, or appears in the middle of the screen.
@@ -201,16 +194,18 @@ impl Window {
         corner: Option<(i32, i32)>,
         dialog: &Dialog,
         progress: Option<Progress>,
-        mut cards: Option<Cards>,
     ) -> Result<()> {
         // SAFETY: plain query.
         let is_new = !unsafe { IsWindowVisible(self.handle) }.as_bool();
         // The window does not become smaller, so that its buttons stay in place.
         let mut smallest = 0;
+        let mut is_new_page = true;
         if let Some(old) = self.shown.take() {
-            if !is_new && old.cards.is_none() {
+            if !is_new {
                 smallest = old.page.height / self.look.borrow().cell;
             }
+            // Only the text goes from one step of a work to the next.
+            is_new_page = old.dialog.title != dialog.title;
             for (_, control) in old.controls {
                 // SAFETY: this window made the control, and nothing uses it any more.
                 let _ = unsafe { DestroyWindow(control) };
@@ -225,25 +220,21 @@ impl Window {
             work_area.right - work_area.left - borders.0,
             work_area.bottom - work_area.top - borders.1,
         );
-        let (cell, scene) = match cards {
-            Some(_) => (cards_page::fit(dpi as i32, room), 0),
-            None => page::fit(dpi as i32, room),
-        };
-        if self.look.borrow().cell != cell {
+        let room = page::fit(dpi as i32, room);
+        if self.look.borrow().cell != room.cell {
             let palette = self.look.borrow().palette;
-            self.look.replace(Look::new(palette, cell));
+            self.look.replace(Look::new(palette, room.cell));
         }
-        let page = self.measured(|measure| match &cards {
-            Some(cards) => cards_page::lay_out(dialog, cards, cell, room, measure),
-            None => Page::new(dialog, cell, (scene, smallest), progress.is_some(), measure),
-        });
+        let page =
+            self.measured(|measure| Page::new(dialog, room, smallest, progress.is_some(), measure));
+        self.prepare_pictures(dialog, &page);
         let (width, height) = (page.width + borders.0, page.height + borders.1);
         let controls = {
             let look = self.look.borrow();
             let create = |&place: &(Part, Area)| {
                 Ok((
                     place.0,
-                    controls::create(self.handle, &look, dialog, cards.as_ref(), &page, place)?,
+                    controls::create(self.handle, &look, dialog, &page, place)?,
                 ))
             };
             page.controls
@@ -251,18 +242,15 @@ impl Window {
                 .map(create)
                 .collect::<Result<Vec<_>>>()?
         };
-        // The page comes back after what was pressed, which has the focus again.
-        let pressed = cards.as_mut().and_then(Cards::take_pressed);
+        (self.motion.borrow_mut()).change(is_new_page, page.scene_height);
         self.shown.replace(Some(Shown {
             dialog: dialog.clone(),
             page,
             controls,
             progress,
-            cards,
         }));
         self.start.set(Instant::now());
         self.enable(progress.is_none());
-        self.refresh_cards();
         // SAFETY: plain calls on live windows.
         unsafe {
             // For the screen readers and the bar of Windows.
@@ -298,14 +286,49 @@ impl Window {
                 let _ = SetForegroundWindow(self.handle);
             }
             let _ = InvalidateRect(Some(self.handle), None, false);
-            if self.has_animations {
-                SetTimer(Some(self.handle), 1, TICK, None);
-            }
         }
-        self.focused
-            .set(pressed.map_or(Part::Button(0), Part::Style));
+        self.animate();
+        self.wake();
+        self.focused.set(Part::Button(dialog.focused));
         self.give_focus();
         Ok(())
+    }
+
+    /// Asks for the frames again, after the window went to rest.
+    pub fn wake(&self) {
+        if !self.is_awake.replace(true) {
+            // SAFETY: plain call on a live window.
+            unsafe { SetTimer(Some(self.handle), 1, TICK, None) };
+        }
+    }
+
+    /// Where the scene goes from here.
+    pub fn goal(&self, shown: &Shown) -> Goal {
+        let part = shown
+            .progress
+            .map_or(0.0, |progress| progress.filled(self.has_animations));
+        Goal {
+            shore: shown.page.scene_height as f32,
+            rise: match (shown.dialog.view, shown.dialog.mood) {
+                (View::Rising(_), Mood::Happy) => 1.0,
+                (View::Rising(_), _) => PEEK + (1.0 - PEEK) * part,
+                _ => 0.0,
+            },
+            rest: paint::rest(self.start.get()),
+        }
+    }
+
+    /// Reads the pictures of the page before its first frame.
+    fn prepare_pictures(&self, dialog: &Dialog, page: &Page) {
+        let styles = match dialog.view {
+            View::None => &[][..],
+            View::Choices => &Style::ALL,
+            View::Rising(style) => &[style],
+        };
+        for &style in styles {
+            let is_dark = self.look.borrow().palette.is_dark;
+            self.pictures.get(style, is_dark, page.picture);
+        }
     }
 
     /// Gives the keyboard to the control that had it. Windows gives it to the window when it comes back.
@@ -361,12 +384,13 @@ impl Window {
 
     /// The number of the chosen choice, and whether the box is ticked.
     pub fn choices(&self) -> (usize, bool) {
+        let is_checked = |control| controls::state(control).1[1];
         let shown = self.shown.borrow();
         let mut chosen = (0, false);
         for &(part, control) in shown.iter().flat_map(|shown| &shown.controls) {
             match part {
-                Part::Choice(index) if controls::state(control).is_checked => chosen.0 = index,
-                Part::CheckBox => chosen.1 = controls::state(control).is_checked,
+                Part::Choice(index) if is_checked(control) => chosen.0 = index,
+                Part::CheckBox => chosen.1 = is_checked(control),
                 _ => {}
             }
         }
@@ -407,10 +431,7 @@ impl Window {
             .filter(|shown| shown.progress.is_none())
         {
             let last = shown.dialog.buttons.len().saturating_sub(1);
-            let button = button.unwrap_or(last);
-            if button != 0 || shown.cards.as_ref().is_none_or(Cards::can_accept) {
-                self.pressed.set(Some(button));
-            }
+            self.pressed.set(Some(button.unwrap_or(last)));
         }
     }
 
@@ -423,8 +444,8 @@ impl Window {
         let (choice, is_checked) = self.choices();
         let focused = self.focused.get();
         let shown = self.shown.borrow();
-        let Some((mut dialog, progress, cards)) = (shown.as_ref())
-            .map(|shown| (shown.dialog.clone(), shown.progress, shown.cards.clone()))
+        let Some((mut dialog, progress)) =
+            (shown.as_ref()).map(|shown| (shown.dialog.clone(), shown.progress))
         else {
             return;
         };
@@ -432,7 +453,7 @@ impl Window {
         if let Some(check_box) = &mut dialog.check_box {
             check_box.1 = is_checked;
         }
-        if self.show_at(Some(corner), &dialog, progress, cards).is_ok() {
+        if self.show_at(Some(corner), &dialog, progress).is_ok() {
             self.choose(choice);
             self.focused.set(focused);
             self.give_focus();

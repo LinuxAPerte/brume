@@ -30,13 +30,38 @@ function onkeydown(close) {
   };
 }
 
+/** Time to reach the other lines when the mouse goes there straight, over the next line. */
+const CORNER = 300;
+/** Between a line and the ones that it opens. */
+const GAP = 14;
+const NARROWEST = 230;
+let leaving = null;
+
+/** Where the other lines of `line` have room: at its right, at its left, or under it in a small window. */
+function placeOf(line, count) {
+  const { left, right, top } = line.getBoundingClientRect();
+  const [before, after] = [left - GAP, innerWidth - right - GAP];
+  const side = after >= NARROWEST || after >= before ? "is-after" : "is-before";
+  const lowest = innerHeight - 8 - Math.min(count * 38 + GAP, innerHeight * 0.6);
+  return { side: Math.max(before, after) < NARROWEST ? "is-under" : side, up: Math.max(0, top - lowest) };
+}
+
 /** A line that opens other ones next to it. */
 function branch({ label: text, icon: symbol, items }, close) {
-  const isOpen = view.branch === text;
-  const show = (name) => change({ branch: name });
+  const isOpen = view.branch?.name === text && view.branch.panel === view.panel;
+  const show = (event) => {
+    clearTimeout(leaving);
+    const line = event.currentTarget.closest(".menu-branch");
+    if (!isOpen) change({ branch: { name: text, panel: view.panel, ...placeOf(line, items.filter(Boolean).length) } });
+  };
+  const hide = () => change({ branch: null });
+  const leave = () => {
+    clearTimeout(leaving);
+    leaving = setTimeout(hide, CORNER);
+  };
   return h(
     "div",
-    { class: "menu-branch", key: text, onpointerenter: () => show(text), onpointerleave: () => show(null) },
+    { class: "menu-branch", key: text, onpointerenter: show, onpointerleave: leave },
     h(
       "button",
       {
@@ -45,11 +70,11 @@ function branch({ label: text, icon: symbol, items }, close) {
         class: "menu-item",
         "aria-haspopup": "menu",
         "aria-expanded": isOpen,
-        onclick: () => show(text),
+        onclick: show,
         onkeydown: (event) => {
           if (event.key !== "ArrowRight") return;
           event.stopPropagation();
-          show(text);
+          show(event);
           const line = event.currentTarget.parentElement;
           setTimeout(() => line.querySelector("[role=menu] button")?.focus());
         },
@@ -62,14 +87,15 @@ function branch({ label: text, icon: symbol, items }, close) {
       h(
         "div",
         {
-          class: "menu is-branch",
+          class: `menu is-branch ${view.branch.side}`,
+          vars: { "--up": `${view.branch.up}px` },
           role: "menu",
           "aria-label": text,
           onkeydown: (event) => {
             if (event.key !== "ArrowLeft") return onkeydown(close)(event);
             event.stopPropagation();
             event.currentTarget.parentElement.querySelector("button").focus();
-            show(null);
+            hide();
           },
         },
         lines(items, close),
@@ -77,7 +103,7 @@ function branch({ label: text, icon: symbol, items }, close) {
   );
 }
 
-function item({ label: text, icon: symbol, colour, keys: shortcut, isDisabled, run }, close) {
+export function item({ label: text, icon: symbol, colour, keys: shortcut, isDisabled, run }, close) {
   return h(
     "button",
     {

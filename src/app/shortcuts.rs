@@ -28,6 +28,7 @@ pub enum Action {
     Veil,
     Bookmark,
     Bubble,
+    Group,
     CutWire,
     Downloads,
     Settings,
@@ -86,6 +87,7 @@ pub fn action(press: KeyPress) -> Option<Action> {
         (true, false, _, Key::Letter('D')) => Action::Bookmark,
         // There is no bubble elsewhere.
         (true, true, _, Key::Letter('B')) if cfg!(target_os = "linux") => Action::Bubble,
+        (false, true, true, Key::Letter('G')) => Action::Group,
         (true, false, _, Key::Letter('J')) => Action::Downloads,
         (true, false, _, Key::Comma) => Action::Settings,
         (true, false, _, Key::Letter('P')) => Action::Print,
@@ -156,5 +158,6 @@ mod tests {
         assert_eq!(press(Key::Letter('C'), true, false, false), None);
         assert_eq!(press(Key::Escape, false, false, false), None);
         assert_eq!(press(Key::Letter('E'), true, false, true), None);
+        assert_eq!(press(Key::Letter('G'), true, true, true), None);
     }
 }

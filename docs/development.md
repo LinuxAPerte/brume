@@ -170,7 +170,7 @@ film is not measured hidden, and its ten tabs are measured with the first one in
 | `--web` | The interface is a page of the engine. It is so without this option, unless the settings ask for the other; the last one of the two wins |
 | `--style <simple or pixel>` | Shows this style, whatever the settings say |
 | `--choose-styles <first>[,<second>]` | Writes in the settings the styles that the user chose, the first one being shown, then ends without a window. For the installer |
-| `--demo` | Example pages that are in the program, without the network, the other browsers and the vault. Needs `--data-dir`, with a new folder. Under Windows only: see [network.md](network.md) |
+| `--demo` | A short guide that is in the program, without the network, the other browsers and the vault. Needs `--data-dir`, with a new folder. Under Windows only: see [network.md](network.md) |
 | `--steered` | Reads commands on the standard input and answers on the standard output, one line of JSON each. Whoever started the program can then control it: for tests only |
 | `--timeline <file>` | Writes when each step of the start ends, after what the file already holds: milliseconds since 1970, milliseconds since the program started, and the step. For measures only |
 | `--finish-update <program> [<address>...]` | Brume gives it to its own copy, to install a version already downloaded in `updates`, then to open the addresses. Not made to be typed |
@@ -289,13 +289,13 @@ cargo test -p brume --test browser upgrade:: -- --ignored
 A new installation shows the page of the styles, and so does an update of a version older than 0.4 when the user asks for it.
 Its pictures, in `installer/images`, and those of the appearance, in `ui/art/look`, are those of the real program. After a change of
 the interface, make them again, then write them in both folders: 1584 × 992 in PNG for the first one, where `cells` is named `pixel`,
-and 800 × 500 in WebP for the second one.
+and 800 × 500 in WebP for the second one. The two pictures of the styles in the README, `docs/images/readme/style-*`, come from
+the same test: they are those whose name has `site`. It opens public sites without an account, in a new profile, and makes the
+other language with `the_real_sites_in_english`.
 
 ```
 $env:BRUME_PICTURES = "a folder"
-$env:BRUME_PICTURES_SCALE = "1.43"
-$env:BRUME_PICTURES_SETTINGS = '{"window":{"x":0,"y":0,"width":1600,"height":1000,"maximized":false}}'
-cargo test -p brume --test browser simple::the_styles_side_by_side -- --ignored
+cargo test -p brume --test browser the_real_sites_in_french -- --ignored
 ```
 
 ### With `--native`

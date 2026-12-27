@@ -27,6 +27,8 @@ pub struct Waiting {
     /// The user accepted to replace the file that has the same name.
     replaces: bool,
     pub is_moving: bool,
+    /// The user answers for it. Otherwise it goes to its folder once it is described.
+    pub asks: bool,
 }
 
 /// What Windows says about a file that can harm the computer.
@@ -56,13 +58,23 @@ impl Inspection {
 }
 
 impl Waiting {
-    pub fn new(folder: &Path, id: u32, replaces: bool) -> io::Result<Self> {
+    pub fn new(folder: &Path, id: u32, replaces: bool, asks: bool) -> io::Result<Self> {
         fs::create_dir_all(folder)?;
         Ok(Self {
             file: folder.join(format!("{id}.{EXTENSION}")),
             replaces,
+            asks,
             is_moving: false,
         })
+    }
+
+    /// Of a file that is received. Without a question, it is on its way until it is in its folder.
+    pub fn state(&self) -> DownloadState {
+        if self.asks {
+            DownloadState::Dangerous
+        } else {
+            DownloadState::Running
+        }
     }
 }
 
@@ -126,30 +138,38 @@ impl App {
         }
     }
 
-    /// A file that can harm the computer has been received. The user is asked what to do with it.
+    /// A file that can harm the computer has been received. The user is asked what to do with it, unless they
+    /// turned that off: its details still say who made it.
     pub(super) fn inspect_file(&mut self, id: u32) {
         let Some(item) = self.downloads.get_mut(id) else {
             return;
         };
         item.inspection = Some(Inspection::Running);
+        let asks = item.waiting.as_ref().is_none_or(|waiting| waiting.asks);
         let (file, name) = (item.location().to_owned(), item.path.clone());
         let remote = self.queue.remote();
         thread::spawn(move || {
             let inspection = Inspection::of(&file, &name);
             remote.run(move |app| {
-                if let Some(item) = app.downloads.get_mut(id) {
-                    item.inspection = Some(inspection);
+                let Some(item) = app.downloads.get_mut(id) else {
+                    return;
+                };
+                item.inspection = Some(inspection);
+                if item.waiting.as_ref().is_some_and(|waiting| !waiting.asks) {
+                    app.keep_file(id);
                 }
             });
         });
-        self.open_panel("file-check");
+        if asks {
+            self.open_panel("file-check");
+        }
     }
 
     pub(super) fn keep_file(&mut self, id: u32) {
         let Some(item) = self.downloads.get_mut(id) else {
             return;
         };
-        if item.state() != DownloadState::Dangerous {
+        if !item.is_received() {
             return;
         }
         let Some(waiting) = item.waiting.as_mut().filter(|waiting| !waiting.is_moving) else {
@@ -184,6 +204,8 @@ impl App {
             Err(reason) => {
                 if let Some(waiting) = &mut item.waiting {
                     waiting.is_moving = false;
+                    // Something is wrong with this one: the user decides.
+                    waiting.asks = true;
                 }
                 if matches!(reason, NotKept::Failed) {
                     return self.toast("save-failed");

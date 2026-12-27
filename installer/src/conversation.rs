@@ -1,14 +1,16 @@
 //! What the installer and the uninstaller say to the user, and how they wait for an answer.
 
+#[cfg(windows)]
+use std::cell::Cell;
 use std::{fmt::Display, sync::atomic::AtomicUsize, time::Duration};
 
-#[cfg(windows)]
-use crate::platform::dialog::Cards;
 use crate::{
     failure::Failure,
     platform::dialog::{self, Answer, Dialog},
     screens::{Language, Screen},
 };
+#[cfg(windows)]
+use crate::{platform::dialog::View, styles::Style};
 
 /// Time left to a Brume that is closing, before asking the user to close it.
 const FIRST_PATIENCE: Duration = Duration::from_secs(3);
@@ -19,24 +21,36 @@ pub struct Conversation {
     pub language: Language,
     /// Asks nothing and shows nothing.
     pub is_quiet: bool,
+    /// The style of the pictures of Brume.
+    #[cfg(windows)]
+    pub style: Cell<Style>,
 }
 
 impl Conversation {
+    pub fn new(language: Language, is_quiet: bool) -> Self {
+        Self {
+            language,
+            is_quiet,
+            #[cfg(windows)]
+            style: Cell::new(Style::Simple),
+        }
+    }
+
     pub fn ask(&self, screen: &Screen, has_desktop_shortcut: Option<bool>) -> Answer {
-        let dialog = screen.dialog(self.language, has_desktop_shortcut);
+        let dialog = self.dialog(screen, has_desktop_shortcut);
         answer_or_refusal(&dialog, dialog::ask(&dialog))
     }
 
-    /// The same, with the page of the styles.
-    #[cfg(windows)]
-    pub fn ask_styles(
-        &self,
-        screen: &Screen,
-        has_desktop_shortcut: Option<bool>,
-        cards: &mut Cards,
-    ) -> Answer {
+    fn dialog(&self, screen: &Screen, has_desktop_shortcut: Option<bool>) -> Dialog {
         let dialog = screen.dialog(self.language, has_desktop_shortcut);
-        answer_or_refusal(&dialog, dialog::ask_styles(&dialog, cards))
+        #[cfg(windows)]
+        if screen.shows_brume() {
+            return Dialog {
+                view: View::Rising(self.style.get()),
+                ..dialog
+            };
+        }
+        dialog
     }
 
     /// Says something that has no answer. In quiet mode, it goes to the error output.
@@ -60,9 +74,7 @@ impl Conversation {
         if self.is_quiet {
             return work(PATIENCE, &AtomicUsize::new(0)).map(Some);
         }
-        let steps: Vec<_> = (steps.iter())
-            .map(|step| step.dialog(self.language, None))
-            .collect();
+        let steps: Vec<_> = (steps.iter()).map(|step| self.dialog(step, None)).collect();
         let mut patience = FIRST_PATIENCE;
         loop {
             let result = dialog::show_progress(&steps, |reached| work(patience, reached));

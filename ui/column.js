@@ -71,6 +71,12 @@ function pinTile(pin) {
 
 let linger = null;
 
+/** Under a tag at the top, or next to the column: the tabs stay in sight. */
+export function besideOf(dom) {
+  const { top, right, bottom, left } = dom.getBoundingClientRect();
+  return isAtTop() ? { x: left, y: bottom + 6 } : { x: right + 8, y: top };
+}
+
 /** The list of a folded group, next to the narrow column or under its tag. */
 export function openSoon(event, group) {
   clearTimeout(linger);
@@ -119,13 +125,12 @@ function groupHead(group, tabs, isCollapsed) {
     send("group", { action: "fold", id, folded: !isFolded });
   };
   const count = h("span", { class: "group-count" }, String(tabs.length));
-  const box = (event) => event.currentTarget.getBoundingClientRect();
   return h(
     "button",
     {
       type: "button",
       class: "group-head",
-      title: `${groupName(group)}\n${t(isFolded ? "group.unfold" : "group.fold")}`,
+      title: `${groupName(group)}\n${t(isFolded ? "group.unfold" : "group.fold")}\n${t("group.right-click")}`,
       "aria-label": `${groupName(group)}, ${t("group.count", { count: tabs.length })}`,
       "aria-expanded": !isFolded,
       key: "head",
@@ -134,7 +139,7 @@ function groupHead(group, tabs, isCollapsed) {
       onpointerleave: hasCard ? closeSoon : null,
       oncontextmenu: (event) => {
         event.preventDefault();
-        openPanel("group-edit", { group: id, x: event.clientX || box(event).left, y: event.clientY || box(event).bottom });
+        openPanel("group-edit", { group: id, ...besideOf(event.currentTarget) });
       },
     },
     isCollapsed

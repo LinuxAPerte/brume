@@ -1,4 +1,4 @@
-// The first time that Brume opens: mist comes from the edges and leaves the logo. A key or a click ends it, and still does what
+// The first time that Brume opens, and the first time of each version: mist comes from the edges and leaves the logo. A key or a click ends it, and still does what
 // it was meant to do.
 
 import { mayMove } from "./art.js";
@@ -12,7 +12,9 @@ let isDone = false;
 
 /** Called after each drawing. A window that is behind another one keeps its welcome for later. */
 export function welcome() {
-  if (isDone || state.settings.welcomed || state.page?.kind !== "new-tab" || !state.window.focused) return;
+  const { welcomed, arrived, version } = state.settings;
+  const isSeen = welcomed && arrived === version;
+  if (isDone || isSeen || state.page?.kind !== "new-tab" || !state.window.focused) return;
   isDone = true;
   setting("welcomed", true);
   if (!mayMove()) return;
@@ -23,7 +25,7 @@ export function welcome() {
     h("i", { class: "arrival-glow is-second", key: "second" }),
     ...BANKS.map((name) => h("i", { class: `arrival-bank ${name}`, key: name })),
     h("img", { src: "art/logo.png", alt: "", key: "logo" }),
-    h("p", { role: "status", key: "text" }, t("newtab.welcome")),
+    h("p", { role: "status", key: "text" }, welcomed ? t("newtab.updated", { version }) : t("newtab.welcome")),
   ]);
   const gestures = new AbortController();
   const end = () => {

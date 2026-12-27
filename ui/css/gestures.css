@@ -1,0 +1,84 @@
+/* What opens arrives from where it was asked, and its lines follow one another. */
+
+@keyframes from-side {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+.menu.is-branch {
+  --from: -10px;
+
+  animation: from-side var(--glide);
+}
+
+.menu.is-branch.is-before {
+  --from: 10px;
+}
+
+.menu.is-branch.is-under {
+  animation-name: appear;
+}
+
+.toast {
+  animation: rise var(--calm) var(--ease);
+}
+
+:is(.menu:not(.is-branch) > *, .downloads-panel .download, .tile, .home-cards > *, .guards > *, .favourites li) {
+  --rank: 0;
+
+  animation: rise var(--glide) calc(var(--rank) * 12ms) backwards;
+}
+
+:is(.menu, .download-list, .home-cards, .guards, .favourites ul, .overview-groups *) > :nth-child(2) {
+  --rank: 1;
+}
+
+:is(.menu, .download-list, .home-cards, .guards, .favourites ul, .overview-groups *) > :nth-child(3) {
+  --rank: 2;
+}
+
+:is(.menu, .download-list, .home-cards, .guards, .favourites ul, .overview-groups *) > :nth-child(4) {
+  --rank: 3;
+}
+
+:is(.menu, .download-list, .home-cards, .guards, .favourites ul, .overview-groups *) > :nth-child(5) {
+  --rank: 4;
+}
+
+:is(.menu, .download-list, .home-cards, .guards, .favourites ul, .overview-groups *) > :nth-child(n + 6) {
+  --rank: 5;
+}
+
+/* The drawing of a button answers the mouse. */
+.icon-button > .icon {
+  transition:
+    translate var(--glide),
+    rotate var(--glide),
+    scale var(--glide);
+}
+
+.icon-button:active:not(:disabled) > .icon {
+  scale: 0.84;
+}
+
+.icon-button:has(+ .forward-button):hover:not(:disabled) > .icon {
+  translate: -2px 0;
+}
+
+.forward-button:hover:not(:disabled) > .icon {
+  translate: 2px 0;
+}
+
+.column-foot > .icon-button:last-child:hover > .icon {
+  rotate: 60deg;
+}
+
+.new-tab > .icon {
+  transition: rotate var(--glide);
+}
+
+.new-tab:hover > .icon {
+  rotate: 90deg;
+}

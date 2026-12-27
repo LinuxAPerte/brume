@@ -29,7 +29,7 @@ function navigation() {
       canStop ? "x" : "arrow-clockwise",
       t(canStop ? "nav.stop" : "nav.reload"),
       run(canStop ? "stop" : "reload"),
-      { disabled: !isPage },
+      { disabled: !isPage, id: "reload-button" },
     ),
   );
 }

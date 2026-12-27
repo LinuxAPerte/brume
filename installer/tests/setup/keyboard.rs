@@ -26,6 +26,7 @@ fn enter_presses_the_button_that_has_the_focus() {
     // The key that opened the program may still be down.
     computer.hold_key("Install", VK_RETURN);
     computer.press_key("Install", VK_TAB);
+    computer.press_key("Try it first", VK_TAB);
     computer.press_key("Install", VK_RETURN);
     assert_eq!(setup.wait(), 1);
     assert_eq!(computer.left(), ["Places/Local/"]);

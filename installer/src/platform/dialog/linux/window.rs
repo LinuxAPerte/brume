@@ -11,12 +11,12 @@ use gtk::{cairo, gdk, prelude::*};
 use super::{
     Answer, Dialog, Result,
     canvas::{Canvas, WRAPPED, measure},
-    colors::{Font, Palette},
+    colors::Palette,
     controls::{self, STYLE},
     events,
     look::{Look, has_animations, load_fonts},
     page::{self, Page, Part},
-    paint,
+    paint::{self, Scene},
     progress::Progress,
 };
 
@@ -132,10 +132,10 @@ impl Window {
             }
         }
         let scale = self.handle.scale_factor().max(1);
-        let (cell, scene) = page::fit(dots_per_inch() * scale, room(scale));
-        if self.look.borrow().cell != cell {
+        let room = page::fit(dots_per_inch() * scale, room(scale));
+        if self.look.borrow().cell != room.cell {
             let palette = self.look.borrow().palette;
-            self.look.replace(Rc::new(Look::new(palette, cell)));
+            self.look.replace(Rc::new(Look::new(palette, room.cell)));
         }
         let look = self.look.borrow().clone();
         // Every place is on a whole point of GTK.
@@ -144,8 +144,7 @@ impl Window {
             let whole = |length: i32| (length + 2 * scale - 1) / (2 * scale) * 2 * scale;
             (whole(width), whole(height))
         };
-        let heights = (scene, smallest);
-        let page = Page::new(dialog, cell, heights, progress.is_some(), &measure);
+        let page = Page::new(dialog, room, smallest, progress.is_some(), &measure);
         let dialog = Rc::new(dialog.clone());
         let controls: Vec<_> = (page.controls.iter())
             .map(|&(part, area)| {
@@ -268,26 +267,26 @@ impl Window {
         let (page, look) = (&shown.page, self.look.borrow().clone());
         let mut canvas = Canvas::new(page.width, page.height);
         let filled = (shown.progress).map(|progress| progress.filled(self.has_animations));
+        let moment = paint::moment(self.start.get(), self.has_animations);
+        let scene = Scene {
+            frame: shown.dialog.mood.frame(moment),
+            shore: page.scene_height,
+            hills: [(0, 0); 3],
+            card: 255,
+        };
         paint::window(
             &mut canvas,
             &look,
             &shown.dialog,
             page,
-            paint::moment(self.start.get(), self.has_animations),
+            &scene,
             filled,
+            |_| {},
         );
         for &(part, area) in &page.controls {
-            let dialog = &shown.dialog;
-            let (font, ink, text) = match part {
-                Part::Title => {
-                    let is_large = page.has_large_title;
-                    (Font::Title { is_large }, look.palette.ink, &dialog.title)
-                }
-                Part::Text => (Font::Text, look.palette.ink_soft, &dialog.text),
-                Part::Fact(index) => (Font::Text, look.palette.ink, &dialog.facts[index].text),
-                Part::Choice(_) | Part::CheckBox | Part::Button(_) => continue,
-            };
-            canvas.text(look.font(font), ink, area, text, WRAPPED);
+            if let Some((font, ink, text)) = paint::text(&look, &shown.dialog, page, part) {
+                canvas.text(look.font(font), ink, area, text, WRAPPED);
+            }
         }
         canvas.show(context, self.handle.scale_factor().max(1))
     }

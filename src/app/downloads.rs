@@ -89,7 +89,9 @@ impl Item {
     pub fn state(&self) -> DownloadState {
         match self.reception.state(&self.download) {
             DownloadState::Done if self.is_deleted => DownloadState::Deleted,
-            DownloadState::Done if self.waiting.is_some() => DownloadState::Dangerous,
+            DownloadState::Done => {
+                (self.waiting.as_ref()).map_or(DownloadState::Done, Waiting::state)
+            }
             state => state,
         }
     }
@@ -124,7 +126,7 @@ impl Item {
 
     /// The whole file is on the disk.
     pub fn is_received(&self) -> bool {
-        matches!(self.state(), DownloadState::Done | DownloadState::Dangerous)
+        !self.is_deleted && self.reception.state(&self.download) == DownloadState::Done
     }
 
     /// Leaving now would lose the file.
@@ -381,7 +383,8 @@ impl App {
         let extension = file_types::extension(path);
         let can_harm =
             file_types::can_harm(&extension) || self.downloads.held_types.contains(&extension);
-        let waiting = can_harm.then(|| Waiting::new(&self.paths.waiting, id, replaces));
+        let asks = self.settings.isolate_files; // The engine never finishes it under its own name.
+        let waiting = can_harm.then(|| Waiting::new(&self.paths.waiting, id, replaces, asks));
         let Ok(waiting) = waiting.transpose() else {
             self.toast("download-failed");
             return self.refuse_download(tab, request);

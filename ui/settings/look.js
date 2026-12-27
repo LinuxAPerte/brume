@@ -50,7 +50,7 @@ function putTabs(name) {
   if (name !== "top") setting("sidebarCollapsed", name === "narrow");
 }
 
-/** Real pictures of Brume, by day or by night: see `the_styles_side_by_side` in the tests. */
+/** Real pictures of Brume, by day or by night: see `portraits/sites.rs` in the tests. */
 function picture(name) {
   return h(
     "picture",

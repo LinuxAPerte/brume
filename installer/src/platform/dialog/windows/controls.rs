@@ -1,17 +1,17 @@
 //! The buttons, the boxes and the texts of the window. They are those of Windows, for the keyboard and the
-//! screen readers, but Brume draws the buttons and the boxes.
+//! screen readers, but Brume draws them.
 
 use windows::{
     Win32::{
         Foundation::{HWND, RECT, WPARAM},
         Graphics::Gdi::HDC,
-        System::SystemServices::{SS_EDITCONTROL, SS_NOPREFIX, STATIC_STYLES},
+        System::SystemServices::SS_OWNERDRAW,
         UI::{
             Controls::{BST_CHECKED, BST_HOT},
             Input::KeyboardAndMouse::IsWindowEnabled,
             WindowsAndMessaging::{
-                BM_GETSTATE, BM_SETCHECK, BS_AUTOCHECKBOX, BS_AUTORADIOBUTTON, BS_CHECKBOX,
-                BS_NOTIFY, BS_PUSHBUTTON, BST_FOCUS, BST_PUSHED, CreateWindowExW, SendMessageW,
+                BM_GETSTATE, BM_SETCHECK, BS_AUTOCHECKBOX, BS_AUTORADIOBUTTON, BS_NOTIFY,
+                BS_PUSHBUTTON, BST_FOCUS, BST_PUSHED, CreateWindowExW, SendMessageW,
                 WINDOW_EX_STYLE, WINDOW_STYLE, WM_SETFONT, WS_CHILD, WS_GROUP, WS_TABSTOP,
                 WS_VISIBLE,
             },
@@ -23,19 +23,15 @@ use windows::{
 use super::{
     Dialog,
     canvas::Canvas,
-    cards::{Cards, StylePart},
     colors::Font,
     look::Look,
     page::{Area, Page, Part},
     paint::State,
 };
 
-const TEXT: STATIC_STYLES = STATIC_STYLES(SS_NOPREFIX.0 | SS_EDITCONTROL.0);
-
 /// Whether this part is only read.
 pub fn is_text(part: Part) -> bool {
-    use Part::{Fact, Style, Text, Title};
-    matches!(part, Title | Text | Fact(_) | Style(StylePart::Hint))
+    matches!(part, Part::Title | Part::Text | Part::Fact(_))
 }
 
 /// Adds to `window` the control of a part of the page.
@@ -43,7 +39,6 @@ pub fn create(
     window: HWND,
     look: &Look,
     dialog: &Dialog,
-    cards: Option<&Cards>,
     page: &Page,
     (part, area): (Part, Area),
 ) -> Result<HWND> {
@@ -57,7 +52,12 @@ pub fn create(
         Part::Fact(index) => (0, dialog.facts[index].text.as_str(), Font::Text, false),
         Part::Choice(index) => {
             let words = dialog.choices[index].as_str();
-            (BS_AUTORADIOBUTTON, words, Font::Text, index == 0)
+            (
+                BS_AUTORADIOBUTTON,
+                words,
+                Font::Text,
+                index == dialog.chosen,
+            )
         }
         Part::CheckBox => {
             let check_box = dialog.check_box.as_ref();
@@ -68,15 +68,6 @@ pub fn create(
             let words = dialog.buttons[index].as_str();
             (BS_PUSHBUTTON, words, Font::Strong, false)
         }
-        // `Window::refresh_cards` ticks the boxes: the page is not finished without it.
-        Part::Style(part) => {
-            let words = cards.map_or("", |cards| cards.words_of(part));
-            let kind = match part {
-                StylePart::Tick(_) => BS_CHECKBOX,
-                _ => BS_PUSHBUTTON,
-            };
-            (kind, words, Font::Text, false)
-        }
     };
     // The arrows go from the first choice to the others, and the Tab key to the next group.
     let group = match part {
@@ -84,7 +75,7 @@ pub fn create(
         _ => WS_GROUP | WS_TABSTOP,
     };
     let (class, style) = if is_text {
-        (w!("STATIC"), WINDOW_STYLE(TEXT.0) | WS_GROUP)
+        (w!("STATIC"), WINDOW_STYLE(SS_OWNERDRAW.0) | WS_GROUP)
     } else {
         (
             w!("BUTTON"),
@@ -128,19 +119,20 @@ pub fn tick(control: HWND, is_ticked: bool) {
     };
 }
 
-pub fn state(control: HWND) -> State {
+/// The state of a control, then whether it is under the mouse and whether it is chosen: `Motion::light` gives what to show.
+pub fn state(control: HWND) -> (State, [bool; 2]) {
     // SAFETY: plain queries.
     let (bits, is_enabled) = unsafe {
         let state = SendMessageW(control, BM_GETSTATE, None, None);
         (state.0 as u32, IsWindowEnabled(control).as_bool())
     };
-    State {
+    let state = State {
         has_focus: bits & BST_FOCUS != 0,
-        is_under_mouse: bits & BST_HOT != 0,
         is_pressed: bits & BST_PUSHED != 0,
         is_disabled: !is_enabled,
-        is_checked: bits & BST_CHECKED.0 != 0,
-    }
+        ..State::default()
+    };
+    (state, [bits & BST_HOT != 0, bits & BST_CHECKED.0 != 0])
 }
 
 /// Draws a control in its own context, with `paint`.

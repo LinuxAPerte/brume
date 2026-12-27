@@ -1,8 +1,6 @@
 //! French texts of the dialogs.
 
 use super::{Folders, Offers, Screen, Words};
-#[cfg(windows)]
-use crate::platform::dialog::StyleWords;
 use crate::{
     install::Step,
     uninstall::{Data, Report},
@@ -18,7 +16,6 @@ mod system {
          connectés";
     pub const FORGOTTEN: &str = "Cookies, cache et historique sont effacés à la fermeture, sauf pour les sites que vous \
          gardez.";
-    pub const SHIELD: &str = "Le bouclier de la barre d’adresse compte les blocages.";
 }
 #[cfg(target_os = "linux")]
 mod system {
@@ -27,7 +24,6 @@ mod system {
     pub const NAME: &str = "Le système";
     pub const ERASED: &str = "Supprimer mes données : favoris et réglages";
     pub const FORGOTTEN: &str = "Cookies, cache et historique sont effacés à la fermeture.";
-    pub const SHIELD: &str = "Le bouclier de la barre d’adresse coupe le bloqueur pour un site.";
 }
 
 pub const OFFERS: Offers = Offers {
@@ -38,82 +34,62 @@ pub const OFFERS: Offers = Offers {
         "Brume bloque pubs et pisteurs, et nettoie les liens.",
         system::FORGOTTEN,
     ],
-    first_steps: [
-        "Vos favoris sont dans un autre navigateur ? Réglages, puis Import.",
-        system::SHIELD,
-        "Vous avez le VPN Mullvad ? Son mode est à côté de la barre d’adresse.",
+    #[cfg(windows)]
+    styles: [
+        "Simple : clair et moderne.",
+        "Pixel : dessiné au pixel, façon rétro.",
     ],
 };
 
 #[cfg(windows)]
-pub const STYLES: StyleWords = StyleWords {
-    labels: [
-        "Simple : clair et moderne, sans pixels.",
-        "Pixel : le style d’origine de Brume, dessiné au pixel.",
-    ],
-    pictures: ["Voir Simple en grand", "Voir Pixel en grand"],
-    trials: ["Essayer Simple en vrai", "Essayer Pixel en vrai"],
-    shades: ["Voir en sombre", "Voir en clair"],
-    hints: [
-        "Cochez au moins un style.",
-        "Pixel est déjà dans le programme : vous pourrez l’ajouter dans les réglages, sans rien télécharger.",
-        "Simple est déjà dans le programme : vous pourrez l’ajouter dans les réglages, sans rien télécharger.",
-        "Vous passerez d’un style à l’autre quand vous voulez, sans redémarrer Brume.",
-    ],
-    face_to_face: "Les deux styles, côte à côte",
-    back: "Retour",
-};
+const TRY: &str = "Essayer d’abord";
 
 pub fn words(screen: &Screen) -> Words {
     let (title, text, buttons): (_, String, &[_]) = match screen {
-        Screen::Install { version, folder } => (
+        Screen::Install { version } => (
             "Installer Brume",
-            format!(
-                "Version {version}, pour vous uniquement.\nDossier : {}",
-                folder.display()
-            ),
+            format!("Version {version}, pour vous uniquement."),
             &["Installer", "Annuler"],
         ),
         Screen::Update { from, to } => (
             "Mettre à jour Brume",
-            format!(
-                "La version {from} est installée. La version {to} va la remplacer. Vos données sont \
-                 gardées."
-            ),
+            format!("Vous passez de la version {from} à la {to}. Vos données sont gardées."),
             &["Mettre à jour", "Annuler"],
         ),
         #[cfg(windows)]
         Screen::UpdateWithStyle { from, to } => (
             "Mettre à jour Brume",
             format!(
-                "La version {from} est installée. La version {to} va la remplacer. Vos données et votre style \
-                 sont gardés. Brume a aussi un nouveau style, Simple."
+                "Vous passez de la version {from} à la {to}. Vos données et votre style sont gardés. Il y a aussi \
+                 un nouveau style, Simple."
             ),
             &["Mettre à jour", "Voir le nouveau style", "Annuler"],
         ),
         #[cfg(windows)]
         Screen::Styles {
             version,
-            folder,
+            can_try,
             is_update,
+            ..
         } => (
             "Choisissez votre style",
             if *is_update {
-                format!("Mise à jour vers la version {version}.\nVos données sont gardées.")
+                format!("Mise à jour vers la version {version}. Vos données sont gardées.")
             } else {
-                format!("Brume {version}, pour vous uniquement.\nDossier : {}", folder.display())
+                format!("Brume {version}. Vous pourrez changer de style quand vous voulez.")
             },
-            if *is_update {
-                &["Mettre à jour", "Annuler"]
-            } else {
-                &["Installer", "Annuler"]
+            match (is_update, can_try) {
+                (true, true) => &["Mettre à jour", TRY, "Annuler"],
+                (true, false) => &["Mettre à jour", "Annuler"],
+                (false, true) => &["Installer", TRY, "Annuler"],
+                (false, false) => &["Installer", "Annuler"],
             },
         ),
         #[cfg(windows)]
         Screen::Trial { is_open } => (
             "Essai de Brume",
             if *is_open {
-                "Brume est ouvert, avec des pages d’exemple et sans Internet. Fermez sa fenêtre pour revenir ici."
+                "Brume est ouvert, avec un petit guide et sans Internet. Fermez sa fenêtre pour revenir ici."
             } else {
                 "Préparation dans un dossier provisoire. Il sera effacé après l’essai."
             }
@@ -125,12 +101,6 @@ pub fn words(screen: &Screen) -> Words {
             "L’essai n’a pas marché",
             format!("Vous pouvez quand même installer Brume.\n\n{fault}"),
             &["Continuer"],
-        ),
-        #[cfg(windows)]
-        Screen::FirstStyle(_) => (
-            "Lequel ouvrir en premier ?",
-            "Vous changerez quand vous voulez.".into(),
-            &["Continuer", "Annuler"],
         ),
         Screen::InstallAgain { version } => (
             "Réinstaller Brume",
@@ -156,9 +126,20 @@ pub fn words(screen: &Screen) -> Words {
             .into(),
             &["Fermer"],
         ),
-        Screen::Installed { version } => (
-            "Brume est installé",
-            format!("Version {version}. Vous le trouverez dans {}.", system::MENU),
+        Screen::Installed { version, is_update } => (
+            if *is_update {
+                "Brume est à jour"
+            } else {
+                "Brume est installé"
+            },
+            if *is_update {
+                format!("Vous avez la version {version}. Vos données sont toujours là.")
+            } else {
+                format!(
+                    "Vous le trouverez dans {}.\nVos favoris sont dans un autre navigateur ? Réglages, puis Import.",
+                    system::MENU
+                )
+            },
             &["Ouvrir Brume", "Fermer"],
         ),
         #[cfg(target_os = "linux")]
