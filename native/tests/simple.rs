@@ -2,7 +2,7 @@
 
 mod common;
 
-use brume_native::{Column, Id, Part, Rect, Theme};
+use brume_native::{Column, Id, MenuKey, Part, Rect, Role, Theme};
 use common::{Screen, merge};
 use serde_json::{Value, json};
 
@@ -134,23 +134,36 @@ fn the_offer_knows_one_group_from_several() {
     }
 }
 
-/// The menu of a tab and the card of a group are those of the page of the interface.
+/// The card of a group is the one of the page of the interface.
 #[test]
-fn the_other_button_of_the_mouse_opens_their_card() {
+fn the_other_button_of_the_mouse_opens_their_menu_or_their_card() {
     let mut screen = screen(json!({}));
-    for (id, panel, data) in [
-        (Id::Tab(6), "tab-menu", json!({ "tab": 6 })),
-        (pin(1), "tab-menu", json!({ "pin": 1, "tab": 1 })),
-        (pin(2), "tab-menu", json!({ "pin": 2, "tab": null })),
-        (group(2), "group-edit", json!({ "group": 2 })),
+    for (id, first, count) in [
+        (Id::Tab(6), "Épingler", 9),
+        (pin(1), "Désépingler", 8),
+        (pin(2), "Désépingler", 2),
     ] {
         let (x, y) = screen.middle(id);
         screen.interface.right_clicked(x, y);
-        let mut data = data;
-        merge(&mut data, json!({ "x": f64::from(x), "y": f64::from(y) }));
-        let request = json!({ "cmd": "open", "panel": panel, "data": data });
-        assert_eq!(screen.interface.take_requests(), [request], "{id:?}");
+        screen.interface.arrange();
+        let lines = screen
+            .interface
+            .parts()
+            .filter(|part| part.role == Role::Item);
+        let lines: Vec<&str> = lines.map(|part| part.name.as_str()).collect();
+        assert_eq!((lines[0], lines.len()), (first, count), "{lines:?}");
+        screen.interface.menu_key(MenuKey::Close);
+        screen.interface.arrange();
+        assert_eq!(
+            screen.interface.take_requests(),
+            [json!({ "cmd": "focus-page" })]
+        );
     }
+    let (x, y) = screen.middle(group(2));
+    screen.interface.right_clicked(x, y);
+    let data = json!({ "group": 2, "x": f64::from(x), "y": f64::from(y) });
+    let request = json!({ "cmd": "open", "panel": "group-edit", "data": data });
+    assert_eq!(screen.interface.take_requests(), [request]);
     let (x, y) = screen.middle(pin(1));
     screen.interface.middle_clicked(x, y);
     let close = json!({ "cmd": "close-tab", "id": 1 });
@@ -245,10 +258,11 @@ fn the_palette_shows_the_chosen_tab() {
             .clone()
     });
     assert_eq!(names, ["Tides, Sea", "Alone, alone.test/x"]);
-    let rows = [0, 1, 2].map(|index| screen.area(Id::Result(index)));
+    // The two tabs, their group, then what Brume can do.
+    let rows = [0, 1, 2, 3].map(|index| screen.area(Id::Result(index)));
     assert_eq!(
         rows.map(|row| row.height()),
-        [52, 52, length(PANELS, "}\n\n  .result", "height")]
+        [52, 52, 52, length(PANELS, "}\n\n  .result", "height")]
     );
     assert_eq!(frame.right - rows[0].right, 319);
     assert_eq!(screen.interface.missing_look(), Some((2, 4)));
@@ -284,5 +298,62 @@ fn nothing_goes_out_of_a_small_window() {
             let address = screen.area(Id::Address);
             assert!(address.width() > 15, "{width} {layout}: {address:?}");
         }
+    }
+}
+
+/// The card of a tab comes when the mouse rests on it, and lets the mouse through.
+#[test]
+fn a_card_shows_the_tab_under_the_mouse() {
+    const PANELS: &str = include_str!("../../ui/css/shared/panels.css");
+    let mut screen = screen(json!({}));
+    let rest = |screen: &mut Screen, id: Id, (start, time): (u64, u64)| {
+        screen.interface.set_time(start);
+        screen.move_to(id);
+        screen.interface.set_time(start + time);
+        screen.interface.arrange();
+        screen.interface.part(Id::TabLook).map(|part| part.area)
+    };
+    assert_eq!(rest(&mut screen, Id::Tab(7), (1000, 599)), None);
+    // It comes without another gesture.
+    assert!(screen.interface.next_move().is_some_and(|wait| wait <= 1));
+    screen.interface.take_requests();
+    screen.interface.set_time(1600);
+    screen.interface.arrange();
+    let card = screen.area(Id::TabLook);
+    assert_eq!(
+        screen.interface.take_requests(),
+        [json!({ "cmd": "previews" })]
+    );
+    assert_eq!(card.width(), length(PANELS, "  .tab-look", "width"));
+    assert_eq!(card.top, screen.area(Id::Tab(7)).top);
+    assert!(card.left > screen.area(Id::Tab(7)).right);
+    assert!(!screen.interface.is_panel_used());
+
+    // Another tab starts the wait again, and the press shows the page itself.
+    assert_eq!(rest(&mut screen, Id::Tab(8), (2000, 599)), None);
+    assert!(rest(&mut screen, Id::Tab(8), (2000, 600)).is_some());
+    screen.change("tabs", json!({ "active": 8 }));
+    assert!(screen.interface.part(Id::TabLook).is_none());
+
+    let mut screen = self::screen(json!({}));
+    assert_eq!(
+        rest(&mut screen, Id::Tab(6), (1000, 5000)),
+        None,
+        "the tab in use"
+    );
+    let (x, y) = screen.middle(Id::Tab(7));
+    screen.interface.right_clicked(x, y);
+    screen.interface.arrange();
+    assert_eq!(
+        rest(&mut screen, Id::Tab(8), (1000, 5000)),
+        None,
+        "under a menu"
+    );
+    for off in [
+        json!({ "hoverPreview": false }),
+        json!({ "tabLayout": "horizontal" }),
+    ] {
+        let mut screen = self::screen(json!({ "settings": off }));
+        assert_eq!(rest(&mut screen, Id::Tab(7), (1000, 5000)), None);
     }
 }

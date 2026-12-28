@@ -305,3 +305,22 @@ fn a_page_fills_the_screen_after_a_click() {
         site.count("/height?800") > 0
     });
 }
+
+#[test]
+fn an_address_typed_as_soon_as_the_window_is_there_is_whole() {
+    let text = Answer::Page("");
+    let site = Site::start(&[("/", text), ("/typed", text)]);
+    for wait in [0, 60, 120, 200, 300, 450] {
+        let desk = Desk::start(&json!({}), &site.url("/"));
+        wait_until("the window", || desk.windows() > 0);
+        thread::sleep(Duration::from_millis(wait));
+        desk.key("ctrl+l");
+        desk.write(&site.url(&format!("/typed?{wait}")));
+        // Enter is not kept.
+        wait_until("the address that was typed", || {
+            desk.key("Return");
+            thread::sleep(Duration::from_millis(300));
+            site.count(&format!("/typed?{wait}")) == 1
+        });
+    }
+}

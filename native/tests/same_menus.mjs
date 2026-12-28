@@ -3,6 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { path } from "./icons.mjs";
 
 let sent = [];
 const place = { right: 0, bottom: 0 };
@@ -57,8 +58,24 @@ function press(node) {
   return asked;
 }
 
+/** The drawing of a line, or the colour of a group. */
+const sign = (node) => (node.props["data-colour"] === undefined ? path(node) : node.props["data-colour"]);
+
+/** A line that opens other ones, seen open. */
+function branch(node) {
+  const [button] = find(node, "button");
+  const label = text(find(button, "span")[0]);
+  view.branch = { name: label, panel: view.panel, side: "is-after", up: 0 };
+  const shown = tabMenu().find((one) => one.props.role === "menu");
+  const open = shown.children.find((one) => one.props.class === "menu-branch");
+  view.branch = null;
+  const inside = open.children.find((one) => one.props?.role === "menu").children.map(line);
+  return { kind: "item", label, sign: sign(button.children[0]), keys: "", isDisabled: false, asked: [], inside };
+}
+
 function line(node) {
   if (node.tag === "hr") return { kind: "rule" };
+  if (node.props.class === "menu-branch") return branch(node);
   if (node.props.class === "menu-row") {
     const buttons = find(node, "button");
     return {
@@ -70,7 +87,9 @@ function line(node) {
   }
   return {
     kind: "item",
-    label: text(find(node, "span")[0]),
+    label: text(find(node, "span").at(-1)),
+    sign: sign(node.children[0]),
+    inside: [],
     keys: find(node, "kbd").map(text).join(""),
     isDisabled: node.props.disabled,
     asked: press(node),

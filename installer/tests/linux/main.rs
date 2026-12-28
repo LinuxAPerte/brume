@@ -11,18 +11,25 @@ mod window;
 mod writer;
 
 use std::{
-    env, fs,
+    env, fs, io,
     os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
     process::{Command, Output},
     sync::atomic::{AtomicU32, Ordering},
+    thread,
+    time::Duration,
 };
 
 use hash::sha256;
 
-/// It answers what the launcher asks to Brume, or leaves a trace.
-const BRUME: &[u8] =
-    b"#!/bin/sh\nif [ \"$1\" = --check-box ]; then printf yes; else touch \"$HOME/opened\"; fi\n";
+/// It answers what the launcher asks to Brume, writes down the style that the installer gives, or leaves a trace.
+const BRUME: &[u8] = b"#!/bin/sh
+case \"$1\" in
+--check-box) printf yes ;;
+--choose-styles) printf %s \"$2\" > \"$HOME/style\" ;;
+*) touch \"$HOME/opened\" ;;
+esac
+";
 const LAUNCHER: &str = include_str!("../../../packaging/linux/launch.sh");
 const WORDS: &str = include_str!("../../../packaging/linux/words.sh");
 const CHECKS: &str = include_str!("../../../packaging/linux/checks.sh");
@@ -60,7 +67,7 @@ impl Computer {
     }
 
     fn run(&self, program: &Path, arguments: &[&str]) -> Output {
-        self.command(program).args(arguments).output().unwrap()
+        ready(|| self.command(program).args(arguments).output())
     }
 
     fn installer(&self) -> PathBuf {
@@ -106,6 +113,18 @@ impl Computer {
 impl Drop for Computer {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Linux starts no program that is still being written, and another test can hold it for a moment.
+fn ready<T>(start: impl Fn() -> io::Result<T>) -> T {
+    loop {
+        match start() {
+            Err(error) if error.kind() == io::ErrorKind::ExecutableFileBusy => {
+                thread::sleep(Duration::from_millis(5));
+            }
+            result => return result.unwrap(),
+        }
     }
 }
 

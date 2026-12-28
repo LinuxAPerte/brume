@@ -1,12 +1,19 @@
 //! Icons are drawn as text in `ui/icons/pixel`: `#` is full, `+` is half as strong. Those of the simple style have the
 //! same names, and are paths in `ui/icons/simple`.
 
-use std::{collections::BTreeMap, error::Error, fmt::Write, fs, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    error::Error,
+    fmt::Write,
+    fs,
+    path::Path,
+};
 
 /// `folder` has the icons of the interface, and `small` those that only the bars drawn here still show.
 pub fn write(folder: &Path, small: &Path) -> Result<String, Box<dyn Error>> {
     let simple = folder.join("simple");
     let mut code = String::new();
+    let mut drawn = BTreeSet::new();
     for (drawings, size, prefix) in [(&*folder.join("pixel"), 12, ""), (small, 8, "SMALL_")] {
         for (name, drawing) in files(drawings)? {
             let rows: Vec<&str> = drawing.lines().collect();
@@ -27,12 +34,22 @@ pub fn write(folder: &Path, small: &Path) -> Result<String, Box<dyn Error>> {
                 }
                 all
             };
-            let name = name.replace('-', "_").to_uppercase();
+            let name = constant(&name);
+            drawn.insert(name.clone());
             writeln!(
                 code,
                 "pub static {prefix}{name}: Icon = Icon {{ size: {size}, full: {:?}, soft: {:?}, symbol: &symbols::{name} }};",
                 bits('#'),
                 bits('+'),
+            )?;
+        }
+    }
+    // The other style never shows these ones.
+    for name in symbols(&simple)?.keys().map(|name| constant(name)) {
+        if !drawn.contains(&name) {
+            writeln!(
+                code,
+                "pub static {name}: Icon = Icon {{ size: 12, full: [0; 12], soft: [0; 12], symbol: &symbols::{name} }};"
             )?;
         }
     }
@@ -42,18 +59,25 @@ pub fn write(folder: &Path, small: &Path) -> Result<String, Box<dyn Error>> {
     Ok(code)
 }
 
+fn constant(name: &str) -> String {
+    name.replace('-', "_").to_uppercase()
+}
+
 /// The ones in colours, and the second names of a drawing, are for the settings, which the bars do not show.
+fn symbols(folder: &Path) -> std::io::Result<BTreeMap<String, String>> {
+    let mut files = files(folder)?;
+    files.retain(|name, source| !name.starts_with("color-") && !source.starts_with("= "));
+    Ok(files)
+}
+
 fn write_symbols(code: &mut String, folder: &Path) -> Result<(), Box<dyn Error>> {
-    for (name, source) in files(folder)? {
-        if name.starts_with("color-") || source.starts_with("= ") {
-            continue;
-        }
+    for (name, source) in symbols(folder)? {
         let missing = |what| format!("{name}.svg: no {what}");
         let side = attribute(&source, "viewBox").and_then(|places| places.split(' ').nth(2));
         writeln!(
             code,
             "    pub static {}: Symbol = Symbol {{ side: {}_f64, line: {}_f64, path: {:?} }};",
-            name.replace('-', "_").to_uppercase(),
+            constant(&name),
             side.ok_or_else(|| missing("viewBox"))?,
             attribute(&source, "stroke-width").unwrap_or("0"),
             attribute(&source, "d").ok_or_else(|| missing("path"))?,

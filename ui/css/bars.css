@@ -128,10 +128,6 @@ main.is-page {
   color: var(--ink);
 }
 
-.downloads-button.is-asking {
-  color: var(--danger);
-}
-
 /* Four blocks. One is always lit and one never is, as it is only there during a download. */
 .downloads-button .progress {
   --lit: clamp(var(--block), round(var(--progress) * 100%, var(--block)), 100% - var(--block));

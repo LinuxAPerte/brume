@@ -1,6 +1,6 @@
 //! The bars that Brume draws itself, in the simple style.
 
-use serde_json::json;
+use serde_json::{Value, json};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_ESCAPE, VK_K};
 
 use super::{fill, fold, with_scene};
@@ -53,6 +53,57 @@ fn the_drawn_column_does_what_the_one_of_the_page_does() {
     wait_until("the page that shows every tab", || {
         browser.has_page_of_the_interface()
     });
+}
+
+/// The groups that its menu opens, and the way back once it is closed. Its card needs a mouse that stays: see
+/// `tests/linux/native_menu.rs`.
+#[test]
+fn a_tab_has_its_menu_in_the_drawn_bars() {
+    let site = Site::start(&[
+        ("/a", Page("<title>A</title>")),
+        ("/b", Page("<title>B</title>")),
+    ]);
+    let profile = Profile::new("", json!({ "language": "english" }));
+    let browser = profile.start_with(&OPTIONS);
+    browser.open(&site.url("/a"));
+    browser.open_tab(&site.url("/b"));
+    let tabs = browser.get("S.tabs.list.map((tab) => tab.id)");
+    let tab = |index: usize| format!("Tab({})", tabs[index]);
+
+    let new = json!({ "action": "new", "tab": tabs[1], "name": "Reading" });
+    browser.send("group", new);
+    browser.until("S.tabs.groups.length === 1");
+    let line = |name: &str| {
+        let names = browser.names_of("MenuLine(");
+        assert_eq!(names[1..3], ["Move to", "Duplicate"], "{names:?}");
+        let parts = browser.parts();
+        let mut parts = parts.as_array().unwrap().iter();
+        let is_line = |id: &Value| id.as_str().is_some_and(|id| id.starts_with("MenuLine("));
+        let line = parts.find(|part| part["name"] == name && is_line(&part["id"]));
+        line.unwrap()["id"].as_str().unwrap().to_owned()
+    };
+    browser.right_click_on_part(&tab(0));
+    wait_until("the menu of the tab", || browser.has_part("MenuFrame"));
+    browser.click_on_part(&line("Move to"));
+    wait_until("the groups", || browser.has_part("BranchFrame"));
+    assert_eq!(browser.names_of("BranchLine("), ["Reading", "New group"]);
+    browser.click_on_part("BranchLine(0)");
+    browser.until("S.tabs.list.every((tab) => tab.group === S.tabs.groups[0].id)");
+
+    browser.right_click_on_part(&tab(0));
+    wait_until("the menu of the tab", || browser.has_part("MenuFrame"));
+    browser.click_on_part(&line("Close"));
+    browser.until("S.tabs.list.length === 1 && S.tabs.closedToday.length === 1");
+    let is_open = || browser.has_part("PaletteFrame");
+    browser.hold(&[VK_CONTROL], VK_K, || wait_until("the search", is_open));
+    let results = browser.names_of("Result(");
+    let is_closed = |name: &String| name.starts_with("A, Closed at ");
+    let closed = results.iter().position(is_closed);
+    let closed = closed.unwrap_or_else(|| panic!("{results:?}"));
+    assert!(results.iter().any(|name| name == "Reading, 1\u{a0}tab"));
+    browser.click_on_part(&format!("Result({closed})"));
+    browser.until("S.page.title === 'A' && S.tabs.closedToday.length === 0");
+    assert!(!browser.has_page_of_the_interface());
 }
 
 /// The words of its lines are not those of the Pixel style, which `keyboard.rs` reads.

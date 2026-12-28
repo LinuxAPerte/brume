@@ -5,8 +5,9 @@ use serde_json::{Value, json};
 
 use crate::{
     art::{Icon, icons},
+    dates,
     interface::Interface,
-    state::{Kind, State, Tab},
+    state::{Closed, Kind, State, Tab},
     suggest::{self, Found, Run, Sign},
     texts::Texts,
     typing::{FieldKey, Typing},
@@ -40,6 +41,16 @@ fn actions(state: &State, texts: Texts) -> Vec<Found<'static>> {
     let set = |change: Value| json!({ "cmd": "set", "change": change });
     let section =
         |name: &str| json!({ "cmd": "open", "panel": "section", "data": { "section": name } });
+    let is_simple = state.settings.is_simple();
+    let is_in_use = |tab: &&Tab| Some(tab.id) == state.tabs.active;
+    let in_use = state.tabs.list.iter().find(is_in_use);
+    let can_group = is_simple && in_use.is_some_and(|tab| tab.pin.is_none());
+    let mut groups = state.tabs.groups.iter();
+    let group = match groups.find(|group| in_use.and_then(|tab| tab.group) == Some(group.id)) {
+        Some(group) if group.is_folded => "group.unfold",
+        Some(_) => "group.fold",
+        None => "group.new",
+    };
     let usual = |name: &str, icon: &'static Icon, keys: &str| {
         (format!("action.{name}"), icon, keys.to_owned(), run(name))
     };
@@ -74,6 +85,15 @@ fn actions(state: &State, texts: Texts) -> Vec<Found<'static>> {
             usual("bubble", &icons::BUBBLE, "Ctrl Maj B"),
         ),
         (
+            can_group,
+            (
+                group.to_owned(),
+                &icons::GROUP,
+                "Alt Maj G".to_owned(),
+                run("group"),
+            ),
+        ),
+        (
             is_shown,
             usual("find", &icons::FILE_MAGNIFYING_GLASS, "Ctrl F"),
         ),
@@ -85,6 +105,14 @@ fn actions(state: &State, texts: Texts) -> Vec<Found<'static>> {
         ),
         (true, usual("downloads", &icons::DOWNLOAD_SIMPLE, "Ctrl J")),
         (true, usual("settings", &icons::GEAR, "Ctrl ,")),
+        (
+            is_simple,
+            switch(
+                "overview",
+                &icons::GRID,
+                json!({ "cmd": "open", "panel": "overview" }),
+            ),
+        ),
         (
             true,
             switch(layout, icon, set(json!({ "tabLayout": side }))),
@@ -137,6 +165,21 @@ fn place_of(state: &State, tab: &Tab, texts: Texts) -> Option<String> {
     (!places.is_empty()).then(|| places.join(", "))
 }
 
+fn time_of(closed: &Closed, texts: Texts) -> String {
+    let (key, time) = if closed.is_today {
+        (
+            "tab.closed-at",
+            dates::time(closed.local_time, texts.is_french),
+        )
+    } else {
+        (
+            "tab.closed-on",
+            dates::said(closed.local_time, texts.is_french),
+        )
+    };
+    texts.get(key).replace("{time}", &time)
+}
+
 /// What the palette offers for a text, in order. A group without anything is left out.
 pub fn groups<'a>(state: &'a State, text: &str, texts: Texts) -> Vec<Group<'a>> {
     let is_empty = text.trim().is_empty();
@@ -150,6 +193,9 @@ pub fn groups<'a>(state: &'a State, text: &str, texts: Texts) -> Vec<Group<'a>> 
             {
                 item.detail = place_of(state, tab, texts).unwrap_or_else(|| item.detail.clone());
             }
+            if let Sign::Closed(closed) = item.sign {
+                item.detail = time_of(closed, texts);
+            }
         }
         found
     };
@@ -158,6 +204,14 @@ pub fn groups<'a>(state: &'a State, text: &str, texts: Texts) -> Vec<Group<'a>> 
         text,
         if is_empty { 5 } else { 6 },
     );
+    let closed = suggest::closed_tabs(state);
+    let closed = suggest::best(closed, text, if is_empty { 4 } else { 5 });
+    let closed_title = if state.tabs.closed_today.iter().all(|closed| closed.is_today) {
+        "palette.closed-today"
+    } else {
+        "palette.closed-lately"
+    };
+    let tab_groups = suggest::best(suggest::tab_groups(state, texts), text, 5);
     let bookmarks = if is_empty {
         Vec::new()
     } else {
@@ -186,8 +240,15 @@ pub fn groups<'a>(state: &'a State, text: &str, texts: Texts) -> Vec<Group<'a>> 
     } else {
         "palette.tabs"
     };
+    let (closed, tab_groups) = if is_simple {
+        (plain(closed), tab_groups)
+    } else {
+        Default::default()
+    };
     let all = [
         (tabs_title, plain(tabs)),
+        ("palette.groups", tab_groups),
+        (closed_title, closed),
         ("palette.bookmarks", plain(bookmarks)),
         ("palette.actions", actions),
         ("palette.web", web),

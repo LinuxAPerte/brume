@@ -21,9 +21,6 @@ use serde_json::{Value, json};
 use self::steered::Channel;
 use crate::{harness::wait_until, used};
 
-/// Where the button that allows is, in the question of a page.
-pub const ALLOW: (u32, u32) = (700, 172);
-
 /// Name of the file that receives the errors of all the programs of a screen.
 const OUTPUT: &str = "output.txt";
 
@@ -329,6 +326,11 @@ impl Desk {
     /// Whether the large stroke of a new tab moves. It is over the field, whose caret blinks.
     pub fn welcomes(&self) -> bool {
         self.changes_in(0..3)
+    }
+
+    /// Whether the picture beside the bookmarks moves. It goes on, and it is under the field.
+    pub fn draws(&self) -> bool {
+        self.changes_in(4..6)
     }
 
     /// The same for the whole screen, with the caret of the field.

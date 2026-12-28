@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::{
     art::{Icon, icons},
-    menu::{Item, Line},
+    menu::{Item, Line, Mark},
     texts::Texts,
 };
 
@@ -77,13 +77,7 @@ pub fn lines(menu: &PageMenu, texts: Texts) -> Vec<Line> {
     let target = &menu.target;
     let selection = target.selection.as_deref().unwrap_or_default();
     let item = |label: String, icon, command: Value| {
-        Line::Item(Item {
-            label,
-            icon,
-            keys: String::new(),
-            is_disabled: false,
-            command,
-        })
+        Line::Item(Item::new(label, Mark::Icon(icon), command))
     };
     let engine = |group: Group| {
         let find = |name: &str| menu.items.iter().find(|known| known.name == name);
@@ -91,12 +85,11 @@ pub fn lines(menu: &PageMenu, texts: Texts) -> Vec<Line> {
             .iter()
             .filter_map(move |&(name, icon)| Some((find(name)?, icon)));
         known.map(|(known, icon)| {
+            let label = texts.get(&format!("command.{}", known.name));
+            let command = json!({ "cmd": "menu", "command": known.command });
             Line::Item(Item {
-                label: texts.get(&format!("command.{}", known.name)),
-                icon,
-                keys: String::new(),
                 is_disabled: !known.enabled,
-                command: json!({ "cmd": "menu", "command": known.command }),
+                ..Item::new(label, Mark::Icon(icon), command)
             })
         })
     };

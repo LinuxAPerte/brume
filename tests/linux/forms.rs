@@ -47,7 +47,7 @@ const PAID: &str =
 /// The cards of a new tab have the same color, but start lower.
 fn asks(desk: &Desk) -> bool {
     let paper = desk.pixels(PAPER).into_iter();
-    paper.filter(|&(_, y)| (190..260).contains(&y)).count() > 10_000
+    paper.filter(|&(_, y)| (190..236).contains(&y)).count() > 10_000
 }
 
 /// To show the answer to a form again, the engine sends the form again without a word: a payment would leave twice.

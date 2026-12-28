@@ -58,13 +58,20 @@ impl Interface {
     /// The tab chosen in the palette of the simple style, and the version of its picture that was not given yet. Give it
     /// with `set_look`, then call `arrange`. The picture of before is forgotten when the palette goes away.
     pub fn missing_look(&mut self) -> Option<(u32, u32)> {
-        let Some(palette) = &self.view.palette else {
+        let wanted = if let Some(palette) = &self.view.palette {
+            let groups = palette::groups(&self.state, &palette.text, self.texts());
+            let (tab, _) = palette::chosen(&self.state, &groups, palette.current)?;
+            (tab.id, look_at::picture(tab)?)
+        } else if let Some(list) = &self.view.group {
+            let tab = list.shown(&self.state)?;
+            (tab.id, look_at::picture(tab)?)
+        } else if let Some((id, _)) = self.view.look {
+            let tab = self.state.tabs.list.iter().find(|tab| tab.id == id)?;
+            (id, look_at::picture(tab)?)
+        } else {
             self.gallery.look.forget();
             return None;
         };
-        let groups = palette::groups(&self.state, &palette.text, self.texts());
-        let (tab, _) = palette::chosen(&self.state, &groups, palette.current)?;
-        let wanted = (tab.id, look_at::picture(tab)?);
         (!self.gallery.look.has(wanted)).then_some(wanted)
     }
 

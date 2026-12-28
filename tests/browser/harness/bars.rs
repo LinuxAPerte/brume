@@ -100,10 +100,15 @@ impl Browser<'_> {
         self.channel.as_ref().expect("the option --native")
     }
 
+    #[track_caller]
+    pub fn parts(&self) -> Value {
+        self.channel().ask(json!({ "ask": "parts" }))
+    }
+
     /// Something that the drawn bars show, with its name and its place.
     #[track_caller]
     pub fn part(&self, id: &str) -> Option<Value> {
-        let parts = self.channel().ask(json!({ "ask": "parts" }));
+        let parts = self.parts();
         let mut parts = parts.as_array().into_iter().flatten();
         parts.find(|part| part["id"] == id).cloned()
     }
@@ -111,7 +116,7 @@ impl Browser<'_> {
     /// The names of the parts of the same kind, in their order.
     #[track_caller]
     pub fn names_of(&self, kind: &str) -> Vec<String> {
-        let parts = self.channel().ask(json!({ "ask": "parts" }));
+        let parts = self.parts();
         let parts = parts.as_array().into_iter().flatten();
         parts
             .filter(|part| part["id"].as_str().is_some_and(|id| id.starts_with(kind)))
@@ -152,6 +157,12 @@ impl Browser<'_> {
     /// The same with the right button, at a place in pixels of the window.
     pub fn right_click_at(&self, x: i32, y: i32) {
         self.desktop.run(move || screen::right_click((x, y)));
+    }
+
+    #[track_caller]
+    pub fn right_click_on_part(&self, id: &str) {
+        let (x, y) = self.middle_of(id);
+        self.right_click_at(x, y);
     }
 
     /// The same after some time to read: a quicker click on what gives something is ignored.

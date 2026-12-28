@@ -44,6 +44,9 @@ impl Scrolls {
         if let Some(mullvad) = &mut view.mullvad {
             (mullvad.scroll, mullvad.is_followed) = (self.panel, false);
         }
+        if let Some(list) = &mut view.group {
+            list.scroll = self.panel;
+        }
         if let Some(palette) = &mut view.palette {
             (palette.scroll, palette.is_followed) = (self.panel, false);
         }

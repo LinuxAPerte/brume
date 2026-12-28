@@ -9,7 +9,7 @@ use crate::{
     geometry::Area,
     pen::Pen,
     scene::{Id, Role},
-    state::{Group, Tab},
+    state::{Group, Settings, Tab},
 };
 
 const WIDE: f64 = 292.0;
@@ -28,12 +28,12 @@ pub const TAB: f64 = 40.0;
 const HEAD: f64 = 32.0;
 const TILE: f64 = 44.0;
 
-pub fn is_narrow(pen: &Pen<'_>) -> bool {
-    pen.state.settings.sidebar_collapsed || pen.width <= SMALL
+pub fn is_narrow(settings: &Settings, width: f64) -> bool {
+    settings.sidebar_collapsed || width <= SMALL
 }
 
 pub fn width(pen: &Pen<'_>) -> f64 {
-    if is_narrow(pen) {
+    if is_narrow(&pen.state.settings, pen.width) {
         NARROW
     } else if pen.width <= CLOSE {
         LESS
@@ -44,7 +44,7 @@ pub fn width(pen: &Pen<'_>) -> f64 {
 
 pub fn draw(pen: &mut Pen<'_>, column: Area) {
     pen.part(Id::Drag, column, Role::None, String::new());
-    let is_narrow = is_narrow(pen);
+    let is_narrow = is_narrow(&pen.state.settings, pen.width);
     let inside = Area::new(
         column.x + LEFT,
         column.y + TOP,

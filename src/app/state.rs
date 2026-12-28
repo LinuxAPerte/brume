@@ -51,6 +51,8 @@ pub struct Outbox {
     revisions: HashMap<&'static str, u64>,
     /// The interface has loaded and listens.
     pub ready: bool,
+    /// It has drawn something too, and can have the keyboard.
+    pub drawn: bool,
     /// Current match and number of matches of the search in the page.
     pub found: Option<(u32, u32)>,
 }
@@ -60,6 +62,7 @@ impl Outbox {
         self.sent.clear();
         self.revisions.clear();
         self.ready = false;
+        self.drawn = false;
     }
 }
 
@@ -219,7 +222,7 @@ impl App {
             if !self.must_wait_for_bars() {
                 self.focus_view();
             }
-        } else if !self.outbox.ready {
+        } else if self.native.is_none() && !self.outbox.drawn {
             self.wait_for_interface(message);
         } else if let Some(interface) = &self.interface {
             // The interface confirms it later. A tab that goes away before would give the keyboard to another page.

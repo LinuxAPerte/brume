@@ -311,7 +311,7 @@ impl Trial {
         let patience = Duration::from_secs(15);
         let rhythm = self.rhythm;
         let is_native = env::var("BRUME_OPTIONS").is_ok_and(|options| options.contains("--native"));
-        let browser = profile.start_at_and(&site.url("/"), |_| {
+        let browser = profile.start_and(&[&site.url("/")], |_| {
             wait(patience, is_brume_in_front);
             if let Some(step) = moment.step(is_native) {
                 wait(patience, || steps.read().contains(step));

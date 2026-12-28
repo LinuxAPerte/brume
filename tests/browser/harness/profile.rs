@@ -180,8 +180,13 @@ impl Profile {
     }
 
     /// The user does not wait for the browser: `act` comes as soon as the program runs.
-    pub fn start_at_and(&self, address: &str, act: impl FnOnce(&Desktop)) -> Browser<'_> {
-        Browser::start_and(self, &[address], act)
+    pub fn start_and(&self, options: &[&str], act: impl FnOnce(&Desktop)) -> Browser<'_> {
+        Browser::start_and(self, options, act)
+    }
+
+    /// Without waiting for anything.
+    pub fn launch(&self, options: &[&str]) -> Browser<'_> {
+        Browser::launch(self, options, |_| ())
     }
 
     /// As on a screen where Windows draws everything bigger.

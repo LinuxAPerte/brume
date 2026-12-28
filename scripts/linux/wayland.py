@@ -19,14 +19,15 @@ ALLOWED = "Basic " + base64.b64encode(f"{USER}:{PASSWORD}".encode()).decode()
 PAGE = """<!doctype html><title>Page</title><style>
 body { margin: 0; background: rgb(%d %d %d) } body > * { position: fixed; left: 0 }</style>
 <textarea style='top: 60px; width: 300px; height: 60px'></textarea>
-<a href='/notes' style='top: 140px; font: 40px monospace'>Notes</a><script>
+<a href='/notes' style='top: 140px; font: 40px monospace'>Notes</a>
+<button style='top: 220px; height: 60px; width: 200px' onclick='document.documentElement.requestFullscreen()'>Film</button><script>
 const box = document.querySelector('textarea');
 box.oninput = () => fetch('/typed?' + encodeURIComponent(box.value));
 onkeydown = (event) => event.target === box || fetch('/key?' + event.key);
 fetch('/ready');
 </script>""" % COLOR
 # Points of the window. The page is on the right of the tabs, under the tools.
-BOX, LINK, NOTHING = (400, 140), (300, 220), (900, 600)
+BOX, LINK, FILM, NOTHING = (400, 140), (360, 220), (400, 310), (900, 600)
 LEFT, RIGHT = 272, 273
 asked, answers = [], []
 
@@ -179,6 +180,13 @@ def main():
         write(PASSWORD)
         press("Return")
         check("the site receives the password", lambda: answers[-1:] == [ALLOWED])
+        go(f"{site}/page")
+        check("the page comes back", lambda: asked.count("/page") == 2 and share() > 0.6)
+        time.sleep(2)
+        mouse.click(FILM)
+        check("the page fills the screen", lambda: share() > 0.9)
+        press("Escape")
+        check("Escape gives the tools back", lambda: 0.6 < share() < whole + 0.01)
         check("Brume is still there", lambda: brume.poll() is None, 1)
     finally:
         os.killpg(brume.pid, 15)

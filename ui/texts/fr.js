@@ -391,6 +391,8 @@ export const FR = {
   "toast.bookmarks-damaged":
     "La liste des favoris était abîmée. Elle est gardée dans le dossier de données, dans un fichier « .bad ».",
   "toast.blocker-failed": "Le bloqueur n’a pas pu démarrer : les pubs et pisteurs passent. Relancez Brume.",
+  "toast.blocker-late":
+    "Le bloqueur tarde à démarrer. La page s’ouvrira dès qu’il est prêt. Si rien ne vient, relancez Brume.",
   "toast.bookmark-refused": "Cette page ne peut pas être mise dans les favoris",
   "toast.bookmarks-imported": ["{count} favori importé", "{count} favoris importés"],
   "toast.bookmarks-exported": ["{count} favori exporté", "{count} favoris exportés"],

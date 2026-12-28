@@ -142,6 +142,16 @@ pub fn panel(pen: &mut Pen<'_>, page: Area) -> Option<Area> {
         pen.frame = frame;
         picture::above(pen, page)
     });
+    let open = open.or_else(|| {
+        pen.frame = None;
+        if let Some(list) = &pen.view.group {
+            return simple::group_list::draw(pen, list);
+        }
+        let (id, top) = pen.view.look?;
+        let tab = pen.state.tabs.list.iter().find(|tab| tab.id == id)?;
+        let top = f64::from(top) / pen.units.scale;
+        Some(simple::look_at::card(pen, page, top, tab))
+    });
     match (notice, open) {
         (Some(notice), Some(open)) => Some(notice.around(open)),
         (notice, open) => notice.or(open),
@@ -154,7 +164,7 @@ fn open_panel(pen: &mut Pen<'_>, page: Area) -> Option<Area> {
         return Some(questions::draw(pen, asking, page));
     }
     if let Some(menu) = &pen.view.menu {
-        let lines = menu::lines(pen.state, menu.kind, pen.texts);
+        let lines = menu::lines(pen.state, menu, pen.texts);
         return Some(menus::draw(pen, menu, &lines));
     }
     if let Some(list) = &pen.view.list {

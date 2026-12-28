@@ -18,14 +18,12 @@ use windows::Win32::{
 };
 
 use super::{
-    View,
-    canvas::{Canvas, WRAPPED},
+    canvas::Canvas,
     cards, controls,
     page::{Area, Part},
     paint::{self, Scene},
     window::{Shown, Window, current},
 };
-use crate::styles::Style;
 
 impl Window {
     pub fn handle_message(&self, message: &MSG) {
@@ -74,15 +72,11 @@ impl Window {
                 let filled = shown
                     .progress
                     .map(|progress| progress.filled(self.has_animations));
-                let draw_behind = |canvas: &mut Canvas| {
-                    if let View::Rising(style) = shown.dialog.view
-                        && let Some(picture) =
-                            (self.pictures).get(style, look.palette.is_dark, page.picture)
-                    {
-                        cards::draw_rising(canvas, &look, page, &picture, &motion);
-                    }
-                };
                 let dialog = &shown.dialog;
+                let draw_behind = |canvas: &mut Canvas| {
+                    let page = (dialog.view, page);
+                    cards::draw_rising(canvas, &look, page, &self.pictures, &motion);
+                };
                 paint::window(
                     &mut canvas,
                     &look,
@@ -148,17 +142,9 @@ impl Window {
 
     fn draw_text(&self, canvas: &mut Canvas, part: Part, all: Area) {
         let (shown, look) = (self.shown.borrow(), self.look.borrow());
-        let palette = &look.palette;
-        let words =
-            (shown.as_ref()).and_then(|shown| paint::text(&look, &shown.dialog, &shown.page, part));
-        if let Some((font, ink, words)) = words {
-            let ground = match part {
-                Part::Fact(_) => palette.raised,
-                _ => palette.surface,
-            };
-            canvas.fill(all, ground);
-            canvas.text(look.font(font), ink, all, words, WRAPPED);
-            canvas.fade(palette.surface, self.motion.borrow().presence(part));
+        if let Some(Shown { dialog, page, .. }) = shown.as_ref() {
+            paint::text(canvas, &look, (dialog, page), part, all);
+            canvas.fade(look.palette.surface, self.motion.borrow().presence(part));
         }
     }
 
@@ -170,15 +156,8 @@ impl Window {
         let (mut state, wanted) = controls::state(control);
         let mut motion = self.motion.borrow_mut();
         [state.light, state.checked] = motion.light(part, wanted);
-        match (part, dialog.view) {
-            (Part::Choice(index), View::Choices) => {
-                let is_dark = look.palette.is_dark;
-                let picture = self.pictures.get(Style::ALL[index], is_dark, page.picture);
-                let picture = (page.picture, picture.as_deref());
-                cards::draw(canvas, &look, &dialog.choices[index], picture, all, state);
-            }
-            _ => paint::control(canvas, &look, dialog, part, all, state),
-        }
+        let page = (dialog, page);
+        cards::draw_control(canvas, &look, page, &self.pictures, part, all, state);
         canvas.fade(look.palette.surface, motion.presence(part));
         if motion.is_changing(part) {
             self.wake();

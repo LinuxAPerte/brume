@@ -111,7 +111,7 @@ impl Interface {
                 }
                 return;
             }
-            MenuKey::Letter(_) => return,
+            MenuKey::Letter(_) | MenuKey::Right | MenuKey::Left => return,
             MenuKey::First => 0,
             MenuKey::Last => count - 1,
             MenuKey::Down | MenuKey::Next => rank.map_or(0, |rank| (rank + 1) % count),

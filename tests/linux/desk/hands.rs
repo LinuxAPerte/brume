@@ -2,7 +2,7 @@
 
 use std::{process::Command, thread};
 
-use super::{ALLOW, Desk, GESTURE, on_display};
+use super::{Desk, GESTURE, on_display};
 use crate::harness::slowness;
 
 impl Desk {
@@ -27,10 +27,20 @@ impl Desk {
         self.press(x, y, &["click", "1"]);
     }
 
+    /// Where the button that allows is, in the question of a page.
+    pub fn allow_place(&self) -> (u32, u32) {
+        if self.has_option("--native") {
+            (700, 172)
+        } else {
+            (762, 216)
+        }
+    }
+
     /// Presses the button that allows, like somebody who has read the question: a quicker click is ignored.
     pub fn allow(&self) {
-        self.point(ALLOW.0 - 30, ALLOW.1);
-        self.click(ALLOW.0, ALLOW.1);
+        let (x, y) = self.allow_place();
+        self.point(x - 30, y);
+        self.click(x, y);
     }
 
     pub fn double_click(&self, x: u32, y: u32) {

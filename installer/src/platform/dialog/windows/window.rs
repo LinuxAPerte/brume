@@ -38,7 +38,7 @@ use windows::{
 };
 
 use super::{
-    Answer, Dialog, Mood, View,
+    Answer, Dialog,
     canvas::measure,
     colors::Palette,
     controls,
@@ -46,19 +46,15 @@ use super::{
     look::{Look, has_animations, load_fonts, to_windows},
     motion::{Goal, Motion},
     page::{self, Area, Measure, Page, Part},
-    paint,
     pictures::Pictures,
     progress::Progress,
 };
-use crate::styles::Style;
 
 const CLASS: PCWSTR = w!("BrumeSetup");
 const STYLE: WINDOW_STYLE =
     WINDOW_STYLE(WS_CAPTION.0 | WS_SYSMENU.0 | WS_MINIMIZEBOX.0 | WS_CLIPCHILDREN.0);
 /// Milliseconds asked between two frames. Windows gives about 60 of them each second.
 const TICK: u32 = 10;
-/// The part of the picture that is out of the hills before the work.
-const PEEK: f32 = 0.6;
 
 thread_local! {
     static WINDOW: RefCell<Option<Rc<Window>>> = const { RefCell::new(None) };
@@ -227,7 +223,8 @@ impl Window {
         }
         let page =
             self.measured(|measure| Page::new(dialog, room, smallest, progress.is_some(), measure));
-        self.prepare_pictures(dialog, &page);
+        let is_dark = self.look.borrow().palette.is_dark;
+        (self.pictures).prepare(dialog.view, is_dark, page.picture);
         let (width, height) = (page.width + borders.0, page.height + borders.1);
         let controls = {
             let look = self.look.borrow();
@@ -304,31 +301,8 @@ impl Window {
 
     /// Where the scene goes from here.
     pub fn goal(&self, shown: &Shown) -> Goal {
-        let part = shown
-            .progress
-            .map_or(0.0, |progress| progress.filled(self.has_animations));
-        Goal {
-            shore: shown.page.scene_height as f32,
-            rise: match (shown.dialog.view, shown.dialog.mood) {
-                (View::Rising(_), Mood::Happy) => 1.0,
-                (View::Rising(_), _) => PEEK + (1.0 - PEEK) * part,
-                _ => 0.0,
-            },
-            rest: paint::rest(self.start.get()),
-        }
-    }
-
-    /// Reads the pictures of the page before its first frame.
-    fn prepare_pictures(&self, dialog: &Dialog, page: &Page) {
-        let styles = match dialog.view {
-            View::None => &[][..],
-            View::Choices => &Style::ALL,
-            View::Rising(style) => &[style],
-        };
-        for &style in styles {
-            let is_dark = self.look.borrow().palette.is_dark;
-            self.pictures.get(style, is_dark, page.picture);
-        }
+        let filled = (shown.progress).map_or(0.0, |progress| progress.filled(self.has_animations));
+        Goal::new(&shown.dialog, &shown.page, filled, self.start.get())
     }
 
     /// Gives the keyboard to the control that had it. Windows gives it to the window when it comes back.

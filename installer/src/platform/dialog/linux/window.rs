@@ -6,17 +6,20 @@ use std::{
     time::{Duration, Instant},
 };
 
-use gtk::{cairo, gdk, prelude::*};
+use gtk::{cairo, gdk, glib::ControlFlow, prelude::*};
 
 use super::{
     Answer, Dialog, Result,
-    canvas::{Canvas, WRAPPED, measure},
+    canvas::{Canvas, measure},
+    cards,
     colors::Palette,
     controls::{self, STYLE},
     events,
     look::{Look, has_animations, load_fonts},
-    page::{self, Page, Part},
+    motion::{Goal, Motion},
+    page::{self, Area, Page, Part},
     paint::{self, Scene},
+    pictures::Pictures,
     progress::Progress,
 };
 
@@ -28,7 +31,7 @@ thread_local! {
 }
 
 struct Shown {
-    dialog: Rc<Dialog>,
+    dialog: Dialog,
     page: Page,
     controls: Vec<(Part, gtk::Widget)>,
     /// Nothing for a question. The buttons are disabled during a work.
@@ -42,16 +45,20 @@ pub struct Window {
     /// When the window showed something else.
     start: Cell<Instant>,
     pub has_animations: bool,
-    look: RefCell<Rc<Look>>,
+    look: RefCell<Look>,
     shown: RefCell<Option<Shown>>,
     pressed: Cell<Option<usize>>,
     frame: Cell<Option<usize>>,
+    motion: RefCell<Motion>,
+    /// Whether the frames follow one another.
+    is_awake: Cell<bool>,
+    pictures: Pictures,
 }
 
 impl Window {
     /// The window of this thread, which is still hidden when it is new.
     pub fn open() -> Result<Rc<Self>> {
-        if let Some(window) = WINDOW.with(|window| window.borrow().clone()) {
+        if let Some(window) = current() {
             return Ok(window);
         }
         load_fonts();
@@ -69,6 +76,7 @@ impl Window {
         }
         let (place, picture) = (gtk::Fixed::new(), gtk::DrawingArea::new());
         place.put(&picture, 0.0, 0.0);
+        let has_animations = has_animations();
         let window = Rc::new(Self {
             handle: gtk::Window::builder()
                 .title("Brume")
@@ -78,11 +86,14 @@ impl Window {
             place,
             picture,
             start: Cell::new(Instant::now()),
-            has_animations: has_animations(),
-            look: RefCell::new(Rc::new(Look::new(palette, 2))),
+            has_animations,
+            look: RefCell::new(Look::new(palette, 2)),
             shown: RefCell::new(None),
             pressed: Cell::new(None),
             frame: Cell::default(),
+            motion: RefCell::new(Motion::new(has_animations)),
+            is_awake: Cell::default(),
+            pictures: Pictures::default(),
         });
         let known = Rc::downgrade(&window);
         window.picture.set_draw_func(move |_, context, _, _| {
@@ -123,10 +134,13 @@ impl Window {
     pub fn show(&self, dialog: &Dialog, progress: Option<Progress>) -> Result<()> {
         // The window does not become smaller, so that its buttons stay in place.
         let mut smallest = 0;
+        let mut is_new_page = true;
         if let Some(old) = self.shown.take() {
             if self.handle.is_visible() {
                 smallest = old.page.height / self.look.borrow().cell;
             }
+            // Only the text goes from one step of a work to the next.
+            is_new_page = old.dialog.title != dialog.title;
             for (_, control) in old.controls {
                 self.place.remove(&control);
             }
@@ -135,9 +149,9 @@ impl Window {
         let room = page::fit(dots_per_inch() * scale, room(scale));
         if self.look.borrow().cell != room.cell {
             let palette = self.look.borrow().palette;
-            self.look.replace(Rc::new(Look::new(palette, room.cell)));
+            self.look.replace(Look::new(palette, room.cell));
         }
-        let look = self.look.borrow().clone();
+        let look = self.look.borrow();
         // Every place is on a whole point of GTK.
         let measure = |font, text: &str, width| {
             let (width, height) = measure(look.font(font), text, width);
@@ -145,10 +159,12 @@ impl Window {
             (whole(width), whole(height))
         };
         let page = Page::new(dialog, room, smallest, progress.is_some(), &measure);
-        let dialog = Rc::new(dialog.clone());
+        let is_dark = look.palette.is_dark;
+        drop(look);
+        self.pictures.prepare(dialog.view, is_dark, page.picture);
         let controls: Vec<_> = (page.controls.iter())
             .map(|&(part, area)| {
-                let control = controls::create(&look, &dialog, part, area, scale);
+                let control = controls::create(dialog, part, area, scale);
                 let point = |pixels| f64::from(pixels / scale);
                 self.place.put(&control, point(area.x), point(area.y));
                 (part, control)
@@ -165,42 +181,52 @@ impl Window {
         self.place.set_size_request(size.0, size.1);
         // For the screen readers and the bar of the desktop.
         self.handle.set_title(Some(&dialog.title));
+        (self.motion.borrow_mut()).change(is_new_page, page.scene_height);
+        let focused = Part::Button(dialog.focused);
         self.shown.replace(Some(Shown {
-            dialog,
+            dialog: dialog.clone(),
             page,
             controls,
             progress,
         }));
         self.start.set(Instant::now());
         self.enable(progress.is_none());
+        self.animate();
         self.picture.queue_draw();
+        self.wake();
         self.handle.present();
-        self.give_focus(Part::Button(0));
+        self.give_focus(focused);
         Ok(())
     }
 
     fn when_pressed(&self, button: &gtk::Button, index: usize) {
         button.connect_clicked(move |_| {
-            if let Some(window) = WINDOW.with(|window| window.borrow().clone()) {
+            if let Some(window) = current() {
                 window.press(Some(index));
             }
         });
     }
 
-    fn give_focus(&self, wanted: Part) {
-        let control = self.shown.borrow().as_ref().and_then(|shown| {
-            let mut controls = shown.controls.iter();
-            controls.find_map(|(part, control)| (*part == wanted).then(|| control.clone()))
-        });
-        if let Some(control) = control {
+    pub fn give_focus(&self, wanted: Part) {
+        if let Some(control) = self.control(wanted) {
             control.grab_focus();
         }
+    }
+
+    fn control(&self, wanted: Part) -> Option<gtk::Widget> {
+        let shown = self.shown.borrow();
+        let mut controls = shown.iter().flat_map(|shown| &shown.controls);
+        controls.find_map(|(part, control)| (*part == wanted).then(|| control.clone()))
     }
 
     pub fn focused(&self) -> Option<Part> {
         let shown = self.shown.borrow();
         let mut controls = shown.iter().flat_map(|shown| &shown.controls);
         controls.find_map(|(part, control)| control.has_focus().then_some(*part))
+    }
+
+    pub fn chosen(&self) -> Part {
+        Part::Choice(self.choices().0)
     }
 
     /// The number of the chosen choice, and whether the box is ticked.
@@ -215,6 +241,20 @@ impl Window {
             }
         }
         chosen
+    }
+
+    /// Chooses the one that is `step` places after this one, in a circle, and gives it the keyboard.
+    pub fn choose_next(&self, index: usize, step: isize) {
+        let next = self.shown.borrow().as_ref().map(|shown| {
+            let count = shown.dialog.choices.len() as isize;
+            Part::Choice((index as isize + step).rem_euclid(count) as usize)
+        });
+        if let Some(next) = next
+            && let Some(control) = self.control(next)
+        {
+            controls::check(&control);
+            control.grab_focus();
+        }
     }
 
     /// While the work is done, nothing can be pressed.
@@ -238,74 +278,141 @@ impl Window {
     pub fn show_again(&self) {
         let (choice, is_checked) = self.choices();
         let focused = self.focused();
-        let shown = (self.shown.borrow().as_ref())
-            .map(|shown| (Dialog::clone(&shown.dialog), shown.progress));
+        let shown =
+            (self.shown.borrow().as_ref()).map(|shown| (shown.dialog.clone(), shown.progress));
         let Some((mut dialog, progress)) = shown else {
             return;
         };
+        dialog.chosen = choice;
         if let Some(check_box) = &mut dialog.check_box {
             check_box.1 = is_checked;
         }
         if self.show(&dialog, progress).is_ok() {
-            for (part, control) in self.shown.borrow().iter().flat_map(|shown| &shown.controls) {
-                if let (Part::Choice(index), Some(control)) =
-                    (part, control.downcast_ref::<gtk::ToggleButton>())
-                    && *index == choice
-                {
-                    control.set_active(true);
-                }
-            }
             self.give_focus(focused.unwrap_or(Part::Button(0)));
         }
     }
 
     fn paint(&self, context: &cairo::Context) -> std::result::Result<(), cairo::Error> {
         let shown = self.shown.borrow();
-        let Some(shown) = shown.as_ref() else {
+        let Some(Shown {
+            dialog,
+            page,
+            progress,
+            ..
+        }) = shown.as_ref()
+        else {
             return Ok(());
         };
-        let (page, look) = (&shown.page, self.look.borrow().clone());
+        let (look, motion) = (self.look.borrow(), self.motion.borrow());
         let mut canvas = Canvas::new(page.width, page.height);
-        let filled = (shown.progress).map(|progress| progress.filled(self.has_animations));
+        let filled = progress.map(|progress| progress.filled(self.has_animations));
         let moment = paint::moment(self.start.get(), self.has_animations);
         let scene = Scene {
-            frame: shown.dialog.mood.frame(moment),
-            shore: page.scene_height,
-            hills: [(0, 0); 3],
-            card: 255,
+            frame: dialog.mood.frame(moment),
+            shore: motion.shore(),
+            hills: motion.hills(look.cell),
+            card: motion.presence(Part::Fact(0)),
+        };
+        let draw_behind = |canvas: &mut Canvas| {
+            let page = (dialog.view, page);
+            cards::draw_rising(canvas, &look, page, &self.pictures, &motion);
         };
         paint::window(
             &mut canvas,
             &look,
-            &shown.dialog,
+            dialog,
             page,
             &scene,
             filled,
-            |_| {},
+            draw_behind,
         );
-        for &(part, area) in &page.controls {
-            if let Some((font, ink, text)) = paint::text(&look, &shown.dialog, page, part) {
-                canvas.text(look.font(font), ink, area, text, WRAPPED);
-            }
+        canvas.show(context, self.handle.scale_factor().max(1))
+    }
+
+    /// Draws a control in its own place. Without a button, it is a text.
+    pub fn draw_part(
+        &self,
+        context: &cairo::Context,
+        part: Part,
+        area: Area,
+        button: Option<&gtk::Button>,
+    ) -> std::result::Result<(), cairo::Error> {
+        let shown = self.shown.borrow();
+        let Some(Shown { dialog, page, .. }) = shown.as_ref() else {
+            return Ok(());
+        };
+        let (look, mut motion) = (self.look.borrow(), self.motion.borrow_mut());
+        let mut canvas = Canvas::new(area.width, area.height);
+        let (all, page) = (Area { x: 0, y: 0, ..area }, (dialog, page));
+        if let Some(button) = button {
+            let (mut state, wanted) = controls::state(button);
+            [state.light, state.checked] = motion.light(part, wanted);
+            cards::draw_control(&mut canvas, &look, page, &self.pictures, part, all, state);
+        } else {
+            paint::text(&mut canvas, &look, page, part, all);
+        }
+        canvas.fade(look.palette.surface, motion.presence(part));
+        if motion.is_changing(part) {
+            self.wake();
         }
         canvas.show(context, self.handle.scale_factor().max(1))
     }
 
-    /// Draws the window again when the stroke has changed, and the bar.
-    pub fn animate(&self) {
+    /// Asks for the frames again, after the window went to rest.
+    fn wake(&self) {
+        if self.has_animations && !self.is_awake.replace(true) {
+            self.handle.add_tick_callback(|_, _| match current() {
+                Some(window) if window.animate() => ControlFlow::Continue,
+                Some(window) => {
+                    window.is_awake.set(false);
+                    ControlFlow::Break
+                }
+                None => ControlFlow::Break,
+            });
+        }
+    }
+
+    /// Goes to the next frame, and asks for what has changed to be drawn again. Tells whether something still moves.
+    fn animate(&self) -> bool {
         let shown = self.shown.borrow();
-        let Some(shown) = shown.as_ref() else {
-            return;
+        let Some(Shown {
+            dialog,
+            page,
+            controls,
+            progress,
+        }) = shown.as_ref()
+        else {
+            return false;
         };
         let moment = paint::moment(self.start.get(), self.has_animations);
-        let frame = Some(shown.dialog.mood.frame(moment));
-        if self.frame.replace(frame) != frame || shown.page.bar.is_some() {
+        let filled = progress.map_or(0.0, |progress| progress.filled(self.has_animations));
+        let mut motion = self.motion.borrow_mut();
+        let has_moved = motion.advance(&Goal::new(dialog, page, filled, self.start.get()));
+        let frame = Some(dialog.mood.frame(moment));
+        let is_drawn = self.frame.replace(frame) == frame
+            && !has_moved
+            && page.bar.is_none()
+            && !motion.is_changing(Part::Fact(0));
+        if !is_drawn {
             self.picture.queue_draw();
         }
+        let mut is_moving = has_moved || progress.is_some() || moment.is_some();
+        for (part, control) in controls {
+            if motion.is_changing(*part) {
+                is_moving = true;
+                controls::draw_again(control);
+            }
+        }
+        is_moving
     }
 }
 
-/// Only one of the choices can be on. The arrows go from one to the other.
+/// The window of this thread.
+pub fn current() -> Option<Rc<Window>> {
+    WINDOW.with(|window| window.borrow().clone())
+}
+
+/// Only one of the choices can be on. The Tab key goes to that one, and the arrows from one to the other.
 fn group(controls: &[(Part, gtk::Widget)]) {
     let mut first: Option<&gtk::ToggleButton> = None;
     for (part, control) in controls {

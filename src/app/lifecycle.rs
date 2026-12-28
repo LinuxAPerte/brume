@@ -274,18 +274,16 @@ impl App {
         if self.native.is_some() {
             return self.helper_ready();
         }
-        if let Some(wanted) = self.layout.wanted.take() {
+        if let Some(wanted) = self.layout.wanted.clone() {
             self.send(&wanted);
-            self.give_letters();
-            if let Some(interface) = &self.interface {
-                interface.focus();
-            }
         } else {
             self.focus_view();
             if (self.tabs.active()).is_some_and(|tab| tab.kind == Kind::NewTab) {
                 self.focus_address();
             }
         }
+        #[cfg(target_os = "linux")]
+        self.interface_has_drawn();
         self.tell_what_was_lost();
     }
 
@@ -486,6 +484,7 @@ impl App {
             }
             super::sleeping::SLEEP_TIMER => self.let_tabs_sleep(),
             super::early::EARLY_TIMER => self.forget_early_views(),
+            super::early::LATE_TIMER => self.explain_wait(),
             super::veil::VEIL_TIMER => self.lift_veil(),
             super::graphics::COVER_TIMER => self.uncover(),
             super::picture::RETURN_TIMER => self.show_drawn_page(),

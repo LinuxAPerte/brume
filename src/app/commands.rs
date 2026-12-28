@@ -29,6 +29,7 @@ use crate::{
 )]
 enum Command {
     Ready,
+    Drawn,
     Layout {
         insets: Insets,
         fullscreen: bool,
@@ -204,6 +205,10 @@ enum Command {
     BubbleFromMenu,
     /// Copies the link of the menu, without what follows the user.
     CopyFromMenu,
+    /// The address of a tab, from its menu.
+    CopyAddress {
+        id: TabId,
+    },
     Download {
         id: u32,
         action: DownloadAction,
@@ -266,6 +271,7 @@ impl App {
         match command {
             Command::Ready if self.may_show_interface() => self.listen_to_interface(),
             Command::Ready => {}
+            Command::Drawn => self.interface_has_drawn(),
             Command::Layout { insets, fullscreen } => self.set_insets(insets, fullscreen),
             Command::Overlay(above) => self.hear_overlay(&above),
             Command::Used { used } => self.use_helper(used),
@@ -401,6 +407,7 @@ impl App {
             Command::OpenFromMenu { image, background } => self.open_from_menu(image, background),
             Command::BubbleFromMenu => self.bubble_from_menu(),
             Command::CopyFromMenu => self.copy_from_menu(),
+            Command::CopyAddress { id } => self.copy_address(id),
             Command::Download { id, action } => self.download_action(id, action),
             Command::ForgetDownloads => self.forget_downloads(),
             Command::OpenInSandbox { id, network } => self.open_in_sandbox(id, network),

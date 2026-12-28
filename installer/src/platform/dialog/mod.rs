@@ -4,8 +4,6 @@ pub mod art;
 #[cfg_attr(windows, path = "windows/canvas.rs")]
 #[cfg_attr(target_os = "linux", path = "linux/canvas.rs")]
 mod canvas;
-#[cfg(windows)]
-#[path = "windows/cards.rs"]
 mod cards;
 #[cfg(all(windows, test))]
 #[path = "windows/cards_tests.rs"]
@@ -20,13 +18,9 @@ mod events;
 #[cfg_attr(windows, path = "windows/look.rs")]
 #[cfg_attr(target_os = "linux", path = "linux/look.rs")]
 mod look;
-#[cfg(windows)]
-#[path = "windows/motion.rs"]
 mod motion;
 mod page;
 mod paint;
-#[cfg(windows)]
-#[path = "windows/pictures.rs"]
 mod pictures;
 mod pixels;
 mod progress;
@@ -43,7 +37,6 @@ use art::Icon;
 pub use progress::show_progress;
 use window::Window;
 
-#[cfg(windows)]
 use crate::styles::Style;
 
 type Result<T> = std::result::Result<T, Error>;
@@ -67,7 +60,6 @@ pub struct Fact {
 }
 
 /// The real pictures of Brume on a page.
-#[cfg(windows)]
 #[derive(Clone, Copy, PartialEq)]
 pub enum View {
     None,
@@ -83,19 +75,16 @@ pub struct Dialog {
     pub title: String,
     pub text: String,
     pub facts: Vec<Fact>,
-    #[cfg(windows)]
     pub view: View,
     /// One of them can be chosen.
     pub choices: Vec<String>,
-    /// The one that is chosen at the start, which is always the first one on Linux.
-    #[cfg(windows)]
+    /// The one that is chosen at the start.
     pub chosen: usize,
     /// Text of the check box, and whether it is ticked at the start.
     pub check_box: Option<(String, bool)>,
     /// The first one answers to the Enter key.
     pub buttons: Vec<String>,
-    /// The one that has the keyboard at the start, which is always the first one on Linux.
-    #[cfg(windows)]
+    /// The one that has the keyboard at the start.
     pub focused: usize,
 }
 

@@ -28,6 +28,7 @@
   /* What is above the card is not under its shadow. */
   .column > .toolbar,
   .column > .find-bar,
+  .column > .bubble-bar,
   .column > .docked-notice,
   .column > .update-card.is-docked,
   .column > .toast.is-docked {
@@ -58,6 +59,11 @@
   .toolbar {
     gap: 0;
     padding-left: 13px;
+  }
+
+  /* A file waits for an answer, or did not arrive. Each style has a colour for the buttons of the bar. */
+  .toolbar .downloads-button.is-asking {
+    color: var(--danger);
   }
 
   .column-button {

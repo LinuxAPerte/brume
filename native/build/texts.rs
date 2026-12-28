@@ -15,6 +15,7 @@ pub fn write(folder: &Path) -> Result<String, Box<dyn Error>> {
                 ("en.js", "EN"),
                 ("en-data.js", "EN_DATA"),
                 ("simple.js", "EN_SIMPLE"),
+                ("simple-settings.js", "EN_SETTINGS"),
             ],
         ),
         (
@@ -23,6 +24,7 @@ pub fn write(folder: &Path) -> Result<String, Box<dyn Error>> {
                 ("fr.js", "FR"),
                 ("fr-data.js", "FR_DATA"),
                 ("simple.js", "FR_SIMPLE"),
+                ("simple-settings.js", "FR_SETTINGS"),
             ],
         ),
     ] {

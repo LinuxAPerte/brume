@@ -5,12 +5,12 @@ use std::ops::Range;
 
 use icu_normalizer::DecomposingNormalizerBorrowed;
 use icu_properties::props::{GeneralCategory, GeneralCategoryGroup};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::{
     art::{Icon, icons},
     bars::short,
-    state::{Bookmark, Kind, State, Tab},
+    state::{Bookmark, Closed, Kind, State, Tab},
     texts::Texts,
     typing::Typing,
 };
@@ -21,6 +21,9 @@ pub enum Sign<'a> {
     Icon(&'static Icon),
     Tab(&'a Tab),
     Bookmark(&'a Bookmark),
+    Closed(&'a Closed),
+    /// The colour of a group of tabs.
+    Group(usize),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,6 +31,8 @@ pub enum Run {
     /// Opens an address, or searches for a text.
     Open(String),
     SelectTab(u32),
+    /// Unfolds a group of tabs, and shows one of them.
+    OpenGroup(u32),
     /// Something that Brume does, in the words of the web interface.
     Command(Value),
 }
@@ -143,6 +148,30 @@ pub fn tabs(state: &State, texts: Texts) -> impl Iterator<Item = Found<'_>> {
             hint: texts.get("suggest.tab"),
             run: Run::SelectTab(tab.id),
         }
+    })
+}
+
+/// Closed since Brume was opened. An address finds them, and the moment is what is shown.
+pub fn closed_tabs(state: &State) -> impl Iterator<Item = Found<'_>> {
+    state.tabs.closed_today.iter().map(|closed| Found {
+        sign: Sign::Closed(closed),
+        title: title_or_address(&closed.title, &closed.url),
+        detail: bare(&closed.url).to_owned(),
+        hint: String::new(),
+        run: Run::Command(json!({ "cmd": "group", "action": "reopen", "id": closed.id })),
+    })
+}
+
+pub fn tab_groups(state: &State, texts: Texts) -> impl Iterator<Item = Found<'_>> {
+    state.tabs.groups.iter().map(move |group| Found {
+        sign: Sign::Group(group.colour),
+        title: texts.group(&group.name),
+        detail: texts.count(
+            "group.count",
+            state.tabs.in_group(Some(group.id)).count() as u64,
+        ),
+        hint: String::new(),
+        run: Run::OpenGroup(group.id),
     })
 }
 

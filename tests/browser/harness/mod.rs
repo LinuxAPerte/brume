@@ -1,5 +1,6 @@
 //! Starts the real program and drives it through the DevTools protocol.
 
+pub mod accidents;
 pub mod bars;
 pub mod devtools;
 pub mod keyboard;
@@ -80,6 +81,12 @@ impl<'a> Browser<'a> {
 
     /// `act` comes as soon as the program runs, long before it can answer.
     fn start_and(profile: &'a Profile, options: &[&str], act: impl FnOnce(&Desktop)) -> Self {
+        let browser = Self::launch(profile, options, act);
+        browser.wait_for_the_interface();
+        browser
+    }
+
+    fn launch(profile: &'a Profile, options: &[&str], act: impl FnOnce(&Desktop)) -> Self {
         let slot = Slot::take();
         let port = free_port();
         let desktop = Desktop::new();
@@ -102,7 +109,7 @@ impl<'a> Browser<'a> {
         }
         let process = Process::start_with(&desktop, &profile.program(), &arguments, &output, input);
         act(&desktop);
-        let browser = Self {
+        Self {
             profile,
             port,
             devtools: connect(port),
@@ -111,12 +118,10 @@ impl<'a> Browser<'a> {
             channel: listen.map(|listen| listen(&output)),
             places: RefCell::default(),
             _slot: slot,
-        };
-        browser.wait_for_the_interface();
-        browser
+        }
     }
 
-    fn wait_for_the_interface(&self) {
+    pub fn wait_for_the_interface(&self) {
         if !self.is_native() {
             self.interface().call("Runtime.enable", json!({}));
             self.until("S.settings && document.querySelector('.frame')");
@@ -147,31 +152,6 @@ impl<'a> Browser<'a> {
                 self.devtools = devtools;
             }
             is_there
-        });
-        self.wait_for_the_interface();
-    }
-
-    /// Stops the engine with all its pages, as a defect would do.
-    pub fn crash_engine(&self) {
-        // There is nobody left to answer.
-        let _ = self.devtools.call(None, "Browser.crash", json!({}));
-    }
-
-    /// Stops the interface alone, as a defect would do, and waits for the next one.
-    #[track_caller]
-    pub fn crash_interface(&self) {
-        let interfaces = || {
-            let targets = self.devtools.targets().into_iter();
-            targets
-                .filter(|(url, _)| url.contains("brume.invalid"))
-                .map(|(_, id)| id)
-                .collect::<Vec<_>>()
-        };
-        let former = interfaces();
-        self.interface().crash();
-        wait_until("another interface opens", || {
-            let found = interfaces();
-            !found.is_empty() && found.iter().all(|id| !former.contains(id))
         });
         self.wait_for_the_interface();
     }

@@ -1,8 +1,6 @@
 //! Where each part of a dialog goes. Everything is on whole cells, except the height of the texts.
 
-use super::{Dialog, colors::Font};
-#[cfg(windows)]
-use super::{View, cards};
+use super::{Dialog, View, cards, colors::Font};
 
 /// A narrow screen has a narrower window.
 const WIDTH: i32 = 440;
@@ -61,7 +59,6 @@ pub struct Page {
     pub icons: Vec<(i32, i32)>,
     pub bar: Option<Area>,
     /// Width and height of the pictures.
-    #[cfg(windows)]
     pub picture: (i32, i32),
 }
 
@@ -125,26 +122,21 @@ impl Page {
     ) -> Self {
         let cell = room.cell;
         let tallest = room.height * cell;
-        #[cfg_attr(not(windows), expect(unused_mut, reason = "only Windows has pictures"))]
-        let (mut page, mut wanted) = (
-            Self::without_scene(dialog, room, 0, is_working, measure),
-            smallest * cell,
-        );
-        #[cfg(windows)]
-        {
-            let free = tallest - SMALLEST_SCENE * cell - (page.height - page.picture.1);
-            page = match dialog.view {
-                View::None => page,
-                View::Choices => Self::without_scene(dialog, room, free, is_working, measure),
-                View::Rising(_) => Self {
-                    picture: cards::rising_size(page.width, cell, room.height),
-                    ..page
-                },
-            };
-            if dialog.view != View::None {
-                wanted = wanted.max(cards::PAGE_HEIGHT * cell);
-            }
-        }
+        let page = Self::without_scene(dialog, room, 0, is_working, measure);
+        let free = tallest - SMALLEST_SCENE * cell - (page.height - page.picture.1);
+        let page = match dialog.view {
+            View::None => page,
+            View::Choices => Self::without_scene(dialog, room, free, is_working, measure),
+            View::Rising(_) => Self {
+                picture: cards::rising_size(page.width, cell, room.height),
+                ..page
+            },
+        };
+        let usual = match dialog.view {
+            View::None => 0,
+            _ => cards::PAGE_HEIGHT,
+        };
+        let wanted = smallest.max(usual) * cell;
         let scene = (wanted - page.height)
             .max(SCENE * cell)
             .min(tallest - page.height)
@@ -189,7 +181,6 @@ impl Page {
             card: None,
             icons: Vec::new(),
             bar: None,
-            #[cfg(windows)]
             picture: (0, 0),
         };
         let area = |y, height| Area {
@@ -218,14 +209,11 @@ impl Page {
         if !dialog.facts.is_empty() {
             y = page.add_facts(dialog, cell, y, measure);
         }
-        #[cfg(windows)]
         if dialog.view == View::Choices {
             y = page.add_cards(dialog, cell, y, free, measure);
             page.add_buttons(dialog, cell, y + 6 * cell, measure);
             return page;
         }
-        #[cfg(not(windows))]
-        let _ = free;
         for (index, choice) in dialog.choices.iter().enumerate() {
             let height = choice_height(choice, inside, cell, measure);
             let place = area(y, height).grown(RING * cell);

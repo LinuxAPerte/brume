@@ -17,7 +17,6 @@ use crate::{
     },
     uninstall::Report,
 };
-#[cfg(windows)]
 use crate::{platform::dialog::View, styles::Style};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -59,13 +58,11 @@ pub enum Screen<'a> {
         to: &'a str,
     },
     /// The update of a version that had only one style. The button in the middle shows the other one.
-    #[cfg(windows)]
     UpdateWithStyle {
         from: &'a str,
         to: &'a str,
     },
     /// The choice of the style, which is also the offer to install. The button in the middle opens the chosen one.
-    #[cfg(windows)]
     Styles {
         version: &'a str,
         chosen: Style,
@@ -140,7 +137,6 @@ struct Offers {
     /// What Brume does for the privacy of the user.
     promises: [&'static str; 3],
     /// In the order of `Style::ALL`.
-    #[cfg(windows)]
     styles: [&'static str; 2],
 }
 
@@ -153,7 +149,6 @@ impl Screen<'_> {
         };
         let choices = match self {
             Self::Uninstall { has_data: true } => offers.data_choices.to_vec(),
-            #[cfg(windows)]
             Self::Styles { .. } => offers.styles.to_vec(),
             _ => Vec::new(),
         };
@@ -176,13 +171,11 @@ impl Screen<'_> {
                     text: text.to_owned(),
                 })
                 .collect(),
-            #[cfg(windows)]
             view: match self {
                 Self::Styles { .. } => View::Choices,
                 _ => View::None,
             },
             choices: choices.into_iter().map(str::to_owned).collect(),
-            #[cfg(windows)]
             chosen: match self {
                 Self::Styles { chosen, .. } => *chosen as usize,
                 _ => 0,
@@ -190,13 +183,11 @@ impl Screen<'_> {
             check_box: has_desktop_shortcut
                 .map(|is_ticked| (offers.desktop_shortcut.to_owned(), is_ticked)),
             buttons: words.buttons.iter().map(|&text| text.to_owned()).collect(),
-            #[cfg(windows)]
             focused: usize::from(matches!(self, Self::Styles { is_tried: true, .. })),
         }
     }
 
     /// Whether the page shows Brume as it will be, or as it is.
-    #[cfg(windows)]
     pub fn shows_brume(&self) -> bool {
         matches!(
             self,
@@ -216,7 +207,6 @@ impl Screen<'_> {
             }
             Self::Installing(_) | Self::Uninstalling => Mood::Working,
             Self::Installed { .. } => Mood::Happy,
-            #[cfg(windows)]
             Self::UpdateWithStyle { .. } | Self::Styles { .. } => Mood::Welcoming,
             #[cfg(windows)]
             Self::Trial { .. } => Mood::Working,

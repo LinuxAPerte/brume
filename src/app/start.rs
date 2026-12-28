@@ -290,7 +290,8 @@ impl StartOptions {
     /// The command line wins over the settings, which only ask for it in the simple style.
     fn draws_bars(&self, settings: &Settings) -> bool {
         let is_chosen = settings.fast_bars && settings.style == Style::Simple;
-        self.is_native || (is_chosen && !self.is_web)
+        // The demonstration says what it is in the page of the interface.
+        !self.is_demo && (self.is_native || (is_chosen && !self.is_web))
     }
 }
 
@@ -383,5 +384,11 @@ mod tests {
         assert!(!draws(Style::Cells, true, false, false));
         assert!(draws(Style::Cells, true, true, false));
         assert!(draws(Style::Cells, false, true, false));
+        let demo = StartOptions {
+            is_native: true,
+            is_demo: true,
+            ..Default::default()
+        };
+        assert!(!demo.draws_bars(&Settings::default()));
     }
 }

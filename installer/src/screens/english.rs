@@ -34,14 +34,12 @@ pub const OFFERS: Offers = Offers {
         "Brume blocks ads and trackers, and cleans links.",
         system::FORGOTTEN,
     ],
-    #[cfg(windows)]
     styles: [
         "Simple: light and modern.",
         "Pixel: drawn in pixels, with a retro look.",
     ],
 };
 
-#[cfg(windows)]
 const TRY: &str = "Try it first";
 
 pub fn words(screen: &Screen) -> Words {
@@ -56,7 +54,6 @@ pub fn words(screen: &Screen) -> Words {
             format!("You go from version {from} to {to}. Your data is kept."),
             &["Update", "Cancel"],
         ),
-        #[cfg(windows)]
         Screen::UpdateWithStyle { from, to } => (
             "Update Brume",
             format!(
@@ -65,7 +62,6 @@ pub fn words(screen: &Screen) -> Words {
             ),
             &["Update", "See the new style", "Cancel"],
         ),
-        #[cfg(windows)]
         Screen::Styles {
             version,
             can_try,

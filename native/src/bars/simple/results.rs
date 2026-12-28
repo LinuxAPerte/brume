@@ -1,6 +1,6 @@
 //! A line of a list where the user looks for something: under the address, and in the palette.
 
-use super::icons;
+use super::{groups, icons};
 use crate::{
     brush::SIZE,
     geometry::Area,
@@ -40,6 +40,10 @@ pub fn row(pen: &mut Pen<'_>, area: Area, item: &Found<'_>, typed: &str, is_curr
             let name = bookmark.icon.as_deref();
             icons::kept(pen, name, &bookmark.title, sign, icons::ROW);
         }
+        Sign::Closed(closed) => {
+            icons::kept(pen, closed.icon.as_deref(), &item.title, sign, icons::ROW);
+        }
+        Sign::Group(colour) => groups::dot(pen, colour, sign),
     }
     let left = sign.right() + if is_tall { TALL_SPACE } else { SPACE };
     let mut right = area.right() - PADDING;
@@ -103,7 +107,7 @@ fn title(pen: &mut Pen<'_>, area: Area, item: &Found<'_>, typed: &str, ink: Ink)
     let shown = pen.fitting(&item.title, area.width, ink);
     let marked = match item.sign {
         Sign::Icon(_) => 0..0,
-        Sign::Tab(_) | Sign::Bookmark(_) => suggest::marked(&shown, typed),
+        _ => suggest::marked(&shown, typed),
     };
     let mut x = area.x;
     for (part, ink) in [

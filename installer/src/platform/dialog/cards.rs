@@ -1,14 +1,15 @@
 //! The real pictures of Brume: one on the card of each style, and the one that comes out of the hills.
 
 use super::{
-    Dialog,
+    Dialog, View,
     canvas::Canvas,
     look::Look,
     motion::Motion,
     page::{Area, MARGIN, Measure, Page, Part, RING, choice_height},
     paint::{self, State},
-    pictures,
+    pictures::{self, Pictures},
 };
+use crate::styles::Style;
 
 /// Cells of all the pages with pictures, on a screen that is high enough.
 pub const PAGE_HEIGHT: i32 = 336;
@@ -38,17 +39,23 @@ pub fn rising_size(page_width: i32, cell: i32, tallest: i32) -> (i32, i32) {
     fitted(page_width * 5 / 9, height)
 }
 
-/// Draws the picture, that the mist hides under the hills. The pixels of the mist are cells.
+/// Draws the picture of the page, that the mist hides under the hills. The pixels of the mist are cells.
 pub fn draw_rising(
     canvas: &mut Canvas,
     look: &Look,
-    page: &Page,
-    picture: &[u32],
+    (view, page): (View, &Page),
+    pictures: &Pictures,
     motion: &Motion,
 ) {
     /// How much mist takes each of the 4 by 4 cells, out of 16.
     const GRAIN: [[i32; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
     let (cell, palette) = (look.cell, &look.palette);
+    let View::Rising(style) = view else {
+        return;
+    };
+    let Some(picture) = pictures.get(style, palette.is_dark, page.picture) else {
+        return;
+    };
     let ((width, height), shore) = (page.picture, motion.shore());
     let way = (height + UNDER_PICTURE * cell) as f32;
     let area = Area {
@@ -58,7 +65,7 @@ pub fn draw_rising(
         height,
     };
     canvas.fill(area.grown(cell), palette.line_strong);
-    canvas.picture(area, picture, (palette.surface, 0));
+    canvas.picture(area, &picture, (palette.surface, 0));
     let (start, end) = (shore - MIST.0 * cell, shore - MIST.1 * cell);
     let columns = area.width / cell + 3;
     for line in 0..MIST.0 {
@@ -108,8 +115,28 @@ impl Page {
     }
 }
 
-/// Draws a card in a canvas of its size: the picture, then the words.
-pub fn draw(
+/// Draws a control in a canvas of its size. A choice with a picture is a card.
+pub fn draw_control(
+    canvas: &mut Canvas,
+    look: &Look,
+    (dialog, page): (&Dialog, &Page),
+    pictures: &Pictures,
+    part: Part,
+    all: Area,
+    state: State,
+) {
+    match (part, dialog.view) {
+        (Part::Choice(index), View::Choices) => {
+            let picture = pictures.get(Style::ALL[index], look.palette.is_dark, page.picture);
+            let picture = (page.picture, picture.as_deref());
+            draw_card(canvas, look, &dialog.choices[index], picture, all, state);
+        }
+        _ => paint::control(canvas, look, dialog, part, all, state),
+    }
+}
+
+/// The picture, then the words.
+fn draw_card(
     canvas: &mut Canvas,
     look: &Look,
     text: &str,

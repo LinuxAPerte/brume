@@ -60,7 +60,6 @@ pub fn moment(start: Instant, has_animations: bool) -> Option<u32> {
 }
 
 /// Milliseconds before everything is still.
-#[cfg(windows)]
 pub fn rest(start: Instant) -> f32 {
     (REST as f32 - start.elapsed().as_secs_f32() * 1000.0).max(0.0)
 }
@@ -83,8 +82,26 @@ impl Mood {
     }
 }
 
-/// The font, the colour and the words of a part that is only read.
-pub fn text<'a>(
+/// Draws a part that is only read in a canvas of its size.
+pub fn text(
+    canvas: &mut Canvas,
+    look: &Look,
+    (dialog, page): (&Dialog, &Page),
+    part: Part,
+    all: Area,
+) {
+    if let Some((font, ink, words)) = words(look, dialog, page, part) {
+        let ground = match part {
+            Part::Fact(_) => look.palette.raised,
+            _ => look.palette.surface,
+        };
+        canvas.fill(all, ground);
+        canvas.text(look.font(font), ink, all, words, WRAPPED);
+    }
+}
+
+/// The font, the colour and the words of such a part.
+fn words<'a>(
     look: &Look,
     dialog: &'a Dialog,
     page: &Page,
@@ -223,7 +240,7 @@ pub fn control(
             };
             canvas.text(look.font(Font::Text), palette.ink, words, text, WRAPPED);
         }
-        // See `text`.
+        // See `words`.
         Part::Title | Part::Text | Part::Fact(_) => {}
     }
 }

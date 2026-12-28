@@ -13,11 +13,40 @@ Known, open, and not started: tell in an issue that you take one.
 | `blocker::what_a_page_asked_for_does_not_count_for_the_next_one` | This test fails about once in 60, and nobody knows why |
 | `handover::tests::the_keyboard_leaves_an_engine_that_waits` | This test often fails among the others, and never alone. It opens a window on the desktop: another window that takes the keyboard may be the reason |
 | `sleeping::shortage::the_heaviest_tab_goes_first_and_a_text_stays` | This test failed once in a full series on 2026-12-27, then never again: 18 times out of 18 with the same version, alone and under load |
-| Tests with the fast bars | With `BRUME_OPTIONS="--native --style simple"`, 35 tests of `browser` fail, and 0.4.2 fails the same ones at the same lines. `sealed::closing::a_text_does_not_leave_with_the_window` also fails about one time in four with a development build, never with a released one (18 times out of 18, with 0.4.2 and 0.4.3): a new page is sometimes hidden for a moment as it opens and says so, with an empty text |
+| Five tests of `browser`, on a busy computer | On 2026-12-28 they failed once, in one of the two full series, while the tests for Linux ran too, then passed 6 times out of 6: `keyboard::the_palette_takes_the_keys…`, `sleeping::a_hidden_tab_comes_back…`, `downloads::a_file_that_ends_before_its_size…`, `tag_menus::the_mouse_reaches_every_group…` and `erasure::a_killed_browser_is_cleaned…`. The last one stops Brume a second time while it erases: see "Two sudden stops in a row". The start after that ends the work |
+| Tests with the fast bars | With `BRUME_OPTIONS="--native --style simple"`, 36 tests of `browser` out of 321 fail. 31 look for a part of the page of the interface, which these bars do not have: they say nothing about the bars, good or bad. One checks the setting that this option overrides. Two expect the words or the spaces of the page, one reads the error page before it is written, and `traces::visited_addresses_are_not_written` finds the address in what the test itself asked, once the disk was found clean. `sealed::closing::a_text_does_not_leave_with_the_window` also fails about one time in four with a development build, never with a released one (18 times out of 18, with 0.4.2 and 0.4.3): a new page is sometimes hidden for a moment as it opens and says so, with an empty text |
+| `simple::bars::the_drawn_search_takes_the_keys_that_the_page_had` | This test failed once in 24 runs on 2026-12-28, just after the program was copied. The reason was not read |
+| 4 tests of `tests/linux` on Ubuntu 22.04 | Three need a page in full screen, which is off on this system: two of `keyboard` and `native::the_whole_screen…`. `passwords::the_proxy…` counts requests that this older engine makes in another way. They also fail with 0.4.5 |
+| `a_question_only_takes_the_keyboard_from_a_field_that_the_user_has_left`, in `tests/interface` | Red since 0.4.6, and `cargo test` alone skips it. It imitates only the first half of a press, and the letters are now kept from the second one (`keypress`). In a copy that imitates the whole press, everything in it passes. The test was left as it is |
+| The button that stops a page, in `tests/linux/leaving.rs` | The test that presses it passed since 0.4.0 with a click beside the button: it does not prove that the button works. `withheld::a_page_that_stays…` does, now that it clicks on it |
+| Full screen in the private trials of each system | `scripts/linux/seen.py` misses it now and then: three systems, then two, out of 14 on 2026-12-28. On a very slow computer it clicks before the page is back, and the click goes to the new tab that is still there. Tried 104 times each at the same load: 8 misses with 0.4.6 and 6 with 0.4.5. In the ten that were followed, the page filled the screen a few seconds later or at the next click |
+| `questions::an_address_typed_before_the_interface_listens_is_not_for_the_page` | The page still reads nothing. The last step expects the letters typed too early to be lost, and 0.4.6 keeps them: they come before the address |
 | `sleeping::arrivals::a_page_that_nothing_would_give_again_is_never_closed` | This test failed once on a busy computer on 2026-12-27, then never again: 18 times out of 18 alone, and 3 times out of 3 in the same conditions |
 | `names::a_page_does_not_read_an_address_typed_before_the_interface_is_there` | This test fails about once in 50 on a busy computer, in version 0.4.0 too: the Ctrl key that it imitates is lost, so the letters go to the page. With real keys, no letter went to the page in 652 words of version 0.4.0 |
-| Fast bars | The preview of a tab, the closed tabs, the groups in the menu of a tab and "All tabs" in the main menu are missing. Three comparisons that `cargo test` leaves out stay red until then: `same_menus::the_main_menu_is_the_same`, `same_menus::the_menu_of_a_tab_is_the_same` and `same_palette::the_palette_is_the_same` |
-| Memory in the Pixel style | Its drawings take about 50 MB more in the process that draws |
+| `uninstall::tests::nothing_changes_while_the_data_is_in_use`, on Linux | This test of the installer often fails among the others (17 times in 40), in 0.4.5 too, and never alone or one after the other: a program that another test starts holds the lock for a moment, and this test does not wait. The installer waits three seconds or more |
+| Full screen on Ubuntu 22.04 | The engine of the system (WebKitGTK 2.50.4, with GTK 4.6) stops as soon as a page fills the screen; a window of 15 lines without Brume stops as well. Brume stopped with it until 0.4.5. Since 0.4.6 a page learns there that it cannot, and Brume stays open; F11 still works. The thirteen other systems of the private tests fill the screen. `a_page_fills_the_screen_after_a_click`, `a_page_does_not_fill_the_screen_under_what_is_typed` and the try of `ubuntu-22.04` stay red |
+| Fast bars | Only in the simple style. The card where a group gets its name, the view of every tab, the bookmarks, the settings and the error pages are the page of the interface, opened when they are needed |
+| Memory in the Pixel style | On a new tab, 231 MB instead of 212 in the Simple style (medians of 3 starts, December 27, 2026). The difference is in the process that draws. Readable letters, original icons or large cells give back 6 MB at most |
+
+## Version 0.4.6
+
+| Step | Content | Status |
+| --- | --- | --- |
+| Installer on Linux | The one of Windows: both styles in real pictures, and Brume comes out of the mist while it works | done, tried with X11 and Wayland |
+| Linux with each version | `publier.ps1` refuses a version without its files for Linux: 0.4.3 to 0.4.5 came out for Windows alone, and Brume on Linux still announced them | done |
+| Slow start | A page that waits for the blocker says why after five seconds, and still opens only with it. The wait of more than a minute seen in 0.4.2 did not come back in about 1,000 starts: its cause is unknown | done |
+| Letters typed at the opening | They wait in the window until the interface has drawn something: 81 words out of 81 are whole at the moment that lost one in five, with imitated keys: the count with real keys (21 words out of 652) was not made again. On a new tab, no shortcut is needed. The same on Linux. With `Ctrl+K` there, 180 words out of 180 are whole, but 183 out of 183 were in 0.4.5 too: this count does not show the loss that the README warns about | done |
+| Memory | Measured, nothing gained: see "Memory in the Pixel style" above. The fast bars are what saves memory | measured |
+| Fast bars | In the simple style: the menu of a tab with its groups, the card of the tab under the mouse, the list of a folded group, the groups and the closed tabs in the search. The comparisons with the page are all green | done |
+| Fast bars in the Pixel style | They are the former drawing of this style | to do, after 0.4.6 |
+| Bar of a bubble | The shadow of the page hid its lower half, with the button that cuts the wire, since the two styles | done, on Linux |
+| Button of the downloads | It is red again when a file did not arrive or waits for an answer. The colour of each style hid it | done |
+
+## Later
+
+| Step | Content | Status |
+| --- | --- | --- |
+| A sandbox for files | A downloaded file runs locked up, without a window, a sound or the graphics card, and Brume looks at what it does: the files that it writes, what it starts, where it wants to connect. Today, Windows Sandbox opens it with a whole desktop | to do |
 
 ## Version 0.4.5
 
@@ -52,7 +81,7 @@ Known, open, and not started: tell in an issue that you take one.
 | Movements | No more jerks, 100 to 260 ms, and what closes fades | done |
 | First opening | Mist, the logo and a word of welcome, once | done |
 | First change to the Pixel style | The graphics card prepares the drawings: one stop of about 110 ms, once in a session | to do |
-| Pictures of the README | They still show the page of the demonstration | to do |
+| Pictures of the README | They show Brume itself since 0.4.4 | done |
 | Brume's own screens in Rust | The fast bars exist for the Simple style only | to do |
 
 ## Version 0.4.2
@@ -62,9 +91,9 @@ Known, open, and not started: tell in an issue that you take one.
 | Pixel style | One structure for both styles, new icons, menus, settings and page of all the tabs | done |
 | Movements | The held tab follows the mouse, the pages and choices of the settings move, another theme opens in a circle | done |
 | Logo in the taskbar | After an update, Windows still showed the former one | done on Windows |
-| Letters typed at the opening | On Windows, 21 words out of 652 lost letters on an overloaded computer. None went to the page | to do |
+| Letters typed at the opening | On Windows, 21 words out of 652 lost letters on an overloaded computer. None went to the page | done in 0.4.6 |
 | Two sudden stops in a row | The data of the session before stay in `engine.gone-…` when the start that erases them is stopped too | to do |
-| Slow start after an update | Once in 15 trials, Brume took more than a minute to come back | to do |
+| Slow start after an update | Once in 15 trials, Brume took more than a minute to come back | never seen again: see version 0.4.6 |
 
 ## Version 0.4
 

@@ -22,7 +22,8 @@ fn the_drawings_stop_when_nobody_is_there_and_start_again_with_the_mouse() {
     assert!(!desk.changes(), "nobody looks");
     // Under what is watched: the arrow of the mouse is on the screen too.
     desk.point(640, 500);
-    wait_until("somebody is back", || desk.welcomes());
+    // The large stroke is only drawn once.
+    wait_until("somebody is back", || desk.draws());
     thread::sleep(Duration::from_secs(17));
     assert!(!desk.changes(), "nobody looks any more");
     desk.key("a");
@@ -47,7 +48,8 @@ fn the_drawings_are_still_when_the_desktop_has_no_animations() {
             thread::sleep(Duration::from_secs(2));
             // A gesture wakes the drawings, which stop when nobody is there.
             desk.point(640, 500);
-            assert_eq!(desk.welcomes(), !is_still, "{interface}");
+            let is_drawn = desk.welcomes() || desk.draws();
+            assert_eq!(is_drawn, !is_still, "{interface}");
         }
     }
 }

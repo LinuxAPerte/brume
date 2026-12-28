@@ -1,6 +1,6 @@
 //! Dates in full, as the web interface writes them.
 
-const DAY: i64 = 86_400;
+pub const DAY: i64 = 86_400;
 const FRENCH: [&str; 12] = [
     "janvier",
     "février",
@@ -47,20 +47,24 @@ fn date(days: i64) -> (i64, usize, i64) {
 /// `seconds` since 1970, on the clock of the user.
 pub fn said(seconds: i64, is_french: bool) -> String {
     let (year, month, day) = date(seconds.div_euclid(DAY));
+    let time = time(seconds, is_french);
+    if is_french {
+        format!("{day}\u{a0}{} {year} à {time}", FRENCH[month])
+    } else {
+        format!("{}\u{a0}{day}, {year} at {time}", ENGLISH[month])
+    }
+}
+
+/// The time alone.
+pub fn time(seconds: i64, is_french: bool) -> String {
     let minutes = seconds.rem_euclid(DAY) / 60;
     let (hour, minute) = (minutes / 60, minutes % 60);
     if is_french {
-        return format!(
-            "{day}\u{a0}{} {year} à {hour:02}:{minute:02}",
-            FRENCH[month]
-        );
+        return format!("{hour:02}:{minute:02}");
     }
     let half = if hour < 12 { "AM" } else { "PM" };
     let hour = (hour + 11) % 12 + 1;
-    format!(
-        "{}\u{a0}{day}, {year} at {hour}:{minute:02} {half}",
-        ENGLISH[month]
-    )
+    format!("{hour}:{minute:02} {half}")
 }
 
 #[cfg(test)]

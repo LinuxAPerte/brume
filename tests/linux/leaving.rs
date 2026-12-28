@@ -118,7 +118,7 @@ fetch('/ready');
 </script>";
 
 /// The button that stops the page.
-pub const STOP: (u32, u32) = (346, 29);
+pub const STOP: (u32, u32) = (412, 34);
 
 /// Everything is a link.
 const LINK: &str = r"<!doctype html><title>Link</title>

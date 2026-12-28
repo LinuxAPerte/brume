@@ -1,9 +1,13 @@
-//! What moves in the window, from one frame to the next. When the user has turned the animations of Windows off, everything
+//! What moves in the window, from one frame to the next. When the user has turned the animations of the system off, everything
 //! is at its place at once.
 
 use std::time::Instant;
 
-use super::page::Part;
+use super::{
+    Dialog, Mood, View,
+    page::{Page, Part},
+    paint,
+};
 
 /// Milliseconds that the scene takes to go where it goes, and a control to change its colours.
 const SCENE_TIME: f32 = 900.0;
@@ -20,6 +24,8 @@ const WANDER: [f32; 3] = [3.0, 7.0, 12.0];
 const WANDER_TIME: f32 = 14_000.0;
 /// The hills stop as slowly as they started, during these last milliseconds.
 const SLOWING: f32 = 2_500.0;
+/// The part of the picture that is out of the hills before the work.
+const PEEK: f32 = 0.6;
 /// A computer that was busy does not make everything jump.
 const LONGEST_FRAME: f32 = 50.0;
 
@@ -50,6 +56,21 @@ pub struct Goal {
     pub rise: f32,
     /// Milliseconds before the hills have to be still.
     pub rest: f32,
+}
+
+impl Goal {
+    /// `filled` is the part of the work that is done, and `start` the moment when the window showed something else.
+    pub fn new(dialog: &Dialog, page: &Page, filled: f32, start: Instant) -> Self {
+        Self {
+            shore: page.scene_height as f32,
+            rise: match (dialog.view, dialog.mood) {
+                (View::Rising(_), Mood::Happy) => 1.0,
+                (View::Rising(_), _) => PEEK + (1.0 - PEEK) * filled,
+                _ => 0.0,
+            },
+            rest: paint::rest(start),
+        }
+    }
 }
 
 pub struct Motion {

@@ -38,9 +38,10 @@ impl Canvas {
     }
 
     fn surface(&self) -> Result<cairo::ImageSurface, cairo::Error> {
-        let bytes: Vec<u8> = (self.pixels.iter())
-            .flat_map(|pixel| pixel.to_ne_bytes())
-            .collect();
+        let mut bytes = vec![0; self.pixels.len() * 4];
+        for (bytes, pixel) in bytes.as_chunks_mut().0.iter_mut().zip(&self.pixels) {
+            *bytes = pixel.to_ne_bytes();
+        }
         cairo::ImageSurface::create_for_data(
             bytes,
             cairo::Format::Rgb24,

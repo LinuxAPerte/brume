@@ -24,7 +24,6 @@ pub fn run(places: &Places, package: &Package, styles: &[Style], user: &Conversa
     let Some(wanted) = offer(places, package, styles, user) else {
         return false;
     };
-    #[cfg(windows)]
     if let Some(&style) = wanted.styles.first() {
         user.style.set(style);
     }
@@ -127,7 +126,6 @@ fn offer(
     if user.is_quiet {
         return Some(wanted(false));
     }
-    #[cfg(windows)]
     user.style.set(match kept {
         [style, ..] => *style,
         [] => styles::shown(places),
@@ -135,7 +133,6 @@ fn offer(
     // An update leaves the desktop as the user arranged it, unless the box is ticked.
     let has_box = !places.desktop.exists() && folders::has_desktop_shortcuts();
     let shortcut = has_box.then_some(installed.is_none());
-    #[cfg(windows)]
     match installed.as_deref() {
         None if !styles::has_settings(places) => {
             return choose_style(package, styles, shortcut, false, user);
@@ -169,7 +166,6 @@ fn offer(
 }
 
 /// Asks for the style, which can be tried first. Those that the user `has` stay in the settings. Nothing after a refusal.
-#[cfg(windows)]
 fn choose_style(
     package: &Package,
     has: &[Style],
@@ -177,7 +173,11 @@ fn choose_style(
     is_update: bool,
     user: &Conversation,
 ) -> Option<Wanted> {
+    #[cfg(windows)]
     let can_try = trial::is_possible();
+    // Brume cannot cut its demonstration from the network there.
+    #[cfg(target_os = "linux")]
+    let can_try = false;
     let mut chosen = has.first().copied().unwrap_or(Style::Simple);
     let (mut shortcut, mut is_tried) = (shortcut, false);
     let answer = loop {
@@ -194,13 +194,8 @@ fn choose_style(
             break answer;
         }
         (shortcut, is_tried) = (shortcut.and(Some(answer.is_checked)), true);
-        let steps = [false, true].map(|is_open| Screen::Trial { is_open });
-        let tried = user.work(&steps, |_, reached| {
-            trial::run(package, chosen, reached).map_err(Failure::Undone)
-        });
-        if let Err(Failure::Undone(fault)) = tried {
-            user.tell(&Screen::TrialFailed(&fault));
-        }
+        #[cfg(windows)]
+        try_first(package, chosen, user);
     };
     let others = has.iter().copied().filter(|style| *style != chosen);
     (answer.button == 0).then(|| Wanted {
@@ -208,6 +203,18 @@ fn choose_style(
         styles: [chosen].into_iter().chain(others).collect(),
         is_update,
     })
+}
+
+/// Opens Brume in this style, and waits for the end of it.
+#[cfg(windows)]
+fn try_first(package: &Package, style: Style, user: &Conversation) {
+    let steps = [false, true].map(|is_open| Screen::Trial { is_open });
+    let tried = user.work(&steps, |_, reached| {
+        trial::run(package, style, reached).map_err(Failure::Undone)
+    });
+    if let Err(Failure::Undone(fault)) = tried {
+        user.tell(&Screen::TrialFailed(&fault));
+    }
 }
 
 /// The numbers of a version, to compare it with another one.

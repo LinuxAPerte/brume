@@ -1,16 +1,13 @@
 //! What the installer and the uninstaller say to the user, and how they wait for an answer.
 
-#[cfg(windows)]
-use std::cell::Cell;
-use std::{fmt::Display, sync::atomic::AtomicUsize, time::Duration};
+use std::{cell::Cell, fmt::Display, sync::atomic::AtomicUsize, time::Duration};
 
 use crate::{
     failure::Failure,
-    platform::dialog::{self, Answer, Dialog},
+    platform::dialog::{self, Answer, Dialog, View},
     screens::{Language, Screen},
+    styles::Style,
 };
-#[cfg(windows)]
-use crate::{platform::dialog::View, styles::Style};
 
 /// Time left to a Brume that is closing, before asking the user to close it.
 const FIRST_PATIENCE: Duration = Duration::from_secs(3);
@@ -22,7 +19,6 @@ pub struct Conversation {
     /// Asks nothing and shows nothing.
     pub is_quiet: bool,
     /// The style of the pictures of Brume.
-    #[cfg(windows)]
     pub style: Cell<Style>,
 }
 
@@ -31,7 +27,6 @@ impl Conversation {
         Self {
             language,
             is_quiet,
-            #[cfg(windows)]
             style: Cell::new(Style::Simple),
         }
     }
@@ -43,7 +38,6 @@ impl Conversation {
 
     fn dialog(&self, screen: &Screen, has_desktop_shortcut: Option<bool>) -> Dialog {
         let dialog = screen.dialog(self.language, has_desktop_shortcut);
-        #[cfg(windows)]
         if screen.shows_brume() {
             return Dialog {
                 view: View::Rising(self.style.get()),

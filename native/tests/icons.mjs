@@ -1,6 +1,15 @@
 // The drawings that `ui/icons/index.js` names, read from their files.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+
+/** The path of an icon of the simple style. */
+export function path(icon) {
+  const name = icon.children[0].props.href.replace("#icon-", "");
+  const file = (one) => `${process.argv[2]}/icons/simple/${one}`;
+  // Two names can share a drawing.
+  const other = existsSync(file(`${name}.txt`)) && readFileSync(file(`${name}.txt`), "utf8").slice(2).trim();
+  return / d="([^"]+)"/.exec(readFileSync(file(`${other || name}.svg`), "utf8"))[1];
+}
 
 /** The outlines of the half strong cells of an icon, then of the full ones. */
 export function outlines(icon) {

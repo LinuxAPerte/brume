@@ -12,12 +12,19 @@ use super::{
     tabs::{ClosedTab, Tabs},
     veil::is_in,
 };
-use crate::ui::Icons;
+use crate::{clock, platform::clock::on_the_wall, ui::Icons};
+
+const DAY: i64 = 86_400;
 
 /// The last one first. Those of the sites that the user hides are never shown, even when nobody shares the screen.
 fn shown<'a>(tabs: &'a Tabs, hidden: &'a BTreeSet<String>) -> impl Iterator<Item = &'a ClosedTab> {
     tabs.closed()
         .filter(|closed| hidden.is_empty() || !is_in(&closed.url, hidden))
+}
+
+/// Seconds since 1970 on the clock of the user, from the milliseconds of a script.
+fn local(milliseconds: u64) -> i64 {
+    on_the_wall((milliseconds / 1000) as i64)
 }
 
 fn state(tabs: &Tabs, hidden: &BTreeSet<String>, icons: &Icons) -> Value {
@@ -31,6 +38,16 @@ fn state(tabs: &Tabs, hidden: &BTreeSet<String>, icons: &Icons) -> Value {
         })
     });
     list.collect()
+}
+
+/// For the bars that Brume draws: they do not know the clock of the user.
+pub(super) fn add_clock(closed: &mut Value) {
+    let today = local(clock::milliseconds()).div_euclid(DAY);
+    for closed in closed.as_array_mut().into_iter().flatten() {
+        let time = local(closed["closed"].as_u64().unwrap_or_default());
+        closed["localTime"] = time.into();
+        closed["isToday"] = (time.div_euclid(DAY) == today).into();
+    }
 }
 
 impl App {

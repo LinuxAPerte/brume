@@ -238,7 +238,7 @@ impl Interface {
             }
             MenuKey::Up if is_in_hosts => return panel.hosts_scroll -= STEP,
             MenuKey::Down if is_in_hosts => return panel.hosts_scroll += STEP,
-            MenuKey::Letter(_) => return,
+            MenuKey::Letter(_) | MenuKey::Right | MenuKey::Left => return,
             _ if count == 0 => return,
             MenuKey::First => 0,
             MenuKey::Last => count - 1,

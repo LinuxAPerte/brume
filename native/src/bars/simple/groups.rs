@@ -18,6 +18,11 @@ const GAP: f64 = 8.0;
 /// Icons shown for a folded group.
 const SHOWN: usize = 4;
 
+/// The colour of a group, where the icon of another line would be.
+pub fn dot(pen: &mut Pen<'_>, colour: usize, sign: Area) {
+    pen.round(sign.middle(11.0, 11.0), 4.0, shades::group(colour)[0]);
+}
+
 /// The name of a group in its colour, on a line of 32 pixels. Returns where it ends.
 pub fn label(pen: &mut Pen<'_>, name: &str, colour: usize, x: f64, y: f64) -> f64 {
     let [_, behind, color] = shades::group(colour);

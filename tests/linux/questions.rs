@@ -53,7 +53,8 @@ fn a_question_that_comes_before_the_interface_does_not_leave_the_page_alone_in_t
     wait_until("the question again", is_asked);
     assert_eq!(site.count("/refused"), 0);
     // "Block": the bars are there, and can be used.
-    desk.click(596, 172);
+    let (x, y) = desk.allow_place();
+    desk.click(x - 104, y);
     wait_until("the answer", || site.count("/refused") == 1);
     assert!(!is_asked());
 }

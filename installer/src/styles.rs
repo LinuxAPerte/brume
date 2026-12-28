@@ -1,9 +1,7 @@
 //! The styles of Brume. Brume keeps the choice in its own settings: the installer only tells it.
 
-#[cfg(windows)]
-use std::fs;
 use std::{
-    io,
+    fs, io,
     process::Command,
     thread,
     time::{Duration, Instant},
@@ -50,7 +48,6 @@ pub fn has_settings(places: &Places) -> bool {
 }
 
 /// The style that Brume shows. A user without settings is offered the first one.
-#[cfg(windows)]
 pub fn shown(places: &Places) -> Style {
     let settings = fs::read_to_string(places.data.join("settings.json")).unwrap_or_default();
     let words: String = settings.split_whitespace().collect();

@@ -1,6 +1,6 @@
 //! What the column of the simple style asks for, in the words of the page. `bars/simple` draws it.
 
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::{interface::Interface, scene::Id};
 
@@ -54,6 +54,17 @@ impl Interface {
         self.send(command);
     }
 
+    pub(crate) fn open_group(&mut self, id: u32) {
+        self.send(json!({ "cmd": "group", "action": "fold", "id": id, "folded": false }));
+        let tabs: Vec<u32> = (self.state.tabs.in_group(Some(id)))
+            .map(|tab| tab.id)
+            .collect();
+        let is_there = self.state.tabs.active.is_some_and(|id| tabs.contains(&id));
+        if let (Some(id), false) = (tabs.first(), is_there) {
+            self.send(json!({ "cmd": "select-tab", "id": id }));
+        }
+    }
+
     /// The mouse is over the list of the tabs, which the wheel moves.
     pub(crate) fn is_on_tabs(&self) -> bool {
         match self.view.hover {
@@ -72,8 +83,7 @@ impl Interface {
         }
     }
 
-    /// The page of the interface has the menu of a tab or of a pinned site, and the card of a group. Returns false for
-    /// what has neither.
+    /// The page of the interface has the card of a group. Returns false for what has none.
     pub(crate) fn open_card(&mut self, x: i32, y: i32) -> bool {
         if !self.state.settings.is_simple() {
             return false;
@@ -83,21 +93,11 @@ impl Interface {
         };
         let logical = |length: i32| f64::from(length) / self.units.scale;
         let (x, y) = (logical(x), logical(y));
-        let (panel, data): (&str, Value) = match id {
-            Id::Tab(tab) | Id::CloseTab(tab) | Id::MuteTab(tab) => {
-                ("tab-menu", json!({ "tab": tab, "x": x, "y": y }))
-            }
-            Id::Column(Column::Pin(pin)) => {
-                let tab = self.state.tabs.of_pin(pin).map(|tab| tab.id);
-                let data = json!({ "pin": pin, "tab": tab, "x": x, "y": y });
-                ("tab-menu", data)
-            }
-            Id::Column(Column::Group(group)) => {
-                ("group-edit", json!({ "group": group, "x": x, "y": y }))
-            }
-            _ => return false,
+        let Id::Column(Column::Group(group)) = id else {
+            return false;
         };
-        self.send(json!({ "cmd": "open", "panel": panel, "data": data }));
+        let data = json!({ "group": group, "x": x, "y": y });
+        self.send(json!({ "cmd": "open", "panel": "group-edit", "data": data }));
         true
     }
 }

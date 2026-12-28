@@ -2,17 +2,18 @@
 
 use std::{cell::RefCell, io::Cursor, rc::Rc};
 
+use super::View;
 use crate::styles::Style;
 
 /// `tests/browser/portraits/sites.rs` makes them again with the real program.
 const FILES: [[&[u8]; 2]; 2] = [
     [
-        include_bytes!("../../../../images/simple-light.png"),
-        include_bytes!("../../../../images/simple-dark.png"),
+        include_bytes!("../../../images/simple-light.png"),
+        include_bytes!("../../../images/simple-dark.png"),
     ],
     [
-        include_bytes!("../../../../images/pixel-light.png"),
-        include_bytes!("../../../../images/pixel-dark.png"),
+        include_bytes!("../../../images/pixel-light.png"),
+        include_bytes!("../../../images/pixel-dark.png"),
     ],
 ];
 
@@ -85,6 +86,18 @@ pub struct Pictures(RefCell<Vec<Reduced>>);
 const KEPT: usize = 8;
 
 impl Pictures {
+    /// Reads those of a page before its first frame.
+    pub fn prepare(&self, view: View, is_dark: bool, size: (i32, i32)) {
+        let styles = match view {
+            View::None => &[][..],
+            View::Choices => &Style::ALL,
+            View::Rising(style) => &[style],
+        };
+        for &style in styles {
+            self.get(style, is_dark, size);
+        }
+    }
+
     pub fn get(&self, style: Style, is_dark: bool, size: (i32, i32)) -> Option<Rc<[u32]>> {
         let wanted = (style, is_dark, size);
         let mut kept = self.0.borrow_mut();

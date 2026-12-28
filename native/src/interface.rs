@@ -13,6 +13,7 @@ use crate::{
     fonts::Fonts,
     gallery::Gallery,
     geometry::{Rect, Units},
+    group_list::GroupList,
     guard::{Guard, Layer},
     list::List,
     menu::{self, Menu},
@@ -36,6 +37,9 @@ use crate::{
 pub struct View {
     pub hover: Option<Id>,
     pub pressed: Option<Id>,
+    /// The tab whose card is shown, and the top of its line, in pixels.
+    pub look: Option<(u32, i32)>,
+    pub group: Option<GroupList>,
     /// The part that has the keyboard, when it must be seen.
     pub focus: Option<Id>,
     pub tabs_scroll: f64,
@@ -134,7 +138,7 @@ pub struct Interface {
     is_still: bool,
     pub(crate) is_covered: bool,
     /// The picture of a page is above it, and answers the mouse.
-    has_picture: bool,
+    pub(crate) has_picture: bool,
     /// Milliseconds before something moves by itself.
     pub(crate) next_move: Option<u32>,
     pub(crate) theme: Theme,
@@ -142,7 +146,7 @@ pub struct Interface {
     pub(crate) typings: u32,
     pub(crate) units: Units,
     /// In pixels of the screen.
-    size: (i32, i32),
+    pub(crate) size: (i32, i32),
     page: Rect,
     speaks_french: bool,
     changed: Vec<Rect>,
@@ -231,7 +235,7 @@ impl Interface {
         if !page.is_some_and(|page| page.kind == Kind::Page && page.problem.is_none()) {
             self.close_find();
         }
-        let is_lost = |menu: &Menu| menu::lines(&self.state, menu.kind, self.texts()).is_empty();
+        let is_lost = |menu: &Menu| menu::lines(&self.state, menu, self.texts()).is_empty();
         if self.view.menu.as_ref().is_some_and(is_lost) {
             self.leave_menu();
         }
@@ -243,6 +247,9 @@ impl Interface {
         self.follow_accounts();
         self.follow_mullvad();
         self.follow_palette();
+        self.follow_branch();
+        self.follow_look();
+        self.follow_group_list();
         self.follow_question(was_writing);
         self.follow_picture();
         let has_come_back = is_used && !self.view.may_move;
@@ -318,7 +325,7 @@ impl Interface {
         ];
         let is_in_front = self.state.window.focused;
         self.guard.follow(&layers, self.view.now, is_in_front);
-        self.follow_approach();
+        self.follow_time();
         if self.leave_lost_field() || self.hold_lost_keyboard(was_writing) {
             self.arrange();
         }
@@ -398,11 +405,6 @@ impl Interface {
     /// What is above the page, and the space around it that the page keeps.
     pub const fn panel_area(&self) -> Option<Rect> {
         self.panel.area
-    }
-
-    /// Whether the mouse can use what is above the page. A notice leaves it to the page.
-    pub const fn is_panel_used(&self) -> bool {
-        self.has_keyboard() || self.view.typing.is_some() || self.has_picture
     }
 
     /// A menu, a panel or a question is open: it has the keyboard until it is closed.

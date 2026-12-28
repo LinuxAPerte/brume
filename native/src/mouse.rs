@@ -9,7 +9,7 @@ use crate::{
     interface::Interface,
     menu::MenuKind,
     scene::{Id, Part},
-    state::{State, Tab},
+    state::State,
 };
 
 /// Distance before a press becomes a move.
@@ -18,12 +18,10 @@ const DRAG_DISTANCE: f64 = 5.0;
 const WHEEL_STEP: f64 = 100.0;
 /// How far the mouse goes, by accident, while a menu opens under it.
 const TREMBLE: i32 = 2;
-/// Milliseconds that the mouse stays on a tab before a press is likely.
-const APPROACH: u64 = 80;
 
 /// A tab held by the mouse.
 #[derive(Debug, Clone, Copy)]
-struct Held {
+pub struct Held {
     id: u32,
     start: i32,
     is_moving: bool,
@@ -33,10 +31,14 @@ struct Held {
 
 #[derive(Debug, Default)]
 pub struct Mouse {
-    place: Option<(i32, i32)>,
-    held: Option<Held>,
+    pub(crate) place: Option<(i32, i32)>,
+    pub(crate) held: Option<Held>,
+    /// A folded group that the mouse does not leave, and since when.
+    pub(crate) waiting: Option<(u32, u64)>,
     /// A sleeping tab under the mouse, and when its page is worth opening. No time: it was already asked for.
-    approach: Option<(u32, Option<u64>)>,
+    pub(crate) approach: Option<(u32, Option<u64>)>,
+    /// A tab that the mouse does not leave, and since when.
+    pub(crate) rested: Option<(u32, u64)>,
     /// Where a menu opened under the mouse. The keyboard chooses its line until the mouse leaves this place.
     menu_place: Option<(i32, i32)>,
     /// A part is used without the mouse.
@@ -217,6 +219,10 @@ impl Interface {
             panel.scroll += steps * WHEEL_STEP;
         } else if let Some(palette) = &mut self.view.palette {
             palette.scroll += steps * WHEEL_STEP;
+        } else if self.is_in_group_list() {
+            if let Some(list) = &mut self.view.group {
+                list.scroll += steps * WHEEL_STEP;
+            }
         } else if self.is_on_tabs() {
             self.view.tabs_scroll += steps * WHEEL_STEP;
         } else {
@@ -252,40 +258,25 @@ impl Interface {
         }
         match self.view.hover {
             Some(Id::Tab(id) | Id::CloseTab(id) | Id::MuteTab(id)) => {
-                self.open_menu_at(MenuKind::Tab(id), x, y);
+                let kind = MenuKind::Tab {
+                    tab: Some(id),
+                    pin: None,
+                };
+                self.open_menu_at(kind, x, y);
+            }
+            Some(Id::Column(Column::Pin(pin))) => {
+                let tab = self.state.tabs.of_pin(pin).map(|tab| tab.id);
+                let kind = MenuKind::Tab {
+                    tab,
+                    pin: Some(pin),
+                };
+                self.open_menu_at(kind, x, y);
             }
             Some(Id::OpenBookmark(id) | Id::BookmarkMenu(id)) => {
                 self.open_menu_at(MenuKind::Bookmark(id), x, y);
             }
             Some(Id::Drag) => self.send(json!({ "cmd": "window", "action": "menu" })),
             _ => {}
-        }
-    }
-
-    /// The page of a sleeping tab is opened when the mouse rests on it: it is there sooner.
-    pub(crate) fn follow_approach(&mut self) {
-        let over = match self.view.hover {
-            Some(Id::Tab(id)) => {
-                let is_closed = |tab: &Tab| tab.id == id && tab.sleep == "closed";
-                self.state.tabs.list.iter().any(is_closed).then_some(id)
-            }
-            _ => None,
-        };
-        let now = self.view.now;
-        self.mouse.approach = match (over, self.mouse.approach) {
-            (None, _) => None,
-            (Some(id), Some((same, time))) if id == same => match time {
-                Some(time) if time <= now => {
-                    self.send(json!({ "cmd": "approach-tab", "id": id }));
-                    Some((id, None))
-                }
-                time => Some((id, time)),
-            },
-            (Some(id), _) => Some((id, Some(now + APPROACH))),
-        };
-        if let Some((_, Some(time))) = self.mouse.approach {
-            let left = (time - now) as u32;
-            self.next_move = Some(self.next_move.map_or(left, |next| next.min(left)));
         }
     }
 
@@ -329,7 +320,8 @@ impl Interface {
         match self.view.hover {
             Some(Id::Tab(id)) => {
                 let is_vertical = self.state.settings.is_vertical();
-                self.mouse.held = Some(Held {
+                // In the list of its group, it has no other place to take.
+                self.mouse.held = (!self.is_in_group_list()).then_some(Held {
                     id,
                     start: if is_vertical { y } else { x },
                     is_moving: false,
@@ -418,6 +410,7 @@ impl Interface {
                 return self.open_menu(MenuKind::Main, right, top, true);
             }
             Id::MenuLine(index) => return self.run_line(index),
+            Id::BranchLine(index) => return self.run_branch_line(index),
             Id::ZoomIn => run("zoom-in"),
             Id::ZoomOut => run("zoom-out"),
             Id::CloseToast
@@ -442,6 +435,7 @@ impl Interface {
             }
             Id::Account(_) => return self.fill(id),
             Id::Column(part) => return self.use_column(part),
+            Id::InList(part) => return self.use_group_list(part),
             Id::MullvadStep(step) => return self.use_mullvad(step),
             Id::Drag
             | Id::TopEdge
@@ -459,6 +453,8 @@ impl Interface {
             | Id::PaletteFrame
             | Id::Palette
             | Id::MenuFrame
+            | Id::BranchFrame
+            | Id::TabLook
             | Id::ListFrame
             | Id::DownloadRow(_)
             | Id::FileText(..)

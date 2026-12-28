@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use self::listener::{Listener, moved};
 use super::{
     App,
+    closed::add_clock,
     helper::Helper,
     layout::Insets,
     queue::{Event, Queue},
@@ -345,7 +346,6 @@ impl Bars {
     }
 
     /// A letter that came to the window while the keyboard was on its way to the field.
-    #[cfg(windows)]
     pub fn write(&self, letter: char) {
         if let Some(field) = self.field.get().filter(|_| self.is_typing()) {
             field.insert(letter);
@@ -354,6 +354,11 @@ impl Bars {
 
     pub fn is_busy(&self) -> bool {
         self.is_busy.get()
+    }
+
+    /// Something shows what the other tabs look like.
+    pub fn shows_other_pages(&self) -> bool {
+        self.interface.borrow().shows_other_pages()
     }
 
     pub fn has_keyboard(&self) -> bool {
@@ -419,8 +424,12 @@ impl App {
             parts,
             &["bookmarks", "vault", "import"],
             &|part, value| {
+                let mut value = value.clone();
+                if part == "tabs" {
+                    add_clock(&mut value["closedToday"]);
+                }
                 // The state is ours: a part that cannot be read is a programming error.
-                let read = bars.interface.borrow_mut().receive(part, value.clone());
+                let read = bars.interface.borrow_mut().receive(part, value);
                 debug_assert!(read.is_ok(), "{part}: {read:?}");
             },
         );

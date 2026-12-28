@@ -33,11 +33,16 @@ export function expectKeyboard() {
 const recent = ({ text, time }) => (performance.now() - time > TOO_LATE ? "" : text);
 const longer = (typed, text) => ({ text: recent(typed) + text, time: performance.now() });
 
-function keepLoose({ key, ctrlKey, altKey, metaKey }) {
-  if (key === "Shift") return;
-  // What comes before a shortcut is not for the field that it opens. What follows a lost field can be a password.
-  if (isHeld || key.length > 1 || ctrlKey || altKey || metaKey) loose = NOTHING;
-  else if (!usedField()) loose = longer(loose, key);
+const writes = ({ key, ctrlKey, altKey, metaKey }) => key.length === 1 && !(ctrlKey || altKey || metaKey);
+
+/** What comes before a shortcut is not for the field that it opens. What follows a lost field can be a password. */
+function forgetLoose(event) {
+  if (isHeld || !(writes(event) || event.key === "Shift")) loose = NOTHING;
+}
+
+/** The field can come between a key and its letter: only the letter says who receives it. */
+function keepLoose(event) {
+  if (!isHeld && writes(event) && !usedField()) loose = longer(loose, event.key);
 }
 
 /** The field where the user writes, if the interface really has the keyboard. */
@@ -83,7 +88,7 @@ export function watchWriting(isInFront, onrelease) {
     "keydown",
     (event) => {
       const { key, target } = event;
-      keepLoose(event);
+      forgetLoose(event);
       if (isHeld && !event.ctrlKey && ["Escape", "Tab", "Enter", " "].includes(key)) {
         // A name, Tab, a password and Enter are typed in one go: nothing here moves or answers meanwhile.
         event.preventDefault();
@@ -96,6 +101,7 @@ export function watchWriting(isInFront, onrelease) {
     },
     true,
   );
+  document.addEventListener("keypress", keepLoose, true);
   document.addEventListener(
     "pointerdown",
     ({ target }) => {

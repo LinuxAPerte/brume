@@ -1,7 +1,7 @@
 """Opens a page of this computer with a command, and checks that it shows: seen.py PICTURE COMMAND...
 
 The command gets DISPLAY, a hidden screen, and the address of the page as its last argument. PICTURE is a PNG file. With xdotool,
-a second picture shows a new tab. SYSTEM is the title of the page."""
+a second picture shows a new tab, and a click on the page has to fill the screen. SYSTEM is the title of the page."""
 
 import html
 import http.server
@@ -20,7 +20,8 @@ WIDTH, HEIGHT = 1280, 800
 COLOR = (42, 157, 63)
 PAGE = (
     "<!doctype html><title>%s</title><body style='margin:0;background:rgb(%d %d %d)'><h1>Brume</h1>"
-    "<script>fetch('/script-' + navigator.userAgent.length)</script>" % (html.escape(os.environ.get("SYSTEM", "Seen")), *COLOR)
+    "<script>fetch('/script-' + navigator.userAgent.length);"
+    "onclick = () => document.documentElement.requestFullscreen()</script>" % (html.escape(os.environ.get("SYSTEM", "Seen")), *COLOR)
 ).encode()
 PATIENCE = float(os.environ.get("PATIENCE", 90))
 asked = []
@@ -45,6 +46,12 @@ def pixels(folder):
     return content[-WIDTH * HEIGHT * 4 :]
 
 
+def share(content):
+    """The part of the screen that has the color of the page, from 0 to 100."""
+    wanted = bytes([COLOR[2], COLOR[1], COLOR[0]])
+    return sum(content[place : place + 3] == wanted for place in range(0, len(content), 4)) * 100 // (WIDTH * HEIGHT)
+
+
 def save(content, path):
     rows = bytearray()
     for y in range(HEIGHT):
@@ -64,7 +71,6 @@ def main():
     site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
     threading.Thread(target=site.serve_forever, daemon=True).start()
     address = f"http://127.0.0.1:{site.server_port}/"
-    wanted = bytes([COLOR[2], COLOR[1], COLOR[0]])
     with tempfile.TemporaryDirectory() as folder:
         # Another account can use this screen: it holds nothing, and ends with this program.
         screen = subprocess.Popen(
@@ -74,22 +80,28 @@ def main():
         display = ":" + screen.stdout.readline().strip()
         started = time.monotonic()
         brume = subprocess.Popen([*command, address], env={**os.environ, "DISPLAY": display})
-        points, content = 0, b""
+        page, full = 0, None
         while time.monotonic() - started < PATIENCE and brume.poll() is None:
             time.sleep(0.5)
-            content = pixels(folder)
-            points = sum(content[place : place + 3] == wanted for place in range(0, len(content), 4))
+            page = share(pixels(folder))
             has_run = any(path.startswith("/script-") for path in asked)
-            if points > WIDTH * HEIGHT // 3 and has_run:
+            if page > 33 and has_run:
                 break
         seconds = time.monotonic() - started
         # The interface of Brume can come after the page.
         time.sleep(5)
         save(pixels(folder), picture)
         if shutil.which("xdotool"):
-            subprocess.run(["xdotool", "key", "ctrl+t"], env={**os.environ, "DISPLAY": display})
-            time.sleep(4)
+            def act(*order):
+                subprocess.run(["xdotool", *order], env={**os.environ, "DISPLAY": display})
+                time.sleep(4)
+
+            act("key", "ctrl+t")
             save(pixels(folder), picture.replace(".png", "-tab.png"))
+            act("key", "ctrl+w")
+            act("mousemove", "900", "600", "click", "1")
+            full = share(pixels(folder))
+            save(pixels(folder), picture.replace(".png", "-full.png"))
         is_alive = brume.poll() is None
         screen.terminate()
         screen.wait()
@@ -97,9 +109,8 @@ def main():
             brume.wait(20)
         except subprocess.TimeoutExpired:
             brume.kill()
-    share = points * 100 // (WIDTH * HEIGHT)
-    print(f"page on {share}% of the screen after {seconds:.1f} s, asked: {asked}, still open: {is_alive}")
-    sys.exit(0 if share > 33 and is_alive else 1)
+    print(f"page on {page}% of the screen after {seconds:.1f} s, {full}% once full, asked: {asked}, still open: {is_alive}")
+    sys.exit(0 if page > 33 and (full is None or full > 90) and is_alive else 1)
 
 
 main()

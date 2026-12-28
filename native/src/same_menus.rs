@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use crate::{
-    menu::{Line, MenuKind, lines},
+    menu::{Line, Mark, Menu, MenuKind, lines},
     node,
     state::State,
     texts::Texts,
@@ -18,7 +18,7 @@ fn everywhere(cases: Vec<(Value, Value)>) -> Vec<(Value, Value)> {
         for language in ["french", "english"] {
             all.extend(cases.iter().cloned().map(|(mut state, menu)| {
                 state["settings"] =
-                    json!({ "system": system, "language": language, "cellSize": "normal" });
+                    json!({ "style": "simple", "system": system, "language": language, "cellSize": "normal" });
                 (state, menu)
             }));
         }
@@ -45,18 +45,33 @@ fn native(state: &Value, menu: &Value) -> Vec<Value> {
     for (part, value) in state.as_object().unwrap() {
         known.set(part, value.clone()).unwrap();
     }
-    let id = |name: &str| menu[name].as_u64().unwrap() as u32;
-    let kind = match menu["name"].as_str().unwrap() {
-        "main" => MenuKind::Main,
-        "tab-menu" => MenuKind::Tab(id("tab")),
-        "bookmark-menu" => MenuKind::Bookmark(id("bookmark")),
-        _ => MenuKind::Page,
+    let id = |name: &str| menu[name].as_u64().map(|id| id as u32);
+    let place = |name: &str| menu[name].as_f64().unwrap_or_default();
+    let menu = Menu {
+        kind: match menu["name"].as_str().unwrap() {
+            "main" => MenuKind::Main,
+            "tab-menu" => MenuKind::Tab {
+                tab: id("tab"),
+                pin: id("pin"),
+            },
+            "bookmark-menu" => MenuKind::Bookmark(id("bookmark").unwrap()),
+            _ => MenuKind::Page,
+        },
+        x: place("x"),
+        y: place("y"),
+        is_end: false,
+        current: None,
+        branch: None,
     };
     let settings = &state["settings"];
     let texts = Texts {
         is_french: settings["language"] == "french",
         is_linux: settings["system"] == "linux",
     };
+    told(lines(&known, &menu, texts), texts)
+}
+
+fn told(lines: Vec<Line>, texts: Texts) -> Vec<Value> {
     let run = |action: &str| json!([{ "cmd": "run", "action": action }]);
     let line = |line: Line| match line {
         Line::Rule => json!({ "kind": "rule" }),
@@ -72,18 +87,28 @@ fn native(state: &Value, menu: &Value) -> Vec<Value> {
         Line::Item(item) => json!({
             "kind": "item",
             "label": shown(&item.label),
+            "sign": match item.mark {
+                Mark::Icon(icon) => json!(icon.symbol.path),
+                Mark::Colour(colour) => json!(colour),
+            },
             "keys": item.keys,
             "isDisabled": item.is_disabled,
-            "asked": [item.command],
+            "asked": if item.inside.is_empty() { json!([item.command]) } else { json!([]) },
+            "inside": told(item.inside, texts),
         }),
     };
-    lines(&known, kind, texts).into_iter().map(line).collect()
+    lines.into_iter().map(line).collect()
 }
 
 /// What is written in another way, but does the same.
 fn agreed(mut line: Value, state: &Value) -> Value {
     if let Some(label) = line["label"].as_str() {
         line["label"] = shown(label).into();
+    }
+    if let Some(inside) = line["inside"].as_array_mut() {
+        for inner in inside {
+            *inner = agreed(inner.take(), state);
+        }
     }
     // An action that cannot be used asks nothing.
     if line["isDisabled"] == true {
@@ -97,8 +122,14 @@ fn agreed(mut line: Value, state: &Value) -> Value {
     if asked.get("data").is_some_and(|data| *data == json!({})) {
         asked.remove("data");
     }
-    // Brume copies the link itself, without what follows the user.
+    // Brume copies the address of a tab itself, and the link without what follows the user.
     if asked["cmd"] == "copy" {
+        let tabs = state["tabs"]["list"].as_array();
+        if let Some(tab) = tabs.and_then(|tabs| tabs.iter().find(|tab| tab["url"] == asked["text"]))
+        {
+            line["asked"][0] = json!({ "cmd": "copy-address", "id": tab["id"] });
+            return line;
+        }
         let menu = &state["menu"];
         let clean = &menu["cleanLink"];
         let link = if clean.is_null() {
@@ -178,17 +209,42 @@ fn the_main_menu_is_the_same() {
 #[ignore = "needs Node: cargo test -p brume-native -- --include-ignored"]
 fn the_menu_of_a_tab_is_the_same() {
     let mut cases = Vec::new();
+    let groups = [
+        json!([]),
+        json!([{ "id": 1, "name": "Mer", "colour": 3, "isFolded": false }]),
+        json!([
+            { "id": 1, "name": "Mer", "colour": 3, "isFolded": true },
+            { "id": 2, "name": "", "colour": 0, "isFolded": false },
+        ]),
+    ];
     for kind in ["new-tab", "page", "settings"] {
         for is_muted in BOTH {
             for can_reopen in BOTH {
                 for others in 0..3 {
-                    let mut list = vec![json!({ "id": 7, "kind": kind, "muted": is_muted })];
-                    list.extend((0..others).map(|id| json!({ "id": id, "kind": "page" })));
-                    let tabs = json!({ "list": list, "active": 7, "canReopen": can_reopen, "groups": [], "pins": [] });
-                    let menu = |id: u32| json!({ "name": "tab-menu", "tab": id, "x": 1, "y": 1 });
-                    cases.push((json!({ "tabs": tabs }), menu(7)));
-                    // It was closed meanwhile.
-                    cases.push((json!({ "tabs": tabs }), menu(99)));
+                    for (rank, groups) in groups.iter().enumerate() {
+                        for group in [None, (rank > 0).then_some(1)] {
+                            let mut list = vec![json!({
+                                "id": 7, "kind": kind, "muted": is_muted, "veiled": is_muted && can_reopen,
+                                "url": "https://sea.test/a", "group": group, "pin": null,
+                                "sleep": if others == 1 { "closed" } else { "awake" },
+                            })];
+                            list.extend((0..others).map(|id| {
+                                let group = (id == 0).then_some(group).flatten();
+                                json!({ "id": id, "kind": "page", "url": "", "group": group, "pin": null })
+                            }));
+                            let tabs = json!({ "list": list, "active": 7, "canReopen": can_reopen, "groups": groups, "pins": [] });
+                            let menu = |id: u32, pin: Option<u32>| json!({ "name": "tab-menu", "tab": id, "pin": pin, "x": 1.5, "y": 2.5 });
+                            // The last ones were closed meanwhile: a pinned site stays.
+                            for menu in [
+                                menu(7, None),
+                                menu(7, Some(4)),
+                                menu(99, None),
+                                menu(99, Some(4)),
+                            ] {
+                                cases.push((json!({ "tabs": tabs }), menu));
+                            }
+                        }
+                    }
                 }
             }
         }

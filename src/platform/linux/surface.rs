@@ -280,6 +280,8 @@ fn listen_to_keyboard(screen: &Rc<Screen>) {
         let key = match key {
             gdk::Key::Up | gdk::Key::KP_Up => Some(MenuKey::Up),
             gdk::Key::Down | gdk::Key::KP_Down => Some(MenuKey::Down),
+            gdk::Key::Right | gdk::Key::KP_Right => Some(MenuKey::Right),
+            gdk::Key::Left | gdk::Key::KP_Left => Some(MenuKey::Left),
             gdk::Key::Home | gdk::Key::KP_Home => Some(MenuKey::First),
             gdk::Key::End | gdk::Key::KP_End => Some(MenuKey::Last),
             gdk::Key::Return | gdk::Key::KP_Enter | gdk::Key::space => Some(MenuKey::Enter),

@@ -176,7 +176,6 @@ pub trait ViewClient {
 
     /// Called for each letter that a window receives before what is in it can have the keyboard. Returning `true` hides it from
     /// the engine.
-    #[cfg(windows)]
     fn typed(&self, letter: char) -> bool;
 
     /// Called just before the user gives something to the page: a key, a text or a file.

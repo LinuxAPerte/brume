@@ -154,11 +154,11 @@ impl App {
         }
         let left = self.layout.left_typing.take();
         match &self.interface {
-            Some(interface) if left.is_some() && left == active && self.draws_as_a_page() => {
+            Some(_) if left.is_some() && left == active && self.draws_as_a_page() => {
                 self.layout.is_typing = true;
                 // The engine only listens again when the keyboard comes from elsewhere.
                 self.window.focus();
-                interface.focus();
+                self.focus_interface();
             }
             _ => {
                 let native = self.native.as_ref().filter(|_| !self.outbox.ready);
@@ -336,9 +336,7 @@ impl App {
             self.uncover();
             self.order_views();
             // Even when it is `focused`: it can still believe so once the page has received the keyboard.
-            if let Some(interface) = &self.interface {
-                interface.focus();
-            }
+            self.focus_interface();
         } else {
             self.show_active_page();
             if !focused {
@@ -347,7 +345,7 @@ impl App {
         }
     }
 
-    /// The interface does not listen yet, and cannot have the keyboard. What the user types for it is not for the page, which can
+    /// The interface cannot have the keyboard yet. What the user types for it is not for the page, which can
     /// already be there.
     pub(super) fn wait_for_interface(&mut self, message: Value) {
         if message["panel"] != "file-check" {
@@ -360,7 +358,7 @@ impl App {
     /// Gives the keyboard to what the user is looking at.
     pub(super) fn focus_view(&self) {
         if self.layout.wanted.is_some() {
-            // What the user types is for the interface, which does not listen yet.
+            // What the user types is for the interface, which cannot have the keyboard yet.
             return self.window.focus();
         }
         if let Some(native) = self.native.as_ref().filter(|_| !self.outbox.ready)
@@ -381,11 +379,9 @@ impl App {
         let page = (self.tabs.active()).filter(|tab| tab.shows_page() && !is_covered);
         #[cfg(windows)]
         let page = page.filter(|_| !self.queue.leads_to_a_field());
-        match page
-            .and_then(|tab| tab.view.as_ref())
-            .or(self.interface.as_ref().filter(|_| is_shown))
-        {
+        match page.and_then(|tab| tab.view.as_ref()) {
             Some(view) => view.focus(),
+            None if is_shown && self.interface.is_some() => self.focus_interface(),
             None => match &self.native {
                 Some(native) => native.bars.focus(),
                 None => self.window.focus(),

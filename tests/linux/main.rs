@@ -21,6 +21,7 @@ mod native;
 mod native_bookmark;
 mod native_downloads;
 mod native_keyboard;
+mod native_menu;
 mod native_mullvad;
 mod native_palette;
 mod native_panels;
@@ -199,13 +200,17 @@ fn what_a_page_writes_in_its_address_stays_in_a_bubble() {
 fn a_bubble_stops_going_out_directly_when_the_mullvad_mode_starts() {
     let site = site(TICKING);
     // Nothing listens there: what still arrives did not go through the proxy.
-    let settings = json!({ "proxyHost": "127.0.0.1", "proxyPort": 9 });
+    let settings = json!({
+        "proxyHost": "127.0.0.1",
+        "proxyPort": 9,
+        "barButtons": ["downloads", "mullvad"]
+    });
     let desk = open(&site, &settings, true);
     wait_until("the bubble", || site.count("/tick") > 0);
     // The tunnel of the tool bar, then its switch. A click beside the panel closes it: each part has to be drawn before.
-    desk.click(1037, 29);
+    desk.click(1022, 34);
     wait_until("the panel", || desk.pixels(PAPER).contains(&(1015, 100)));
-    desk.click(1015, 133);
+    desk.click(995, 143);
     // Nothing answers: "Turn on anyway" is on the left of "Try again", the only thing there filled with the color of the lamp.
     let (x, y) = wait_for("the warning", || {
         let lamp = desk.pixels(LAMP);

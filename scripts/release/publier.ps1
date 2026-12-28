@@ -1,6 +1,6 @@
 ﻿# Signe une version déjà fabriquée, puis la prépare sur GitHub dans un brouillon que toi seul vois. Rien n'est public
-# avant la phrase tapée à la fin. Le dossier de la version contient l'installateur, et ce qui change en une à trois
-# lignes dans nouveautes.fr.txt et nouveautes.en.txt.
+# avant la phrase tapée à la fin. Le dossier de la version contient l'installateur, les fichiers de Linux, et ce qui
+# change en une à trois lignes dans nouveautes.fr.txt et nouveautes.en.txt.
 #   scripts\release\publier.ps1 -Version 0.4.1 -SansEnvoyer    signe et vérifie, sans rien envoyer
 #   scripts\release\publier.ps1 -Version 0.4.1
 param(
@@ -19,8 +19,11 @@ function Stop-Publication([string]$Raison) {
 }
 
 $installeur = "$Dossier\brume-$Version-setup.exe"
-foreach ($fichier in $installeur, "$Dossier\nouveautes.fr.txt", "$Dossier\nouveautes.en.txt") {
-    if (-not (Test-Path $fichier)) { Stop-Publication "Il manque $fichier." }
+# Brume annonce chaque version sous Linux aussi : ses fichiers doivent y être.
+$linux = 'PKGBUILD', "brume-$Version-1.x86_64.rpm", "brume-$Version-linux-setup.run", "brume-$Version-linux-x86_64.tar.gz",
+    "brume-$Version-linux.run", "brume-$Version-x86_64.AppImage", "brume-$Version-x86_64.flatpak", "brume_${Version}_amd64.deb"
+foreach ($nom in @("brume-$Version-setup.exe", 'nouveautes.fr.txt', 'nouveautes.en.txt') + $linux) {
+    if (-not (Test-Path "$Dossier\$nom")) { Stop-Publication "Il manque $Dossier\$nom." }
 }
 $fabriquee = (Get-Item $installeur).VersionInfo.ProductVersion
 if ($fabriquee -ne $Version) { Stop-Publication "Cet installateur contient Brume $fabriquee, pas Brume $Version." }

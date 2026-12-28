@@ -277,7 +277,6 @@ impl ViewClient for Client {
         true
     }
 
-    #[cfg(windows)]
     fn typed(&self, letter: char) -> bool {
         let is_kept = matches!(self.source, Source::Interface);
         if is_kept {

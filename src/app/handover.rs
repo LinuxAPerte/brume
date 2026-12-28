@@ -3,14 +3,13 @@
 
 use serde_json::json;
 
-use super::{App, shortcuts::Action};
+use super::{App, shortcuts::Action, tab::Kind};
 use crate::engine::view::View;
 
 pub(super) const HANDOVER_TIMER: usize = 15;
 /// By then, the engine has done what was asked before the shortcut, or it never will.
 const LAST_STEP: u32 = 1000;
 /// Longer than any address that is typed before the interface listens.
-#[cfg(windows)]
 const MOST: usize = 2000;
 
 impl App {
@@ -37,6 +36,28 @@ impl App {
         }
     }
 
+    /// The engine of Windows throws away the keys of a page that has drawn nothing yet: until then, the window keeps the keyboard
+    /// and the letters.
+    pub(super) fn focus_interface(&self) {
+        if self.native.is_none() && !self.outbox.drawn {
+            self.window.focus();
+        } else if let Some(interface) = &self.interface {
+            interface.focus();
+        }
+    }
+
+    pub(super) fn interface_has_drawn(&mut self) {
+        if !self.outbox.ready || std::mem::replace(&mut self.outbox.drawn, true) {
+            return;
+        }
+        if self.layout.wanted.take().is_some() {
+            self.give_letters();
+            self.focus_interface();
+        } else if self.native.is_none() && self.window.has_keyboard() {
+            self.focus_view();
+        }
+    }
+
     /// The pages can have the keyboard and the mouse again.
     pub(super) fn end_handover(&self) {
         self.window.stop_timer(HANDOVER_TIMER);
@@ -45,14 +66,21 @@ impl App {
     }
 
     /// A letter came while no field had the keyboard yet.
-    #[cfg(windows)]
     pub(super) fn keep_letter(&mut self, letter: char) {
         crate::timeline::mark("a letter is kept");
         if !self.draws_as_a_page() {
             if let Some(native) = &self.native {
                 native.bars.write(letter);
             }
-        } else if self.layout.is_typing && self.layout.letters.len() < MOST {
+            return;
+        }
+        let is_asked = self.layout.is_typing || self.layout.wanted.is_some();
+        // On a new tab, a letter is for the address, even before the interface is there to say so.
+        let is_new_tab = (self.tabs.active()).is_some_and(|tab| tab.kind == Kind::NewTab);
+        if !is_asked && is_new_tab {
+            self.focus_address();
+        }
+        if (is_asked || is_new_tab) && self.layout.letters.len() < MOST {
             self.layout.letters.push(letter);
             self.give_letters();
         }

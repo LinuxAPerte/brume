@@ -291,3 +291,8 @@ document.addEventListener("contextmenu", (event) => {
 });
 
 send("ready");
+new PerformanceObserver((list, observer) => {
+  if (!list.getEntriesByName("first-contentful-paint").length) return;
+  observer.disconnect();
+  send("drawn");
+}).observe({ type: "paint", buffered: true });

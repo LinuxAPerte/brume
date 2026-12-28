@@ -93,22 +93,26 @@ fn every_field_takes_what_is_typed() {
     wait_until("the name and the password", || site.count("/unlocked") > 0);
 
     desk.key("ctrl+comma");
-    // The names of the parts, in the index. Each of them gives the keyboard to its part.
-    let part = |y: u32, controls: u32| {
-        desk.click(367, y);
+    thread::sleep(GESTURE);
+    // The first page of the settings, from their title, then the card of a part, which gives it the keyboard.
+    let part = |x: u32, y: u32, controls: u32| {
+        desk.click(425, 115);
+        thread::sleep(GESTURE);
+        desk.click(x, y);
+        thread::sleep(GESTURE);
         (0..controls).for_each(|_| desk.key("Tab"));
     };
     let fill = |value: &str, last: &str| {
         desk.write(value);
         desk.key(last);
     };
-    part(188, 1);
+    part(480, 643, 2);
     fill("example.org", "Return");
     desk.key("Tab");
     fill("example.net", "Return");
-    part(226, 2);
+    part(480, 735, 3);
     fill("example.com", "Return");
-    part(340, 2);
+    part(775, 735, 3);
     fill("10.0.0.1", "Tab");
     fill("1081", "Return");
     let settings = desk.settings();

@@ -113,13 +113,15 @@ fn cells(pen: &mut Pen<'_>, area: Area, item: &Found<'_>, is_current: bool) {
     let widest_detail = 0.6 * (right - left);
     let side = match item.sign {
         Sign::Tab(tab) => tabs::tab_icon_width(pen, tab),
-        Sign::Icon(_) | Sign::Bookmark(_) => pen.icon_side(),
+        _ => pen.icon_side(),
     };
     let sign = place(left, side);
     match item.sign {
         Sign::Icon(icon) => pen.icon(icon, sign, color),
         Sign::Tab(tab) => tabs::tab_icon(pen, tab, sign, color),
         Sign::Bookmark(bookmark) => tabs::bookmark_icon(pen, bookmark, sign),
+        // Only the simple style has them.
+        Sign::Closed(_) | Sign::Group(_) => {}
     }
     left += side + SPACE;
     if !item.hint.is_empty() {

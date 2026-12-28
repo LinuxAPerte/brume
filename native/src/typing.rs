@@ -426,6 +426,7 @@ impl Interface {
     pub(crate) fn open_found(&mut self, run: Run, control: bool, alt: bool) {
         self.stop_typing();
         self.send(match run {
+            Run::OpenGroup(id) => return self.open_group(id),
             Run::Open(address) => open(&address, control, alt),
             Run::SelectTab(id) => json!({ "cmd": "select-tab", "id": id }),
             Run::Command(command) => command,

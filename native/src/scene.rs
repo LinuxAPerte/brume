@@ -14,6 +14,7 @@ use crate::{
     downloads::Action,
     fonts::{Fonts, ramp::PLAIN},
     geometry::Rect,
+    group_list::InList,
     mullvad::Step,
     pictures::Picture,
     site::Choice,
@@ -192,6 +193,13 @@ pub enum Id {
     /// The whole menu, where nothing happens.
     MenuFrame,
     MenuLine(usize),
+    /// The lines that one of them opened, and where nothing happens around.
+    BranchFrame,
+    BranchLine(usize),
+    /// What the tab under the mouse looks like.
+    TabLook,
+    /// Of the list of a folded group.
+    InList(InList),
     /// The whole list of the downloads, where nothing happens.
     ListFrame,
     ForgetDownloads,

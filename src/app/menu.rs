@@ -2,7 +2,7 @@
 
 use url::Url;
 
-use super::{App, behind::is_foreign};
+use super::{App, behind::is_foreign, state::without_credentials, tab::TabId};
 use crate::{
     engine::requests::{ContextMenuRequest, MenuItem, MenuTarget},
     platform,
@@ -112,6 +112,12 @@ impl App {
             return;
         };
         let is_copied = platform::clipboard::copy(&link).is_ok();
+        self.toast(if is_copied { "copied" } else { "copy-failed" });
+    }
+
+    pub(super) fn copy_address(&self, id: TabId) {
+        let Some(tab) = self.tabs.get(id) else { return };
+        let is_copied = platform::clipboard::copy(&without_credentials(tab.shown_url())).is_ok();
         self.toast(if is_copied { "copied" } else { "copy-failed" });
     }
 

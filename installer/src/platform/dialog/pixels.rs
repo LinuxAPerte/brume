@@ -79,7 +79,6 @@ impl Canvas {
         }
     }
 
-    #[cfg(windows)]
     /// `picture` has the size of the area, which can go out of the canvas. `strength` parts of `veil` out of 255 cover it.
     pub fn picture(&mut self, area: Area, picture: &[u32], (veil, strength): (Color, u32)) {
         let (width, height) = self.size();
@@ -97,7 +96,6 @@ impl Canvas {
     }
 
     /// Covers everything with `255 - strength` parts of a colour out of 255.
-    #[cfg(windows)]
     pub fn fade(&mut self, color: Color, strength: u32) {
         if strength < 255 {
             for pixel in self.pixels() {

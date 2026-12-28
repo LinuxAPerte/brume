@@ -113,6 +113,20 @@ pub struct Kept {
     pub titles: Vec<String>,
 }
 
+/// A tab that was closed since Brume was opened.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Closed {
+    pub id: u32,
+    pub title: String,
+    pub url: String,
+    /// The name of the file of its icon.
+    pub icon: Option<String>,
+    /// When, in seconds since 1970, on the clock of the user.
+    pub local_time: i64,
+    pub is_today: bool,
+}
+
 /// The groups that Brume could make.
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 #[serde(default)]
@@ -131,6 +145,7 @@ pub struct Tabs {
     pub pins: Vec<Pin>,
     pub possible: Option<Possible>,
     pub kept: Vec<Kept>,
+    pub closed_today: Vec<Closed>,
 }
 
 impl Tabs {
@@ -229,6 +244,9 @@ pub struct Settings {
     pub https_only: bool,
     #[serde(default = "is_on")]
     pub forget_sites: bool,
+    /// The card of the tab where the mouse rests.
+    #[serde(default = "is_on")]
+    pub hover_preview: bool,
     pub mullvad: bool,
     pub proxy_host: String,
     pub proxy_port: u16,

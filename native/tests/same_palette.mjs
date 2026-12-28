@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-import { outlines } from "./icons.mjs";
+import { path } from "./icons.mjs";
 
 let sent = [];
 globalThis.window = globalThis;
@@ -51,9 +51,9 @@ function line(node, panel) {
   // The icon of a site is a picture, compared elsewhere.
   const isAction = node.props.key.startsWith("action-") || node.props.key === "typed";
   const shown = {
-    icon: isAction ? outlines(drawing) : node.props.key.split("-")[0],
+    icon: isAction ? path(drawing) : node.props.key.split("-")[0],
     title: part("result-text"),
-    detail: part("result-detail"),
+    detail: part("result-place") + part("result-detail"),
     hint: part("result-hint"),
     isCurrent: node.props["aria-selected"],
     asks: [{}, { ctrlKey: true }, { altKey: true }].map((event) => asked(node, event)),

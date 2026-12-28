@@ -23,6 +23,9 @@ use crate::{
 pub(super) const EARLY_TIMER: usize = 13;
 /// Time left to the user to open something once they stop typing.
 const EARLY: u32 = 10_000;
+pub(super) const LATE_TIMER: usize = 16;
+/// A usual start takes ten times less.
+const LATE: u32 = 5_000;
 
 /// The view that a tab has before it opens anything.
 #[derive(Default)]
@@ -83,6 +86,7 @@ impl App {
             // The first requests of a page must already be filtered. Its view can be made meanwhile.
             if is_active {
                 self.ask_view(id);
+                self.window.set_timer(LATE_TIMER, LATE);
             }
             return;
         }
@@ -94,6 +98,15 @@ impl App {
             Some(view) => self.open_in(id, view),
             None => self.ask_view(id),
         }
+    }
+
+    /// Tells why the page does not come, for as long as it waits for the blocker.
+    pub(super) fn explain_wait(&self) {
+        let waits = |tab: &Tab| tab.view.is_none() && tab.pending.is_some();
+        if self.blocker.is_ready() || !self.tabs.active().is_some_and(waits) {
+            return self.window.stop_timer(LATE_TIMER);
+        }
+        self.toast("blocker-late");
     }
 
     /// The user types what the first screen of a tab is going to open.

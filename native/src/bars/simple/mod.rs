@@ -2,8 +2,9 @@
 //! of `ui/css/simple`.
 
 mod address;
-mod column;
-mod groups;
+pub mod column;
+pub mod group_list;
+pub mod groups;
 mod icons;
 pub mod look_at;
 pub mod newtab;

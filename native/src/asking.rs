@@ -229,6 +229,7 @@ impl Interface {
                 }
                 return;
             }
+            MenuKey::Right | MenuKey::Left => return,
             // The user is writing: what comes next is not an answer either.
             MenuKey::Letter(_) => {
                 self.view.question_turn += 1;

@@ -6,7 +6,7 @@ use std::{
     process::{Child, Command, Stdio},
 };
 
-use super::{Computer, names, waiting::wait_until, write_program};
+use super::{Computer, names, ready, waiting::wait_until, write_program};
 
 struct Screen<'a> {
     computer: &'a Computer,
@@ -44,7 +44,7 @@ impl<'a> Screen<'a> {
     }
 
     fn start(&mut self, program: &str, arguments: &[&str]) {
-        let program = self.command(program).args(arguments).spawn().unwrap();
+        let program = ready(|| self.command(program).args(arguments).spawn());
         self.programs.push(program);
     }
 
@@ -83,7 +83,7 @@ fn the_keyboard_is_enough_to_install_open_and_uninstall() {
     let installer = computer.installer();
     let mut screen = Screen::new(&computer);
     screen.start(installer.to_str().unwrap(), &["--language", "fr"]);
-    screen.shows("Installer Brume");
+    screen.shows("Choisissez votre style");
     assert!(!computer.program().exists());
     screen.key(&["Return"]);
     screen.shows("Brume est installé");
@@ -108,13 +108,57 @@ fn the_keyboard_is_enough_to_install_open_and_uninstall() {
 }
 
 #[test]
+fn the_style_is_chosen_with_the_keyboard() {
+    for (keys, style) in [
+        (&["Up", "Right", "Return"][..], Some("pixel")),
+        (&["shift+Tab", "Left", "Down", "Return"], Some("pixel")),
+        (&["Up", "Right", "Right", "Return"], None),
+        // The Tab key only goes to the card that is chosen.
+        (
+            &["Up", "Right", "Tab", "shift+Tab", "Return"],
+            Some("pixel"),
+        ),
+    ] {
+        let computer = Computer::new();
+        let installer = computer.installer();
+        let mut screen = Screen::new(&computer);
+        screen.start(installer.to_str().unwrap(), &["--language", "en"]);
+        screen.shows("Choose your style");
+        for key in keys {
+            screen.key(&[key]);
+        }
+        screen.shows("Brume is installed");
+        screen.key(&["Escape"]);
+        assert!(screen.end());
+        // Without this file, Brume is in the simple style.
+        let kept = fs::read_to_string(computer.0.join("style"));
+        assert_eq!(kept.ok().as_deref(), style, "{keys:?}");
+    }
+}
+
+#[test]
+fn the_style_is_asked_once() {
+    let computer = Computer::new();
+    computer.install();
+    let settings = computer.data().join("Brume/settings.json");
+    fs::create_dir_all(settings.parent().unwrap()).unwrap();
+    fs::write(settings, "{}").unwrap();
+    let mut screen = Screen::new(&computer);
+    let installer = computer.installer();
+    screen.start(installer.to_str().unwrap(), &["--language", "en"]);
+    screen.shows("Install Brume again");
+    screen.key(&["Escape"]);
+    assert!(!screen.end());
+}
+
+#[test]
 fn a_refusal_changes_nothing() {
     let computer = Computer::new();
     let installer = computer.installer();
     let mut screen = Screen::new(&computer);
     for keys in [&["Escape"][..], &["Tab", "Return"]] {
         screen.start(installer.to_str().unwrap(), &["--language", "en"]);
-        screen.shows("Install Brume");
+        screen.shows("Choose your style");
         screen.key(keys);
         assert!(!screen.end());
         assert!(!computer.data().exists() || names(&computer.data()).is_empty());
@@ -130,7 +174,7 @@ fn what_is_missing_can_be_added_while_the_window_waits() {
     let installer = computer.installer();
     let mut screen = Screen::new(&computer);
     screen.start(installer.to_str().unwrap(), &["--language", "en"]);
-    screen.shows("Install Brume");
+    screen.shows("Choose your style");
     screen.key(&["Return"]);
     screen.shows("Brume is installed, but something is missing");
     screen.key(&["Return"]);

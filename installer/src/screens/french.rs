@@ -34,14 +34,12 @@ pub const OFFERS: Offers = Offers {
         "Brume bloque pubs et pisteurs, et nettoie les liens.",
         system::FORGOTTEN,
     ],
-    #[cfg(windows)]
     styles: [
         "Simple : clair et moderne.",
         "Pixel : dessiné au pixel, façon rétro.",
     ],
 };
 
-#[cfg(windows)]
 const TRY: &str = "Essayer d’abord";
 
 pub fn words(screen: &Screen) -> Words {
@@ -56,7 +54,6 @@ pub fn words(screen: &Screen) -> Words {
             format!("Vous passez de la version {from} à la {to}. Vos données sont gardées."),
             &["Mettre à jour", "Annuler"],
         ),
-        #[cfg(windows)]
         Screen::UpdateWithStyle { from, to } => (
             "Mettre à jour Brume",
             format!(
@@ -65,7 +62,6 @@ pub fn words(screen: &Screen) -> Words {
             ),
             &["Mettre à jour", "Voir le nouveau style", "Annuler"],
         ),
-        #[cfg(windows)]
         Screen::Styles {
             version,
             can_try,

@@ -1,12 +1,17 @@
 //! The view of a page is made before the page can be opened, without asking anything to any site before the blocker
 //! is ready.
 
-use std::{fs, path::Path, thread, time::UNIX_EPOCH};
+use std::{
+    fs,
+    path::Path,
+    thread,
+    time::{Duration, UNIX_EPOCH},
+};
 
 use serde_json::json;
 
 use crate::{
-    harness::{profile::Profile, wait_until},
+    harness::{accidents::Stuck, profile::Profile, wait_until},
     server::{
         Answer::{Page, Script},
         Site,
@@ -37,6 +42,41 @@ fn time_of(step: &str, timeline: &Path) -> u128 {
         .map(|line| line.split('\t').collect::<Vec<_>>());
     let line = lines.find(|line| line[2] == step);
     line.expect(step)[0].parse().unwrap()
+}
+
+#[test]
+fn a_page_that_waits_for_a_late_blocker_stays_closed_and_says_why() {
+    let site = Site::start(&[("/first", Page(TRACKED)), ("/tracker", Script("alert(1)"))]);
+    let profile = Profile::new("||ads.localhost^", json!({ "language": "english" }));
+    let stuck = Stuck::new(&profile.data().join("blocker/extension/control.js"));
+    let address = site.url("/first");
+    let browser = profile.launch(&[&address]);
+    let is_told = || {
+        const WORDS: &str = "The blocker is slow to start";
+        if browser.is_native() {
+            let messages = browser.names_of("Notice");
+            messages.iter().any(|message| message.contains(WORDS))
+        } else {
+            let shown = "document.querySelector('.toast')?.textContent ?? ''";
+            browser
+                .interface()
+                .eval(shown)
+                .as_str()
+                .unwrap()
+                .contains(WORDS)
+        }
+    };
+    wait_until("the message", is_told);
+    // Longer than a message stays.
+    thread::sleep(Duration::from_secs(8));
+    assert!(is_told());
+    assert_eq!(site.requests(), []);
+    drop(stuck);
+    browser.wait_for_the_interface();
+    browser.loaded(&address);
+    browser.until("S.page.blocked === 1");
+    browser.close();
+    assert!(site.requests().iter().all(|one| one.path != "/tracker"));
 }
 
 #[test]

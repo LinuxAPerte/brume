@@ -5,7 +5,7 @@ How to install Brume is in [linux.md](linux.md). This page says how it works, wh
 WebView2 does not exist on Linux, so another engine is needed there. Everything above the engine and the
 platform (`src/app`, `src/storage`, `src/privacy`, `ui`) is the same program.
 
-A Flatpak can also be made, only on demand: it is not among the files to download. What the Flatpak cannot do, read in its permissions:
+A Flatpak is among the files to download too. What it cannot do, read in its permissions:
 
 - it only sees the folder of the downloads, so the bookmarks of another browser cannot be imported from its folder;
 - its engine is the one of the runtime of GNOME: `flatpak update` brings its security fixes, not the system;

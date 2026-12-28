@@ -6,9 +6,6 @@ use gtk::{gdk, glib, prelude::*};
 
 use super::{page::Part, window::Window};
 
-/// Milliseconds between two looks at the animations.
-const TICK: Duration = Duration::from_millis(40);
-
 pub fn listen(window: &Rc<Window>) {
     let known = Rc::downgrade(window);
     window.handle.connect_close_request(move |_| {
@@ -31,34 +28,30 @@ pub fn listen(window: &Rc<Window>) {
     });
     let known = Rc::downgrade(window);
     keys.connect_key_pressed(move |_, key, code, _| {
-        let is_answer = matches!(
-            key,
-            gdk::Key::Escape | gdk::Key::Return | gdk::Key::KP_Enter
-        );
-        let (Some(window), true) = (known.upgrade(), is_answer) else {
+        let Some(window) = known.upgrade() else {
             return glib::Propagation::Proceed;
         };
-        if held.replace(Some(code)) != Some(code) {
-            match window.focused() {
-                _ if key == gdk::Key::Escape => window.press(None),
-                Some(Part::Button(index)) => window.press(Some(index)),
-                _ => window.press(Some(0)),
+        match (key, window.focused()) {
+            (gdk::Key::Left, Some(Part::Choice(index))) => window.choose_next(index, -1),
+            (gdk::Key::Right, Some(Part::Choice(index))) => window.choose_next(index, 1),
+            (gdk::Key::Down, Some(Part::Choice(_))) => window.give_focus(Part::Button(0)),
+            (gdk::Key::Up, Some(Part::Button(_))) => window.give_focus(window.chosen()),
+            (gdk::Key::Escape | gdk::Key::Return | gdk::Key::KP_Enter, _) => {
+                // The one that stays down since the question before does not count.
+                if held.replace(Some(code)) != Some(code) {
+                    match window.focused() {
+                        _ if key == gdk::Key::Escape => window.press(None),
+                        Some(Part::Button(index)) => window.press(Some(index)),
+                        _ => window.press(Some(0)),
+                    }
+                }
             }
+            _ => return glib::Propagation::Proceed,
         }
         glib::Propagation::Stop
     });
     window.handle.add_controller(keys);
 
-    if window.has_animations {
-        let known = Rc::downgrade(window);
-        glib::timeout_add_local(TICK, move || {
-            let Some(window) = known.upgrade() else {
-                return glib::ControlFlow::Break;
-            };
-            window.animate();
-            glib::ControlFlow::Continue
-        });
-    }
     let known = Rc::downgrade(window);
     window.handle.connect_scale_factor_notify(move |_| {
         if let Some(window) = known.upgrade() {

@@ -2,7 +2,7 @@
 //! typed in the interface.
 
 use std::{
-    fs,
+    env, fs,
     panic::{AssertUnwindSafe, catch_unwind},
     thread,
     time::{Duration, Instant},
@@ -393,7 +393,7 @@ fn a_page_does_not_read_an_address_typed_before_the_interface_is_there() {
     let (site, profile) = listening();
     let mut problems = Problems::default();
     let (mut keys, mut is_heard, mut end) = (Vec::new(), false, Ok(()));
-    let browser = profile.start_at_and(&site.url("/"), |desktop| {
+    let browser = profile.start_and(&[&site.url("/")], |desktop| {
         end = catch_unwind(AssertUnwindSafe(|| {
             let time = Duration::from_millis(40);
             let shortcut = || hold_until_heard(&profile, 0, time);
@@ -412,4 +412,57 @@ fn a_page_does_not_read_an_address_typed_before_the_interface_is_there() {
     }
     browser.kill();
     problems.end();
+}
+
+/// The engine throws away the keys of a page that has drawn nothing yet, and the interface listens before that. On a new tab,
+/// nobody asks for the field.
+#[test]
+fn letters_typed_while_the_interface_comes_are_all_in_its_field() {
+    let mut problems = Vec::new();
+    let is_native = env::var("BRUME_OPTIONS").is_ok_and(|options| options.contains("--native"));
+    let step = if is_native {
+        "the window is shown"
+    } else {
+        "the interface asks for /index.html"
+    };
+    for count in 0..8 {
+        let (site, profile) = listening();
+        let (address, is_new_tab) = (site.url("/"), count % 2 == 1);
+        let options = [address.as_str()];
+        let mut keys = Vec::new();
+        let options = &options[usize::from(is_new_tab)..];
+        let browser = profile.start_and(options, |desktop| {
+            wait_until("the interface", || {
+                let steps = fs::read_to_string(profile.steps()).unwrap_or_default();
+                steps.contains(step)
+            });
+            thread::sleep(Duration::from_millis(count * 15));
+            if !is_new_tab {
+                let shortcut = || hold_until_heard(&profile, 0, Duration::ZERO);
+                keys.push(tap(desktop, &[VK_CONTROL], VK_L, shortcut));
+            }
+            for letter in TYPED.to_ascii_uppercase().bytes() {
+                keys.push(tap(desktop, &[], VIRTUAL_KEY(letter.into()), || ()));
+            }
+        });
+        let field = || {
+            if browser.is_native() {
+                return browser.typed().unwrap_or_default();
+            }
+            let field = "document.activeElement?.value ?? ''";
+            browser.interface().eval(field).as_str().unwrap().to_owned()
+        };
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while field() != TYPED && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(15));
+        }
+        if field() != TYPED {
+            problems.push(format!(
+                "{options:?} {:?}, the keys went to {keys:?}",
+                field()
+            ));
+        }
+        browser.kill();
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
 }

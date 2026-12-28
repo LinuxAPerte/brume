@@ -1,10 +1,12 @@
 //! The palette finds, shows and asks the same things as the one of the web interface, which
 //! `native/tests/same_palette.mjs` runs in Node.
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use serde_json::{Value, json};
 
 use crate::{
-    interface::Interface, node, palette::groups, same_panels::icon, scene::Id, suggest::Sign,
+    dates::DAY, interface::Interface, node, palette::groups, scene::Id, suggest::Sign,
     theme::Theme, typing::FieldKey,
 };
 
@@ -50,9 +52,11 @@ fn drawn(case: &Value) -> Value {
             let ways = [(false, false), (true, false), (false, true)];
             lines.push(json!({
                 "icon": match found.sign {
-                    Sign::Icon(drawing) => icon(drawing)["icon"].take(),
+                    Sign::Icon(icon) => json!(icon.symbol.path),
                     Sign::Tab(_) => json!("tab"),
                     Sign::Bookmark(_) => json!("bookmark"),
+                    Sign::Closed(_) => json!("closed"),
+                    Sign::Group(_) => json!("group"),
                 },
                 "title": found.title, "detail": found.detail, "hint": found.hint,
                 "isCurrent": index == palette.current,
@@ -71,7 +75,13 @@ fn drawn(case: &Value) -> Value {
 #[test]
 #[ignore = "needs Node: cargo test -p brume-native -- --include-ignored"]
 fn the_palette_is_the_same() {
-    let tab = |id: u32, kind: &str, title: &str, url: &str| json!({ "id": id, "kind": kind, "title": title, "url": url });
+    let tab = |id: u32, kind: &str, title: &str, url: &str| {
+        let group = [None, Some(1), Some(2), None, None][id as usize % 5];
+        json!({
+            "id": id, "kind": kind, "title": title, "url": url, "group": group, "pin": null,
+            "sleep": if id == 2 { "closed" } else { "awake" },
+        })
+    };
     let many: Vec<Value> = (10..20)
         .map(|id| tab(id, "page", &format!("Page {id}"), "https://many.test/"))
         .collect();
@@ -92,6 +102,37 @@ fn the_palette_is_the_same() {
         json!({ "kind": "page", "url": "https://a.test/", "painted": true, "bookmark": 1 }),
         json!({ "kind": "page", "url": "https://a.test/", "painted": false }),
         json!({ "kind": "page", "url": "https://a.test/", "painted": true, "problem": { "error": "offline" } }),
+    ];
+    let groups = json!([
+        { "id": 1, "name": "Mer", "colour": 0, "isFolded": true },
+        { "id": 2, "name": "", "colour": 5, "isFolded": false },
+    ]);
+    // Today, or before it.
+    let today = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+    let today = today.as_secs() as i64 / DAY * DAY;
+    let closed = |seconds: &[i64]| -> Vec<Value> {
+        let closed = seconds.iter().enumerate();
+        closed
+            .map(|(id, &seconds)| {
+                let title = ["Marées", "", "Une page"][id % 3];
+                json!({
+                    "id": 40 + id, "title": title, "url": format!("https://www.closed.test/tab/{id}"), "icon": null,
+                    "closed": (today + seconds) * 1000, "localTime": today + seconds, "isToday": seconds >= 0,
+                })
+            })
+            .collect()
+    };
+    let lately = [
+        json!([]),
+        json!(closed(&[5 * 3600 + 59, 0])),
+        json!(closed(&[
+            13 * 3600,
+            60,
+            -1,
+            -3 * DAY,
+            -40 * DAY,
+            -400 * DAY
+        ])),
     ];
     let texts = [
         "",
@@ -122,11 +163,11 @@ fn the_palette_is_the_same() {
                         "text": text, "current": rank % 3,
                         "state": {
                             "settings": {
-                                "language": language, "system": system, "blocker": is_odd,
+                                "style": "simple", "language": language, "system": system, "blocker": is_odd,
                                 "tabLayout": if is_odd { "vertical" } else { "horizontal" },
                             },
                             "page": page, "bookmarks": bookmarks,
-                            "tabs": { "active": 1, "canReopen": is_odd, "list": tabs, "groups": [], "pins": [] },
+                            "tabs": { "active": 1, "canReopen": is_odd, "list": tabs, "groups": groups, "pins": [], "closedToday": lately[rank % 3] },
                             "window": { "focused": true, "veil": if is_odd { json!("window") } else { Value::Null } },
                         },
                     }));

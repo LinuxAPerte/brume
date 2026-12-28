@@ -7,7 +7,7 @@ use serde_json::json;
 
 use crate::{
     PAPER,
-    desk::{ALLOW, Desk, GESTURE},
+    desk::{Desk, GESTURE},
     harness::wait_until,
     server::{Answer, Site},
 };
@@ -40,7 +40,8 @@ fn played(options: &[&str]) -> (Site, Desk) {
     wait_until("the page", || site.count("/ready") == 1);
     thread::sleep(GESTURE);
     // The first click may only close the list of the address bar.
-    desk.click(ALLOW.0, ALLOW.1);
+    let (x, y) = desk.allow_place();
+    desk.click(x, y);
     desk.act(&["click", "--repeat", "20", "--delay", "150", "1"]);
     wait_until("the question or its answer", || {
         is_asked(&desk) || answers(&site) > 0
@@ -134,7 +135,8 @@ fn a_click_beside_a_question_is_no_answer() {
 #[test]
 fn a_quick_click_always_refuses() {
     let (site, desk) = played(&[]);
-    desk.click(ALLOW.0 - 104, ALLOW.1);
+    let (x, y) = desk.allow_place();
+    desk.click(x - 104, y);
     wait_until("the answer", || site.count("/refused") == 1);
     assert_eq!(site.count("/given"), 0);
 }

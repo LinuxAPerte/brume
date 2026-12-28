@@ -78,7 +78,8 @@ impl App {
                 tab.preview.version = Some(self.icons.set_picture(id, picture));
             }
         }
-        if self.layout.overlay {
+        let native = self.native.as_ref();
+        if self.layout.overlay || native.is_some_and(|native| native.bars.shows_other_pages()) {
             self.draw_next_preview();
         }
     }

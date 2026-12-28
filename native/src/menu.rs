@@ -8,13 +8,18 @@ use crate::{
     page_menu,
     scene::Id,
     state::{Kind, State},
+    tab_menu,
     texts::Texts,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuKind {
     Main,
-    Tab(u32),
+    /// A tab, or a pinned site with its tab when it has one.
+    Tab {
+        tab: Option<u32>,
+        pin: Option<u32>,
+    },
     Bookmark(u32),
     Page,
 }
@@ -29,7 +34,22 @@ pub struct Menu {
     pub is_end: bool,
     /// The line that Enter runs.
     pub current: Option<usize>,
+    pub branch: Option<Branch>,
 }
+
+/// The lines that one of its lines opens next to it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Branch {
+    /// The line that opened them.
+    pub line: usize,
+    /// The one that Enter runs, once the keyboard or the mouse is among them.
+    pub current: Option<usize>,
+    /// The mouse went somewhere else: they go away at this time.
+    pub until: Option<u64>,
+}
+
+/// Time to reach the other lines when the mouse goes there straight, over the next line. The same as in `ui/menus.js`.
+const CORNER: u64 = 300;
 
 pub enum Line {
     Rule,
@@ -41,12 +61,35 @@ pub enum Line {
     Item(Item),
 }
 
+/// What is in front of a line.
+#[derive(Clone, Copy)]
+pub enum Mark {
+    Icon(&'static Icon),
+    /// Of a group of tabs.
+    Colour(usize),
+}
+
 pub struct Item {
     pub label: String,
-    pub icon: &'static Icon,
+    pub mark: Mark,
     pub keys: String,
     pub is_disabled: bool,
     pub command: Value,
+    /// The lines that it opens next to it, instead of its command.
+    pub inside: Vec<Line>,
+}
+
+impl Item {
+    pub const fn new(label: String, mark: Mark, command: Value) -> Self {
+        Self {
+            label,
+            mark,
+            keys: String::new(),
+            is_disabled: false,
+            command,
+            inside: Vec::new(),
+        }
+    }
 }
 
 /// A key pressed while a menu is open.
@@ -54,6 +97,9 @@ pub struct Item {
 pub enum MenuKey {
     Up,
     Down,
+    /// Opens the lines of the current one, and leaves them.
+    Right,
+    Left,
     First,
     Last,
     /// The key Tab, alone and with Shift.
@@ -69,10 +115,10 @@ fn run(action: &str) -> Value {
 }
 
 /// Nothing when what the menu is about is gone.
-pub fn lines(state: &State, kind: MenuKind, texts: Texts) -> Vec<Line> {
-    match kind {
+pub fn lines(state: &State, menu: &Menu, texts: Texts) -> Vec<Line> {
+    match menu.kind {
         MenuKind::Main => main(state, texts),
-        MenuKind::Tab(id) => tab(state, id, texts).unwrap_or_default(),
+        MenuKind::Tab { tab, pin } => tab_menu::lines(state, menu, (tab, pin), texts),
         MenuKind::Bookmark(id) => bookmark(state, id, texts).unwrap_or_default(),
         MenuKind::Page => state
             .menu
@@ -92,13 +138,12 @@ fn main(state: &State, texts: Texts) -> Vec<Line> {
             _ => format!("action.{name}"),
         };
         Line::Item(Item {
-            label: texts.get(&label),
-            icon,
             keys: keys.replace("Maj", &texts.get("key.shift")),
             is_disabled: !is_enabled,
-            command: run(name),
+            ..Item::new(texts.get(&label), Mark::Icon(icon), run(name))
         })
     };
+    let open = |panel: &str| json!({ "cmd": "open", "panel": panel });
     vec![
         action("new-tab", &icons::PLUS, "Ctrl T", true),
         action(
@@ -108,12 +153,18 @@ fn main(state: &State, texts: Texts) -> Vec<Line> {
             state.tabs.can_reopen,
         ),
         Line::Item(Item {
-            label: texts.get("palette.title"),
-            icon: &icons::LIST_MAGNIFYING_GLASS,
             keys: "Ctrl K".to_owned(),
-            is_disabled: false,
-            command: json!({ "cmd": "open", "panel": "palette" }),
+            ..Item::new(
+                texts.get("palette.title"),
+                Mark::Icon(&icons::LIST_MAGNIFYING_GLASS),
+                open("palette"),
+            )
         }),
+        Line::Item(Item::new(
+            texts.get("overview.title"),
+            Mark::Icon(&icons::GRID),
+            open("overview"),
+        )),
         Line::Rule,
         Line::Zoom {
             percent: page.map_or(100, |page| page.zoom.round() as u64),
@@ -135,64 +186,6 @@ fn main(state: &State, texts: Texts) -> Vec<Line> {
     ]
 }
 
-fn tab(state: &State, id: u32, texts: Texts) -> Option<Vec<Line>> {
-    let tab = state.tabs.list.iter().find(|tab| tab.id == id)?;
-    let item = |label: &str, icon, is_disabled, command| {
-        Line::Item(Item {
-            label: texts.get(label),
-            icon,
-            keys: String::new(),
-            is_disabled,
-            command,
-        })
-    };
-    let mut lines = Vec::new();
-    if tab.kind == Kind::Page {
-        let (label, icon) = if tab.muted {
-            ("tab.unmute", &icons::SPEAKER_HIGH)
-        } else {
-            ("tab.mute", &icons::SPEAKER_SLASH)
-        };
-        lines = vec![
-            item(
-                "tab.duplicate",
-                &icons::COPY,
-                false,
-                json!({ "cmd": "duplicate-tab", "id": id }),
-            ),
-            item(
-                label,
-                icon,
-                false,
-                json!({ "cmd": "mute-tab", "id": id, "muted": !tab.muted }),
-            ),
-            Line::Rule,
-        ];
-    }
-    lines.extend([
-        item(
-            "tab.close",
-            &icons::X,
-            false,
-            json!({ "cmd": "close-tab", "id": id }),
-        ),
-        item(
-            "tab.close-others",
-            &icons::CLOSE_OTHERS,
-            state.tabs.list.len() < 2,
-            json!({ "cmd": "close-other-tabs", "id": id }),
-        ),
-        Line::Rule,
-        item(
-            "action.reopen-tab",
-            &icons::ARROW_COUNTER_CLOCKWISE,
-            !state.tabs.can_reopen,
-            run("reopen-tab"),
-        ),
-    ]);
-    Some(lines)
-}
-
 fn bookmark(state: &State, id: u32, texts: Texts) -> Option<Vec<Line>> {
     let bookmark = state.bookmarks.iter().find(|known| known.id == id)?;
     let places = state.bookmarks.iter().enumerate();
@@ -212,11 +205,8 @@ fn bookmark(state: &State, id: u32, texts: Texts) -> Option<Vec<Line>> {
     };
     let item = |label: &str, icon, (is_disabled, command)| {
         Line::Item(Item {
-            label: texts.get(label),
-            icon,
-            keys: String::new(),
             is_disabled,
-            command,
+            ..Item::new(texts.get(label), Mark::Icon(icon), command)
         })
     };
     let open = json!({
@@ -251,6 +241,7 @@ impl Interface {
             y,
             is_end,
             current: None,
+            branch: None,
         });
     }
 
@@ -287,53 +278,95 @@ impl Interface {
 
     fn menu_lines(&self) -> Vec<Line> {
         let menu = self.view.menu.as_ref();
-        menu.map_or_else(Vec::new, |menu| lines(&self.state, menu.kind, self.texts()))
+        menu.map_or_else(Vec::new, |menu| lines(&self.state, menu, self.texts()))
     }
 
-    /// Runs a line of the open menu.
+    /// Runs a line of the open menu, or opens the lines that it has.
     pub(crate) fn run_line(&mut self, index: usize) {
-        if let Some(Line::Item(item)) = self.menu_lines().into_iter().nth(index)
-            && !item.is_disabled
-        {
-            let is_of_page = self.is_page_menu();
-            self.view.menu = None;
-            self.send(json!({ "cmd": "focus-page" }));
-            self.send(item.command);
-            if is_of_page {
-                // Brume forgets the menu, if the command did not do it.
-                self.send(json!({ "cmd": "menu", "command": null }));
+        if let Some(Line::Item(item)) = self.menu_lines().into_iter().nth(index) {
+            if item.inside.is_empty() {
+                self.run_item(item);
+            } else {
+                self.open_branch(index, None);
             }
+        }
+    }
+
+    /// Runs one of the lines that another one opened.
+    pub(crate) fn run_branch_line(&mut self, index: usize) {
+        let branch = self.view.menu.as_ref().and_then(|menu| menu.branch);
+        let lines = branch.map(|branch| inside(self.menu_lines(), branch.line));
+        if let Some(Line::Item(item)) = lines.and_then(|lines| lines.into_iter().nth(index)) {
+            self.run_item(item);
+        }
+    }
+
+    fn run_item(&mut self, item: Item) {
+        if item.is_disabled {
+            return;
+        }
+        let is_of_page = self.is_page_menu();
+        self.view.menu = None;
+        self.send(json!({ "cmd": "focus-page" }));
+        self.send(item.command);
+        if is_of_page {
+            // Brume forgets the menu, if the command did not do it.
+            self.send(json!({ "cmd": "menu", "command": null }));
+        }
+    }
+
+    fn open_branch(&mut self, line: usize, current: Option<usize>) {
+        if let Some(menu) = &mut self.view.menu {
+            menu.branch = Some(Branch {
+                line,
+                current,
+                until: None,
+            });
         }
     }
 
     /// What the user presses while a menu is open. The menu stays open on a letter that starts no line.
     pub fn menu_key(&mut self, key: MenuKey) {
         self.view.last_gesture = self.view.now;
-        let Some(current) = self.view.menu.as_ref().map(|menu| menu.current) else {
+        let Some(menu) = self.view.menu else {
             return;
         };
-        let lines = self.menu_lines();
-        let usable: Vec<usize> = (0..lines.len())
-            .filter(|&index| matches!(&lines[index], Line::Item(item) if !item.is_disabled))
-            .collect();
+        let mut lines = self.menu_lines();
+        // The keyboard is among the lines that another one opened.
+        let branch = menu.branch.filter(|branch| branch.current.is_some());
+        if let Some(branch) = branch {
+            lines = inside(lines, branch.line);
+        }
+        let current = branch.map_or(menu.current, |branch| branch.current);
+        let usable = usable(&lines);
         let rank = current.and_then(|current| usable.iter().position(|&index| index == current));
         let count = usable.len();
         if count == 0 {
             return self.leave_menu();
         }
-        let chosen = match key {
-            MenuKey::Close | MenuKey::Next | MenuKey::Previous => return self.leave_menu(),
-            MenuKey::Enter => {
-                if let Some(current) = current {
-                    self.run_line(current);
+        let chosen = match (key, current) {
+            (MenuKey::Close | MenuKey::Next | MenuKey::Previous, _) => return self.leave_menu(),
+            (MenuKey::Enter, Some(current)) if branch.is_some() => {
+                return self.run_branch_line(current);
+            }
+            (MenuKey::Enter | MenuKey::Right, Some(current)) if has_lines(&lines, current) => {
+                let first = self::usable(&inside(lines, current)).first().copied();
+                return self.open_branch(current, first);
+            }
+            (MenuKey::Enter, Some(current)) => return self.run_line(current),
+            (MenuKey::Left, _) => {
+                if let (Some(branch), Some(menu)) = (branch, &mut self.view.menu) {
+                    menu.current = Some(branch.line);
+                    menu.branch = None;
                 }
                 return;
             }
-            MenuKey::First => 0,
-            MenuKey::Last => count - 1,
-            MenuKey::Down => rank.map_or(0, |rank| (rank + 1) % count),
-            MenuKey::Up => rank.map_or(count - 1, |rank| (rank + count - 1) % count),
-            MenuKey::Letter(letter) => {
+            (MenuKey::Enter | MenuKey::Right, _) => return,
+            (MenuKey::First, _) => 0,
+            (MenuKey::Last, _) => count - 1,
+            (MenuKey::Down, _) => rank.map_or(0, |rank| (rank + 1) % count),
+            (MenuKey::Up, _) => rank.map_or(count - 1, |rank| (rank + count - 1) % count),
+            (MenuKey::Letter(letter), _) => {
                 let starts = |rank: &usize| match &lines[usable[*rank]] {
                     Line::Item(item) => item
                         .label
@@ -350,18 +383,88 @@ impl Interface {
                 }
             }
         };
+        let chosen = Some(usable[chosen]);
         if let Some(menu) = &mut self.view.menu {
-            menu.current = Some(usable[chosen]);
+            if let (Some(_), Some(branch)) = (branch, &mut menu.branch) {
+                branch.current = chosen;
+            } else {
+                menu.current = chosen;
+                menu.branch = None;
+            }
         }
     }
 
     /// The mouse is over this part: the keyboard goes on from there.
     pub(crate) fn follow_in_menu(&mut self, over: Option<Id>) {
-        if let Some(menu) = &mut self.view.menu {
-            menu.current = match over {
-                Some(Id::MenuLine(index)) => Some(index),
-                _ => None,
-            };
+        let opening = match over {
+            Some(Id::MenuLine(index)) => {
+                Some(index).filter(|&index| has_lines(&self.menu_lines(), index))
+            }
+            _ => None,
+        };
+        let now = self.view.now;
+        let Some(menu) = &mut self.view.menu else {
+            return;
+        };
+        menu.current = match over {
+            Some(Id::MenuLine(index)) => Some(index),
+            _ => None,
+        };
+        let is_open = menu.branch.map(|branch| Some(branch.line) == opening);
+        match (&mut menu.branch, opening) {
+            (Some(branch), _) if matches!(over, Some(Id::BranchLine(_) | Id::BranchFrame)) => {
+                branch.until = None;
+                branch.current = match over {
+                    Some(Id::BranchLine(index)) => Some(index),
+                    _ => None,
+                };
+            }
+            (Some(branch), Some(_)) if is_open == Some(true) => {
+                branch.until = None;
+                branch.current = None;
+            }
+            (_, Some(line)) => self.open_branch(line, None),
+            (Some(branch), None) => {
+                branch.current = None;
+                branch.until.get_or_insert(now + CORNER);
+            }
+            (None, None) => {}
         }
     }
+
+    /// The mouse left the lines that another one opened, and did not come back.
+    pub(crate) fn follow_branch(&mut self) {
+        let Some(menu) = &mut self.view.menu else {
+            return;
+        };
+        let until = menu.branch.and_then(|branch| branch.until);
+        if until.is_some_and(|until| until <= self.view.now) {
+            menu.branch = None;
+        }
+    }
+
+    /// When the open menu changes by itself.
+    pub(crate) fn end_of_branch(&self) -> Option<u64> {
+        self.view.menu.as_ref()?.branch?.until
+    }
+}
+
+/// The lines that this one opens.
+pub fn inside(lines: Vec<Line>, index: usize) -> Vec<Line> {
+    match lines.into_iter().nth(index) {
+        Some(Line::Item(item)) => item.inside,
+        _ => Vec::new(),
+    }
+}
+
+fn has_lines(lines: &[Line], index: usize) -> bool {
+    matches!(lines.get(index), Some(Line::Item(item)) if !item.inside.is_empty())
+}
+
+/// Those that the keyboard goes through.
+fn usable(lines: &[Line]) -> Vec<usize> {
+    let is_usable = |line: &Line| matches!(line, Line::Item(item) if !item.is_disabled);
+    (0..lines.len())
+        .filter(|&index| is_usable(&lines[index]))
+        .collect()
 }

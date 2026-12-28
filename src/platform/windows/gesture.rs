@@ -5,8 +5,8 @@ use windows::Win32::{
     System::SystemInformation::GetTickCount,
     UI::{
         Input::KeyboardAndMouse::{
-            GetKeyState, VIRTUAL_KEY, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_RETURN, VK_SHIFT,
-            VK_SPACE, VK_TAB, VK_UP,
+            GetKeyState, VIRTUAL_KEY, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT, VK_RETURN,
+            VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
         },
         WindowsAndMessaging::{GetMessageExtraInfo, GetMessageTime, WM_CHAR},
     },
@@ -42,6 +42,8 @@ pub fn menu_key(message: u32, code: u32) -> Option<MenuKey> {
     Some(match VIRTUAL_KEY(code as u16) {
         VK_UP => MenuKey::Up,
         VK_DOWN => MenuKey::Down,
+        VK_RIGHT => MenuKey::Right,
+        VK_LEFT => MenuKey::Left,
         VK_HOME => MenuKey::First,
         VK_END => MenuKey::Last,
         VK_RETURN | VK_SPACE => MenuKey::Enter,

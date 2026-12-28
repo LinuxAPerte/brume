@@ -1,10 +1,10 @@
 //! Draws a state in a picture: `shot <state.json> <picture.png> <width> <height> <scale> <light|dark|contrast> [changes] [x,y] [button]`.
-//! `changes` is JSON whose parts complete those of the state, `x,y` is the place of the mouse, and `button` is the one that
-//! it presses there: `left` or `right`, or `list` for the open list of the downloads, or `form` for the one of a bookmark.
-//! `list Details Sandbox` also uses these buttons of the file 1. `form 3` changes the bookmark 3, and `form folders` shows
-//! the folders. `site` is for the panel of the site, and
-//! `logins` for the saved passwords, `mullvad` for the Mullvad mode, or `mullvad-failed` when its proxy does not answer.
-//! `palette` is for the command palette, and `palette tab` for what it finds with the text `tab`.
+//! `changes` is JSON whose parts complete those of the state, `x,y` is the place of the mouse, and `button` is the one
+//! that it presses there: `left`, `right` or `groups` for those of the menu of a tab, or `list` for the open list of
+//! the downloads, or `form` for the one of a bookmark. `list Details Sandbox` also uses these buttons of the file 1.
+//! `form 3` changes the bookmark 3, and `form folders` shows the folders. `site` is for the panel of the site, and
+//! `logins` for the saved passwords, `mullvad` for the Mullvad mode, or `mullvad-failed` when its proxy does not
+//! answer. `palette` is for the command palette, and `palette tab` for what it finds with the text `tab`.
 
 use std::{
     error::Error, fs, fs::File, io::BufWriter, path::PathBuf, sync::LazyLock, time::Instant,
@@ -107,6 +107,17 @@ fn main() -> Result<(), Box<dyn Error>> {
                 interface.mouse_released(x, y);
             }
             Some("right") => interface.right_clicked(x, y),
+            // Without a press: the card of a tab comes when the mouse rests on it.
+            Some("rest") => {
+                interface.arrange();
+                interface.set_time(1000);
+            }
+            Some("groups") => {
+                interface.right_clicked(x, y);
+                for key in [MenuKey::Down, MenuKey::Down, MenuKey::Right] {
+                    interface.menu_key(key);
+                }
+            }
             _ => {}
         }
         interface.arrange();

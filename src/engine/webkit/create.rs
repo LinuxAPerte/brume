@@ -90,6 +90,9 @@ fn settings(is_closed: bool) -> webkit::Settings {
     leave_names_alone(&settings);
     // A page taken back from memory comes without the rules that hide the ads.
     settings.set_enable_page_cache(false);
+    // Under Ubuntu 22.04, which has GTK 4.6, the engine stops when a page fills the screen, and Brume with it. The page
+    // learns that it cannot.
+    settings.set_enable_fullscreen(gtk::minor_version() >= 8);
     // Brume opens none of them without a click, but says so.
     settings.set_javascript_can_open_windows_automatically(true);
     if process::is_software() {

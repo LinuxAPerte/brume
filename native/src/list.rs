@@ -118,7 +118,7 @@ impl Interface {
                 }
                 return;
             }
-            MenuKey::Letter(_) => return,
+            MenuKey::Letter(_) | MenuKey::Right | MenuKey::Left => return,
             _ if count == 0 => return,
             MenuKey::First => 0,
             MenuKey::Last => count - 1,

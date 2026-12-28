@@ -237,7 +237,12 @@ A quick typist does not wait for the field. When a shortcut leads to one, the pa
 waits, and the field gets it afterwards. On Windows, the engine gives the keyboard to a page in two steps, and what was asked
 earlier could end after the shortcut: such a page is out of reach for one second, for the mouse too. The window of Brume listens
 from its first moment, whoever draws the bars. The letters that arrive there before the field has the keyboard are put in it in
-their order. On Linux, they are not kept: what is typed before the field is there can be lost.
+their order, on Linux too. On a new tab, they are for the address, even before anybody asked for it. Enter is not kept.
+
+The interface can listen before it can hear: the engine of Windows throws away the keys of a page that has drawn nothing yet. Brume
+gave it the keyboard as soon as it listened, and one word in five was lost at that moment. The window now keeps the keyboard until
+the interface says that it has drawn something. The option of the engine that lets these keys through, `--allow-pre-commit-input`,
+also proves the cause, but it would open the pages of the sites to clicks that the user means for the page before.
 
 When a page has the keyboard, the engine asks Brume about the shortcut and waits for the answer: whatever has the keyboard then gets
 the next key. The keyboard therefore leaves the page before Brume answers, and not in its turn with the other work. The main
@@ -866,8 +871,10 @@ and closed after. The option stays off until it does everything that the page do
 
 The bars have both styles, but the Pixel one is the former one: the option is only offered, and only counts, in the simple style.
 There they take the font of the system, read from its files, and a test compares their colours and lengths with the sheets of
-`ui/css`. The menu of a tab, the card of a group, the view of every tab and the bookmarks are
-still the page. What the page shows when the mouse rests on a tab or on a group is missing.
+`ui/css`. The card where a group gets its name and its colour, the view of every tab and the bookmarks are still the page.
+The menu of a tab, the card of the tab under the mouse and the list of a folded group are drawn since 0.4.6. These two leave
+the keyboard to the page. The first one lets the mouse through, and the tests of Windows only imitate a mouse, which the system
+sees elsewhere at once: `tests/linux/native_menu.rs` tries them with a real one.
 
 The option is also in the settings, as a trial, "Fast bars": it counts from the next start, and `--native` or `--web` wins over
 it.
@@ -1052,8 +1059,11 @@ folder, the page with large pictures and the choice of both styles at once are g
 and the settings add the other style later. `--style both` still works on the command line.
 
 The trial used to open invented sites. It now opens the start page of Brume and three pages of a guide, still without the network.
-The pictures of the guide are those of the settings, so that nothing is drawn twice. On Linux, the page is the same without the
-pictures and the trial.
+The pictures of the guide are those of the settings, so that nothing is drawn twice.
+
+Linux has the same installer since 0.4.6: the cards, the pictures and the movements are drawn by the same code, and only the window
+belongs to each system. The trial is not there: Brume cannot cut its demonstration from the network with that engine, so the button
+would lie.
 
 ## 77. The opening is a real fluid
 

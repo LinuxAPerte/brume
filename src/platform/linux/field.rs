@@ -104,6 +104,14 @@ impl TextField {
         self.text.grab_focus_without_selecting();
     }
 
+    /// Writes a letter in place of what is selected, as if it was typed here.
+    pub fn insert(&self, letter: char) {
+        self.text.delete_selection();
+        let mut place = self.text.position();
+        self.text.insert_text(&letter.to_string(), &mut place);
+        self.text.set_position(place);
+    }
+
     /// The page may have come above the field. GTK moves it with its window.
     pub fn follow(&self) {
         if self.shown.borrow().is_some() {

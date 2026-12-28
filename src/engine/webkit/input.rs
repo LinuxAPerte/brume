@@ -8,7 +8,7 @@ use webkit::prelude::*;
 use crate::engine::{Key, KeyPress, ViewClient, ViewEvent};
 
 /// Hears the shortcuts of the browser while `widget` has the keyboard. A window hears them while nothing on the screen can: a view
-/// that is still hidden can have the keyboard, and receives nothing.
+/// that is still hidden can have the keyboard, and receives nothing. The letters are heard there too.
 pub fn listen_to_keys(widget: &impl IsA<gtk::Widget>, client: &Rc<dyn ViewClient>) {
     let keys = gtk::EventControllerKey::new();
     keys.set_propagation_phase(gtk::PropagationPhase::Capture);
@@ -16,7 +16,8 @@ pub fn listen_to_keys(widget: &impl IsA<gtk::Widget>, client: &Rc<dyn ViewClient
     keys.connect_key_pressed(move |keys, key, code, held| {
         let window = keys.widget().and_downcast::<gtk::Window>();
         if window
-            .is_some_and(|window| GtkWindowExt::focus(&window).is_some_and(|it| it.is_mapped()))
+            .as_ref()
+            .is_some_and(|window| GtkWindowExt::focus(window).is_some_and(|it| it.is_mapped()))
         {
             return glib::Propagation::Proceed;
         }
@@ -33,6 +34,11 @@ pub fn listen_to_keys(widget: &impl IsA<gtk::Widget>, client: &Rc<dyn ViewClient
             return glib::Propagation::Proceed;
         }
         if c.is_leaving() {
+            return glib::Propagation::Stop;
+        }
+        let is_written = window.is_some() && !press.control && !press.alt;
+        let letter = key.to_unicode().filter(|it| is_written && !it.is_control());
+        if letter.is_some_and(|letter| c.typed(letter)) {
             return glib::Propagation::Stop;
         }
         c.receives();

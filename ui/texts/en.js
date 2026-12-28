@@ -390,6 +390,8 @@ export const EN = {
   "toast.bookmarks-damaged":
     "The list of bookmarks was damaged. It is kept in the data folder, in a “.bad” file.",
   "toast.blocker-failed": "The blocker could not start: ads and trackers get through. Restart Brume.",
+  "toast.blocker-late":
+    "The blocker is slow to start. The page opens as soon as it is ready. If nothing comes, restart Brume.",
   "toast.bookmark-refused": "This page cannot be bookmarked",
   "toast.bookmarks-imported": ["{count} bookmark imported", "{count} bookmarks imported"],
   "toast.bookmarks-exported": ["{count} bookmark exported", "{count} bookmarks exported"],

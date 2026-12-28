@@ -19,10 +19,10 @@ const PAGE: &str = r"<!doctype html><title>Menu</title><style>body > * { positio
 <img src='/picture' style='top: 220px; width: 100px; height: 60px; background: teal'>
 <script>fetch('/ready')</script>";
 
-const WORD: (u32, u32) = (300, 80);
+const WORD: (u32, u32) = (380, 90);
 const FIELD: (u32, u32) = (400, 140);
-const LINK: (u32, u32) = (300, 220);
-const IMAGE: (u32, u32) = (300, 300);
+const LINK: (u32, u32) = (370, 230);
+const IMAGE: (u32, u32) = (350, 316);
 /// The height of the bar of a bubble, which pushes its page down.
 const BUBBLE_BAR: u32 = 54;
 
@@ -41,7 +41,7 @@ fn site() -> Site {
 fn choose(desk: &Desk, (x, y): (u32, u32), rank: u32) {
     desk.click_on_the_right(x, y);
     thread::sleep(GESTURE);
-    desk.click(x + 110, y + 26 + 32 * rank);
+    desk.click(x + 110, y + 26 + 38 * rank);
     thread::sleep(GESTURE);
 }
 

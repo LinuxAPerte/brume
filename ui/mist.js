@@ -219,7 +219,7 @@ async function program(gl, fragment) {
   gl.linkProgram(one);
   // The first time, the graphics card needs half a second: meanwhile the interface still answers.
   const parallel = gl.getExtension("KHR_parallel_shader_compile");
-  while (parallel && !gl.getProgramParameter(one, parallel.COMPLETION_STATUS_KHR)) {
+  while (parallel && !gl.isContextLost() && !gl.getProgramParameter(one, parallel.COMPLETION_STATUS_KHR)) {
     await new Promise((done) => setTimeout(done, 8));
   }
   /** Draws the whole target with these values. */
@@ -252,8 +252,9 @@ export async function prepare(canvas) {
   if (gl?.getExtension("EXT_color_buffer_float")) {
     const image = new Image();
     image.src = "art/trait-light.svg";
-    const [step, show] = await Promise.all([program(gl, STEP), program(gl, SHOW), image.decode()]);
-    if (step && show) return { gl, step, show, end, letter: letterMap(image) };
+    const letter = image.decode().then(() => letterMap(image), () => null);
+    const ready = await Promise.all([program(gl, STEP), program(gl, SHOW), letter]);
+    if (ready.every(Boolean)) return { gl, step: ready[0], show: ready[1], letter: ready[2], end };
   }
   end();
   return null;
