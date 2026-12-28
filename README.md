@@ -14,7 +14,7 @@
 > your important accounts.
 
 <p align="center">
-  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-setup.exe"><img src="docs/images/readme/download-windows-en.png" height="54" alt="Download for Windows"></a>
+  <a href="https://github.com/LinuxAPerte/brume/releases/download/v0.4.6/brume-0.4.6-setup.exe"><img src="docs/images/readme/download-windows-en.png" height="54" alt="Download for Windows"></a>
   <a href="#install-it-on-linux"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/download-linux-en-dark.png"><img src="docs/images/readme/download-linux-en.png" height="54" alt="Download for Linux"></picture></a>
 </p>
 
@@ -73,11 +73,11 @@ With ten sites, Brume and Brave are even. Brume opens faster than Edge (0.9 s ag
 
 You need Windows 10 or 11, 64-bit. Brume was only tried on Windows 11 and Windows Server 2025.
 
-1. **Download** [brume-0.4.5-setup.exe][exe].
+1. **Download** [brume-0.4.6-setup.exe][exe].
 2. **Check it.** In the Downloads folder, right-click in an empty place, then "Open in Terminal". Type:
 
    ```powershell
-   Get-FileHash brume-0.4.5-setup.exe
+   Get-FileHash brume-0.4.6-setup.exe
    ```
 
    The long line that appears must be this one, which [the page of the version][version] gives too. **If not, delete the file.**
@@ -105,24 +105,24 @@ You need a 64-bit PC. Download your file, then open a terminal in the folder whe
 
 | Your system | The file | What to type |
 | --- | --- | --- |
-| **Ubuntu, Debian, Kali, Mint** | [.deb][deb] | `sudo apt install ./brume_0.4.5_amd64.deb` |
-| **Fedora** | [.rpm][rpm] | `sudo dnf install ./brume-0.4.5-1.x86_64.rpm` |
+| **Ubuntu, Debian, Kali, Mint** | [.deb][deb] | `sudo apt install ./brume_0.4.6_amd64.deb` |
+| **Fedora** | [.rpm][rpm] | `sudo dnf install ./brume-0.4.6-1.x86_64.rpm` |
 | **Arch** | [PKGBUILD][arch] and [the archive][tar] | `makepkg -si` |
 | **Gentoo, openSUSE** | | [The commands are in the guide](docs/linux.md#3-install) |
-| **Another one** | [AppImage][appimage] | `chmod +x brume-0.4.5-x86_64.AppImage`, then `./brume-0.4.5-x86_64.AppImage` |
-| **With a window** | [setup.run][setup] | `sh brume-0.4.5-linux-setup.run` |
+| **Another one** | [AppImage][appimage] | `chmod +x brume-0.4.6-x86_64.AppImage`, then `./brume-0.4.6-x86_64.AppImage` |
+| **With a window** | [setup.run][setup] | `sh brume-0.4.6-linux-setup.run` |
 
 Check the file, update, uninstall, repair, and the list of what was tried: everything is in the **[Linux guide](docs/linux.md)**.
 If Brume does not open, type `brume --check`.
 
-[deb]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume_0.4.5_amd64.deb
-[rpm]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-1.x86_64.rpm
-[arch]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/PKGBUILD
-[tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-linux-x86_64.tar.gz
-[appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-x86_64.AppImage
-[setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-linux-setup.run
-[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.5/brume-0.4.5-setup.exe
-[version]: https://github.com/LinuxAPerte/brume/releases/tag/v0.4.5
+[deb]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.6/brume_0.4.6_amd64.deb
+[rpm]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.6/brume-0.4.6-1.x86_64.rpm
+[arch]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.6/PKGBUILD
+[tar]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.6/brume-0.4.6-linux-x86_64.tar.gz
+[appimage]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.6/brume-0.4.6-x86_64.AppImage
+[setup]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.6/brume-0.4.6-linux-setup.run
+[exe]: https://github.com/LinuxAPerte/brume/releases/download/v0.4.6/brume-0.4.6-setup.exe
+[version]: https://github.com/LinuxAPerte/brume/releases/tag/v0.4.6
 
 ![A blue stroke of mist](docs/images/readme/strip.png)
 
@@ -130,10 +130,10 @@ If Brume does not open, type `brume --check`.
 
 - **Missing:** extensions, synchronisation and a version for phones. On Linux, the vault for passwords too, and Brume does not
   install its updates itself.
-- **On Windows, wait until the window is complete before you type an address.** If not, letters can be lost: 16 words
-  out of 536 in our trial, on a PC that was overloaded on purpose. None went to the page.
-- **On Linux, wait until the search of `Ctrl+K` is shown before you type**, for the same reason.
-- **"Fast bars" is only a trial**, off at first in the settings: the preview of a tab is missing, for example.
+- **On Linux, wait until the search of `Ctrl+K` is shown before you type.** If not, letters can be lost.
+- **On Ubuntu 22.04, a video does not fill the whole screen**: the engine of this system stops when a page does it. The other
+  systems that we tried do not have this defect.
+- **"Fast bars" is only a trial**, off at first in the settings, and only for the Simple style.
 - **Look at the address before you type a password.** When you go to another site, the former page can stay on the screen for
   about a second, sometimes longer.
 - **Two sudden stops in a row can leave traces.** On Windows, the data of the session before can then stay on the disk until Brume
