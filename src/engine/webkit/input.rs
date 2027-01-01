@@ -53,6 +53,15 @@ fn withhold(web: &webkit::WebView, client: &Rc<dyn ViewClient>) {
     all.set_propagation_phase(gtk::PropagationPhase::Capture);
     let c = client.clone();
     all.connect_event(move |_, event| {
+        if event.event_type() == gdk::EventType::DropStart {
+            finish(event);
+        }
+        if let Some(way) = side_button(event) {
+            if event.event_type() == gdk::EventType::ButtonPress {
+                c.shortcut(way);
+            }
+            return glib::Propagation::Stop;
+        }
         let is_written = match event.event_type() {
             gdk::EventType::KeyRelease => event
                 .downcast_ref::<gdk::KeyEvent>()
@@ -69,6 +78,40 @@ fn withhold(web: &webkit::WebView, client: &Rc<dyn ViewClient>) {
         }
     });
     web.add_controller(all);
+}
+
+/// The buttons on the side of the mouse, which the engine does not give to the page, like the keys that go back and forward.
+fn side_button(event: &gdk::Event) -> Option<KeyPress> {
+    let key = match event.downcast_ref::<gdk::ButtonEvent>()?.button() {
+        8 => Key::Left,
+        9 => Key::Right,
+        _ => return None,
+    };
+    Some(KeyPress {
+        key,
+        control: false,
+        shift: false,
+        alt: true,
+    })
+}
+
+/// The engine ends a drop with every action that was possible. GDK wants a single one and does nothing: the picture that
+/// followed the mouse would stay on the screen, and the page that gave the link would wait.
+fn finish(event: &gdk::Event) {
+    let event = event.downcast_ref::<gdk::DNDEvent>();
+    let Some(drop) = event.and_then(gdk::DNDEvent::drop) else {
+        return;
+    };
+    let possible = drop.actions();
+    let actions = [
+        gdk::DragAction::LINK,
+        gdk::DragAction::COPY,
+        gdk::DragAction::MOVE,
+    ];
+    let chosen = actions.into_iter().find(|it| possible.contains(*it));
+    if let Some(chosen) = chosen.filter(|it| *it != possible) {
+        glib::idle_add_local_once(move || drop.finish(chosen));
+    }
 }
 
 pub(super) fn listen(web: &webkit::WebView, client: &Rc<dyn ViewClient>) {
@@ -155,6 +198,7 @@ fn read(key: gdk::Key, code: u32) -> Key {
         gdk::Key::F4 => Key::Function(4),
         gdk::Key::F5 => Key::Function(5),
         gdk::Key::F6 => Key::Function(6),
+        gdk::Key::F8 => Key::Function(8),
         gdk::Key::F11 => Key::Function(11),
         gdk::Key::F12 => Key::Function(12),
         _ => match key.to_unicode() {

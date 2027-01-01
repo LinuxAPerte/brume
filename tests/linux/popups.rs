@@ -66,3 +66,31 @@ fn the_notice_opens_only_a_site() {
         assert!(!is_open());
     }
 }
+
+/// Brume runs a script in each page, to know whether it has an article. The engine counts it as a click, and has to forget it
+/// at once: the page only keeps `hasBeenActive`, which opens nothing.
+#[test]
+fn a_page_that_brume_looks_at_cannot_do_more() {
+    let page = format!(
+        "<!doctype html><title>Page</title><article><p>{}</p></article><script>
+        fetch('/told?' + typeof navigator.userActivation);
+        setInterval(() => navigator.userActivation.isActive && fetch('/clicked'), 5);
+        const once = setInterval(() => navigator.userActivation.hasBeenActive && (clearInterval(once), open('/window')), 5);
+        setTimeout(() => {{ open('/window'); fetch('/end') }}, 1500);
+        </script>",
+        "A hundred people come back each autumn to measure the forest. ".repeat(20)
+    );
+    let site = Site::start(&[
+        ("/", Answer::Page(Box::leak(page.into_boxed_str()))),
+        ("/told", Answer::Page("")),
+        ("/clicked", Answer::Page("")),
+        ("/window", Answer::Page("")),
+        ("/end", Answer::Page("")),
+    ]);
+    let _desk = Desk::start(&json!({}), &site.url("/"));
+    wait_until("the end of the page", || site.count("/end") == 1);
+    thread::sleep(GESTURE);
+    assert_eq!(site.count("/told?object"), 1);
+    assert_eq!(site.count("/clicked"), 0);
+    assert_eq!(site.count("/window"), 0);
+}

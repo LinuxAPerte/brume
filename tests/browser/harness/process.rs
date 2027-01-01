@@ -10,7 +10,7 @@ use std::{
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     path::Path,
     sync::{
-        Mutex,
+        LazyLock, Mutex,
         atomic::{AtomicBool, AtomicU32, Ordering},
     },
     thread,
@@ -41,12 +41,10 @@ use windows::{
 
 use super::wait_until;
 
-pub const EXE: &str = env!("CARGO_BIN_EXE_brume");
-
 /// `BRUME_PROGRAM` tries another program than the one that was just built: a former version, or the one that is given to people.
-pub fn program() -> String {
-    env::var("BRUME_PROGRAM").unwrap_or_else(|_| EXE.to_owned())
-}
+pub static EXE: LazyLock<String> = LazyLock::new(|| {
+    env::var("BRUME_PROGRAM").unwrap_or_else(|_| env!("CARGO_BIN_EXE_brume").to_owned())
+});
 
 /// The next browsers open on the screen, where a real keyboard can reach them.
 static IS_SHOWN: AtomicBool = AtomicBool::new(false);

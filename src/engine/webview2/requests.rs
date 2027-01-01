@@ -1,5 +1,6 @@
 //! Questions asked by a page that wait for an answer. Dropping one without answering refuses it.
 
+use serde_json::json;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use windows::{
     Win32::UI::Input::KeyboardAndMouse::{
@@ -8,8 +9,13 @@ use windows::{
     core::{Interface, Result},
 };
 
-use super::view::View;
+use super::{protocol::call, spelling, view::View};
 use crate::engine::requests::{MenuItem, MenuTarget, Permission};
+
+/// Name given by the engine to a word that can take the place of a wrong one.
+const CORRECTION: &str = "spellcheck";
+/// The numbers of the engine for them, which no other command has.
+const FIRST_CORRECTION: i32 = 41_000;
 
 /// Outcome of `PermissionRequest::read`.
 pub enum PermissionQuestion {
@@ -90,6 +96,8 @@ pub struct NewWindowRequest {
     pub background: bool,
     args: ICoreWebView2NewWindowRequestedEventArgs,
     deferral: ICoreWebView2Deferral,
+    /// The view that asked, when nothing else keeps it.
+    opener: Option<View>,
 }
 
 impl NewWindowRequest {
@@ -105,7 +113,14 @@ impl NewWindowRequest {
             args: args.clone(),
             // SAFETY: completed when the request is dropped.
             deferral: unsafe { args.GetDeferral()? },
+            opener: None,
         })
+    }
+
+    /// The engine stops the whole of Brume when the view that asked is closed before the answer: it closes after it.
+    pub fn close_after(&mut self, opener: View) {
+        opener.set_visible(false);
+        self.opener = Some(opener);
     }
 
     /// Lets the page keep a link with its new window, which login windows need. `view` must be new.
@@ -125,12 +140,16 @@ impl Drop for NewWindowRequest {
 pub struct ContextMenuRequest {
     pub target: MenuTarget,
     pub items: Vec<MenuItem>,
+    page: ICoreWebView2,
     args: ICoreWebView2ContextMenuRequestedEventArgs,
     deferral: ICoreWebView2Deferral,
 }
 
 impl ContextMenuRequest {
-    pub(super) fn new(args: &ICoreWebView2ContextMenuRequestedEventArgs) -> Result<Self> {
+    pub(super) fn new(
+        page: &ICoreWebView2,
+        args: &ICoreWebView2ContextMenuRequestedEventArgs,
+    ) -> Result<Self> {
         // SAFETY: plain calls on live objects; the deferral is completed when dropped.
         unsafe {
             args.SetHandled(true)?;
@@ -157,6 +176,8 @@ impl ContextMenuRequest {
                     });
                 }
             }
+            let selection = optional(flag!(target, HasSelection), text!(target, SelectionText));
+            give_corrections(&mut items, selection.as_deref().unwrap_or_default());
             Ok(Self {
                 target: MenuTarget {
                     x: location.x,
@@ -166,10 +187,11 @@ impl ContextMenuRequest {
                     link_text: optional(flag!(target, HasLinkText), text!(target, LinkText)),
                     // `HasSourceUri` is false even for images.
                     image: optional(Ok(is_image), text!(target, SourceUri)),
-                    selection: optional(flag!(target, HasSelection), text!(target, SelectionText)),
+                    selection,
                     editable: flag!(target, IsEditable)?,
                 },
                 items,
+                page: page.clone(),
                 args: args.clone(),
                 deferral: args.GetDeferral()?,
             })
@@ -178,9 +200,32 @@ impl ContextMenuRequest {
 
     /// Runs one of the commands listed in `items`.
     pub fn choose(self, command: i32) {
+        let mut items = self.items.iter();
+        if let Some(word) = items.find(|item| item.command == command && item.name == CORRECTION) {
+            // It takes the place of the wrong word, which is selected.
+            let word = json!({ "text": word.label });
+            return call(&self.page, "Input.insertText", &word, |_| {});
+        }
         // SAFETY: plain setter on an object kept alive by its deferral.
         let _ = unsafe { self.args.SetSelectedCommandId(command) };
     }
+}
+
+/// The engine leaves the words empty: Windows gives them.
+fn give_corrections(items: &mut Vec<MenuItem>, wrong: &str) {
+    if !items.iter().any(|item| item.name == CORRECTION) {
+        return;
+    }
+    items.retain(|item| item.name != CORRECTION);
+    let words = spelling::corrections(wrong)
+        .into_iter()
+        .zip(FIRST_CORRECTION..);
+    items.extend(words.map(|(label, command)| MenuItem {
+        name: CORRECTION.into(),
+        label,
+        command,
+        enabled: true,
+    }));
 }
 
 impl Drop for ContextMenuRequest {

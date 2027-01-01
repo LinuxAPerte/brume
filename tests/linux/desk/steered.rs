@@ -31,7 +31,12 @@ impl Channel {
         request["id"] = self.count.into();
         writeln!(self.orders, "{request}").expect("the program listens");
         let mut line = String::new();
-        self.answers.read_line(&mut line).unwrap();
+        // The services of the session, such as the one of the screen readers, write there too.
+        while !line.starts_with('{') {
+            line.clear();
+            let length = self.answers.read_line(&mut line).unwrap();
+            assert_ne!(length, 0, "the program has stopped");
+        }
         let mut answer: Value = serde_json::from_str(&line).expect("an answer");
         assert_eq!(answer["id"], self.count);
         answer["answer"].take()
@@ -47,6 +52,11 @@ impl Desk {
 
     pub fn state(&self) -> Value {
         self.ask(json!({ "ask": "state" }))
+    }
+
+    /// Gives the program a command, in the words of the interface.
+    pub fn run(&self, command: Value) {
+        self.ask(json!({ "run": command }));
     }
 
     /// Clicks with the mouse on a part of the bars that Brume draws.
@@ -68,6 +78,12 @@ impl Desk {
             top + number(1) + number(3) / 2,
         );
         (x as u32, y as u32)
+    }
+
+    /// A place of the window, on the screen.
+    pub fn on_page(&self, x: u32, y: u32) -> (u32, u32) {
+        let (left, top) = self.corner();
+        (left as u32 + x, top as u32 + y)
     }
 
     /// Clicks with a button of the mouse in the page.

@@ -28,6 +28,8 @@ pub struct Work {
     arrival: Arrival,
     /// Site of this page, where the user wrote something.
     written_on: Option<String>,
+    /// The extension was started again since the user wrote: nothing can tell whether the text is still there.
+    is_text_unsure: bool,
     /// This page is one of the `singles`, even if its scripts changed its address.
     is_single: bool,
     /// The user wrote something in the page just before: this one can be the question of their bank.
@@ -99,6 +101,7 @@ impl Work {
             self.singles.extend(self.arrival.addresses.pop());
         }
         self.has_used_frame = false;
+        self.is_text_unsure = false;
         self.is_alive = false;
         self.since = Some(Instant::now());
     }
@@ -112,6 +115,20 @@ impl Work {
             singles: std::mem::take(&mut self.singles),
             ..Self::default()
         };
+    }
+
+    /// The user wrote something in this page. It can be gone since.
+    pub fn is_written(&self) -> bool {
+        self.written_on.is_some()
+    }
+
+    /// The scripts that watched the page are not heard any more.
+    pub fn lose_scripts(&mut self) {
+        self.is_text_unsure |= self.is_written();
+    }
+
+    pub fn may_hold_text(&self) -> bool {
+        self.is_text_unsure
     }
 
     /// The user did something in the page at this address.

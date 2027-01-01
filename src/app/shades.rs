@@ -41,7 +41,7 @@ const DARK: Ground = Ground {
     is_light: false,
     ink: "#14161a",
     paper: "#ffffff",
-    behind: ["#1b1c20", "#212226", "#2b2c31"],
+    behind: ["#11141d", "#1d212c", "#292d39"],
     soft: (0.35, 0.055),
 };
 

@@ -88,7 +88,8 @@ its color on the screen. `scripts/ci/linux.sh` does it for all of them on a mach
 | | On Linux |
 | --- | --- |
 | Blocker | The lists become filters of the engine, compiled once. Two things are lost: the number of blocked items, and the rules that no filter of WebKit can express (about 5,500 of 141,700) |
-| Data of the sites | Only in memory. Nothing to erase when Brume closes, and no site can be kept |
+| Data of the sites | Only in memory: the session of the engine is always ephemeral. Brume writes itself the cookies of the sites that the user keeps (`src/app/kept_cookies.rs`), half a second after they change, and adds them to the new session before its first page. Cookies without a date and `HttpOnly` ones come back too. The other storages of a site are lost: the engine gives no way to read them |
+| Key of what is written | 32 random bytes in the Secret Service of the session (`src/platform/linux/seal.rs`), asked once, never with a question to the user. AES-256-GCM, a new nonce for each file, the use of the file as associated data. Only `cookies.bin` and `session.bin` are written with it: the passwords, the history and the groups stay unavailable. The key crosses the bus of the session in clear, and any program of the user can ask for it, as for every secret of the keyring |
 | Sleeping tabs | The engine slows a hidden page down but cannot pause it. Brume closes it after the same time as on Windows, unless it holds the work of the user. The connection that a page keeps open with its site is not seen |
 | Downloads | No pause. The address that the engine writes next to each file (`user.xdg.origin.url`) is emptied |
 | Menu of a page | An image cannot be copied, only its address: the engine offers no way to do it |

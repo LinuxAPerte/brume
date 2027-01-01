@@ -9,7 +9,7 @@ use super::{
     App,
     opening::Pending,
     sleep::Step,
-    tab::{Kind, Tab},
+    tab::{Kind, Tab, TabId},
 };
 use crate::storage::sealed;
 
@@ -88,9 +88,16 @@ impl App {
 
     /// Its tabs come back asleep: each page opens when the user goes to it.
     pub(super) fn resume_group(&mut self, index: usize) {
+        if let Some(first) = self.bring_group_back(index) {
+            self.select_tab(first);
+        }
+    }
+
+    /// Its tabs come back asleep. Returns the first one.
+    pub(super) fn bring_group_back(&mut self, index: usize) -> Option<TabId> {
         let kept = match &mut self.kept_groups {
             Some(groups) if index < groups.len() => groups.remove(index),
-            _ => return,
+            _ => return None,
         };
         let mut first = None;
         for known in kept.tabs {
@@ -110,8 +117,6 @@ impl App {
                 Some((_, group)) => self.tabs.put_in(id, Some(group)),
             }
         }
-        if let Some((id, _)) = first {
-            self.select_tab(id);
-        }
+        first.map(|(id, _)| id)
     }
 }

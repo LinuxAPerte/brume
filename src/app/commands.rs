@@ -5,6 +5,8 @@ use serde::Deserialize;
 use super::{
     App,
     analysis::AnalysisCommand,
+    bookmark_files::BarCommand,
+    capture::CaptureCommand,
     downloads::DownloadAction,
     grouping::GroupCommand,
     importing::ImportCommand,
@@ -14,11 +16,13 @@ use super::{
     shortcuts::Action,
     tab::TabId,
     updating::UpdateCommand,
+    visits::VisitCommand,
 };
 use crate::{
-    engine::{ViewEvent, requests::Permission, sign_in::Credentials, view::View},
+    engine::{ViewEvent, requests::Permission, sign_in::Credentials},
     platform::window::DragArea,
     privacy::sealed::Kind,
+    storage::searching,
 };
 
 #[derive(Deserialize)]
@@ -39,11 +43,8 @@ enum Command {
     Used {
         used: bool,
     },
-    /// The pages of the settings that the user can go back to, or forward.
-    SettingsWays {
-        back: bool,
-        forward: bool,
-    },
+    /// A gesture in the interface, said at most every two seconds.
+    Touched,
     /// Opens a panel of the interface, or closes it.
     Open {
         panel: String,
@@ -145,6 +146,7 @@ enum Command {
         id: u32,
         index: usize,
     },
+    BookmarkBar(BarCommand),
     ImportBookmarks,
     /// The image behind the new tab.
     ChooseBackdrop,
@@ -167,6 +169,7 @@ enum Command {
         allow: Option<bool>,
     },
     ChooseDownloadFolder,
+    ChooseBrowser,
     AnswerPermission {
         id: u32,
         allow: bool,
@@ -236,7 +239,13 @@ enum Command {
     /// Asks whether the proxy answers, before the mode is turned on.
     ProbeProxy,
     #[serde(untagged)]
+    Extension(super::extensions::ExtensionCommand),
+    #[serde(untagged)]
+    Capture(CaptureCommand),
+    #[serde(untagged)]
     Update(UpdateCommand),
+    #[serde(untagged)]
+    Visit(VisitCommand),
 }
 
 #[derive(Debug, Deserialize)]
@@ -275,7 +284,7 @@ impl App {
             Command::Layout { insets, fullscreen } => self.set_insets(insets, fullscreen),
             Command::Overlay(above) => self.hear_overlay(&above),
             Command::Used { used } => self.use_helper(used),
-            Command::SettingsWays { back, forward } => self.settings_ways(back, forward),
+            Command::Touched => self.graphics.touch(),
             Command::Open { panel, data } => self.open_panel_about(&panel, &data),
             Command::NoticeReady { id } => self.notice_ready(id),
             Command::Drag { area } => self.window.start_drag(area),
@@ -310,7 +319,11 @@ impl App {
             } => {
                 self.open_typed(&input, new_tab, background);
             }
-            Command::Search { text } => self.go(&super::address::search(&text), true, false),
+            Command::Search { text } => {
+                if let Some(url) = searching::search(&text, self.settings.search_address()) {
+                    self.go(&url, true, false);
+                }
+            }
             Command::Guess { input } => {
                 self.expect_page();
                 self.guess(&input);
@@ -347,16 +360,7 @@ impl App {
                 title,
                 url,
                 folder,
-            } => {
-                let mut all = self.bookmarks.items().iter();
-                let former = all.find(|bookmark| bookmark.id == id).cloned();
-                if self.bookmarks.edit(id, &title, &url, &folder) {
-                    self.forget_icon(former);
-                    self.save_bookmarks();
-                } else {
-                    self.toast("bookmark-refused");
-                }
-            }
+            } => self.edit_bookmark(id, &title, &url, &folder),
             Command::RemoveBookmark { id } => {
                 let removed = self.bookmarks.remove(id);
                 self.forget_icon(removed);
@@ -366,6 +370,7 @@ impl App {
                 self.bookmarks.reorder(id, index);
                 self.save_bookmarks();
             }
+            Command::BookmarkBar(command) => self.run_bookmark_bar(command),
             Command::ImportBookmarks => self.import_bookmarks(),
             Command::ChooseBackdrop => self.choose_backdrop(),
             Command::RemoveBackdrop => self.remove_backdrop(),
@@ -384,6 +389,7 @@ impl App {
                 self.set_permission(&origin, permission, allow);
             }
             Command::ChooseDownloadFolder => self.choose_download_folder(),
+            Command::ChooseBrowser => self.choose_browser(),
             Command::AnswerPermission {
                 id,
                 allow,
@@ -426,75 +432,13 @@ impl App {
             Command::Import(command) => self.import_command(command),
             Command::Vault(command) => self.vault_command(command),
             Command::Analysis(command) => self.analysis_command(command),
-            Command::UpdateFilters => self.blocker.update(),
+            Command::UpdateFilters => self.blocker.update(self.settings.hide_banners),
             Command::CheckProxy => self.check_proxy(),
             Command::ProbeProxy => self.probe_proxy(),
+            Command::Extension(command) => self.extension_command(command),
             Command::Update(command) => self.update_command(command),
+            Command::Capture(command) => self.capture_command(command),
+            Command::Visit(command) => self.apply_visit(command),
         }
-    }
-
-    pub(super) fn run_action(&mut self, action: Action) {
-        // The engine does not say that the user is behind these navigations.
-        if let Action::Reload | Action::Back | Action::Forward = action
-            && let Some(id) = self.tabs.active_id()
-        {
-            self.questions.sign_ins.forget(id);
-        }
-        match action {
-            Action::NewTab => self.new_tab(),
-            Action::CloseTab => {
-                if let Some(id) = self.tabs.active_id() {
-                    self.ask_to_close(id);
-                }
-            }
-            Action::ReopenTab => self.reopen_tab(),
-            Action::NextTab | Action::PreviousTab => {
-                let offset = if action == Action::NextTab { 1 } else { -1 };
-                if let Some(id) = self.tabs.neighbour(offset) {
-                    self.select_tab(id);
-                }
-            }
-            Action::SelectTab(position) => {
-                if let Some(id) = self.tabs.at_shortcut(position) {
-                    self.select_tab(id);
-                }
-            }
-            Action::FocusAddress => self.focus_address(),
-            Action::Palette => self.open_panel("palette"),
-            Action::Reload => self.reload(),
-            Action::Stop => self.stop(),
-            Action::Back => self.back(),
-            Action::Forward => self.forward(),
-            Action::Find => {
-                if self.tabs.active().is_some_and(|tab| tab.shows_page()) {
-                    self.open_panel("find");
-                }
-            }
-            Action::FindNext => self.find_next(false),
-            Action::FindPrevious => self.find_next(true),
-            Action::ZoomIn | Action::ZoomOut | Action::ZoomReset => self.zoom(action),
-            Action::Fullscreen => self.toggle_fullscreen(),
-            Action::Veil => self.toggle_veil(),
-            Action::Bookmark => self.ask_for_bookmark(),
-            Action::Bubble => self.open_bubble(),
-            Action::Group => self.turn_group(),
-            Action::CutWire => self.cut_wire(),
-            Action::Downloads => self.open_panel("downloads"),
-            Action::Settings => self.open_settings(),
-            Action::Print => self.on_page(View::print),
-            Action::DevTools => {
-                // What is typed in them can change the page.
-                self.cut_wire();
-                self.on_page(View::open_dev_tools);
-            }
-        }
-    }
-
-    fn find_next(&mut self, backwards: bool) {
-        self.on_page(|view| {
-            if let Some(finder) = view.finder() {
-                let _ = finder.next(backwards);
-            }
-        });
     }
 }

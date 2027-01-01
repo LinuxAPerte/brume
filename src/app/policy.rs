@@ -19,7 +19,10 @@ use super::{
 };
 use crate::{
     engine::{Key, KeyPress, LoadError, Navigation, ViewClient, ViewEvent},
-    privacy::https::{HttpsRules, Verdict},
+    privacy::{
+        https::{HttpsRules, Verdict},
+        phishing::Phishing,
+    },
 };
 
 /// A page that sends its visitor back to HTTP by script starts a new navigation each time. Coming
@@ -38,9 +41,15 @@ struct Chosen {
 
 pub struct Policy {
     pub https: RefCell<HttpsRules>,
+    pub phishing: RefCell<Phishing>,
     /// Unencrypted addresses replaced one after the other.
     upgraded: RefCell<HashMap<TabId, Vec<(Url, Instant)>>>,
     chosen: RefCell<HashMap<TabId, Chosen>>,
+    /// Fake pages that were open before the list named them, and whether they had loaded. Their scripts still run under the
+    /// warning.
+    warned: RefCell<HashMap<TabId, bool>>,
+    /// Address of the hidden page of the blocker, once its extension is loaded.
+    pub control: RefCell<Option<String>>,
     queue: Rc<Queue>,
 }
 
@@ -48,8 +57,11 @@ impl Policy {
     pub fn new(https: HttpsRules, queue: Rc<Queue>) -> Rc<Self> {
         Rc::new(Self {
             https: RefCell::new(https),
+            phishing: RefCell::default(),
             upgraded: RefCell::default(),
             chosen: RefCell::default(),
+            warned: RefCell::default(),
+            control: RefCell::default(),
             queue,
         })
     }
@@ -58,6 +70,17 @@ impl Policy {
     pub fn forget(&self, tab: TabId) {
         self.upgraded.borrow_mut().remove(&tab);
         self.chosen.borrow_mut().remove(&tab);
+        self.release(tab);
+    }
+
+    /// The page in this tab cannot leave its warning by itself.
+    pub fn hold(&self, tab: TabId, has_loaded: bool) {
+        self.warned.borrow_mut().insert(tab, has_loaded);
+    }
+
+    /// The user leaves the warning. Tells whether a page that had loaded is under it.
+    pub fn release(&self, tab: TabId) -> bool {
+        self.warned.borrow_mut().remove(&tab).unwrap_or_default()
     }
 
     /// The page in this tab must leave its place to the next one, which the user asked for.
@@ -147,6 +170,14 @@ impl Policy {
                 .push(Event::Stopped(tab, navigation.clone(), Stop::Outside));
             return false;
         }
+        if self.phishing.borrow().stops(&url) {
+            self.queue
+                .push(Event::Stopped(tab, navigation.clone(), Stop::Phishing));
+            return false;
+        }
+        if self.warned.borrow().contains_key(&tab) {
+            return false;
+        }
         let mut tabs = self.upgraded.borrow_mut();
         let upgraded = tabs.entry(tab).or_default();
         let is_recent = |time: &Instant| time.elapsed() < LOOP_DELAY;
@@ -195,6 +226,8 @@ pub enum Source {
     Page(Rc<Cell<TabId>>),
     Interface,
     Blocker,
+    /// The small window of the extension that has this identifier.
+    Extension(String),
 }
 
 impl ViewClient for Client {
@@ -227,6 +260,10 @@ impl ViewClient for Client {
             Source::Page(owner) => Event::Page(owner.get(), event),
             Source::Interface => Event::Interface(event),
             Source::Blocker => Event::Blocker(event),
+            Source::Extension(id) => {
+                let id = id.clone();
+                return self.queue.then(move |app| app.extension_event(&id, event));
+            }
         });
     }
 
@@ -241,8 +278,19 @@ impl ViewClient for Client {
             Source::Interface => navigation
                 .url
                 .starts_with(&format!("{}/", crate::engine::content::ORIGIN)),
-            Source::Blocker => {
-                navigation.url == "about:blank" || navigation.url.starts_with("chrome-extension://")
+            // Its page talks to Brume. Another extension can send its view anywhere, without any permission.
+            Source::Blocker => match self.policy.control.borrow().as_deref() {
+                Some(control) => navigation.url == control,
+                None => navigation.url == "about:blank",
+            },
+            Source::Extension(id) => {
+                let own = format!("chrome-extension://{id}/");
+                let is_own = navigation.url.starts_with(&own) || navigation.url == "about:blank";
+                if !is_own {
+                    let address = navigation.url.clone();
+                    self.queue.then(move |app| app.leave_extension(&address));
+                }
+                is_own
             }
         }
     }
@@ -260,6 +308,10 @@ impl ViewClient for Client {
     }
 
     fn shortcut(&self, key: KeyPress) -> bool {
+        if key.key == Key::Escape && matches!(self.source, Source::Extension(_)) {
+            self.queue.then(App::close_extension);
+            return true;
+        }
         if key.key == Key::Escape {
             self.queue.then(App::escape_fullscreen);
         }
@@ -320,6 +372,32 @@ mod tests {
         Navigation {
             redirected: true,
             ..navigation(id, url)
+        }
+    }
+
+    #[test]
+    fn the_view_of_the_blocker_only_opens_its_own_page() {
+        const CONTROL: &str = "chrome-extension://aaaa/control.html";
+        let policy = policy();
+        let client = Client {
+            source: Source::Blocker,
+            policy: policy.clone(),
+            queue: Queue::new(),
+            wire: None,
+        };
+        let opens = |url| client.allow_navigation(&navigation(1, url));
+        assert!(opens("about:blank"));
+        assert!(!opens("chrome-extension://bbbb/page.html"));
+
+        *policy.control.borrow_mut() = Some(CONTROL.into());
+        assert!(opens(CONTROL));
+        for other in [
+            "about:blank",
+            "chrome-extension://bbbb/control.html",
+            "chrome-extension://aaaa/control.html?more",
+            "https://site.example/",
+        ] {
+            assert!(!opens(other), "{other}");
         }
     }
 

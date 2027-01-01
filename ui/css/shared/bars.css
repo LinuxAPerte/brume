@@ -87,7 +87,7 @@
 
   .address-box {
     border: 0;
-    border-radius: min(9px, var(--cut));
+    border-radius: var(--pill);
     background: var(--field);
     padding-left: 6px;
   }
@@ -103,7 +103,7 @@
   .address .icon-button,
   .site-button,
   .chip {
-    border-radius: min(7px, var(--cut));
+    border-radius: var(--pill);
     color: var(--ink-soft);
   }
 
@@ -156,11 +156,6 @@
 
   .is-horizontal .toolbar {
     height: 48px;
-  }
-
-  .docked-notice,
-  .find-bar {
-    border-radius: min(10px, var(--cut));
   }
 
   /* The column only has its icons, and the bar what cannot be done elsewhere. */

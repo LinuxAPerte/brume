@@ -135,12 +135,13 @@ export function actions(query, limit) {
  * holds a password is refused.
  */
 export function typed(text, { address, isRefused }) {
+  const { searchName } = state.settings;
   const meaning = isRefused ? "refused" : address ? "open" : "search";
   return {
     key: "typed",
     icon: icon({ refused: "warning", open: "globe", search: "magnifying-glass" }[meaning]),
     title: address ? shortAddress(address) : text,
-    detail: t(`suggest.${meaning}`),
+    detail: meaning === "search" && searchName !== "DuckDuckGo" ? t("suggest.search-with", { engine: searchName }) : t(`suggest.${meaning}`),
     run: (event) => open(text, event),
   };
 }

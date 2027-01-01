@@ -146,7 +146,7 @@ fn tools(pen: &mut Pen<'_>, end: f64, y: f64, is_small: bool) -> f64 {
             pen,
             Id::Column(Column::Reopen),
             area,
-            &symbols::CLOCK,
+            &symbols::ARROW_COUNTER_CLOCKWISE,
             name,
             reopen,
         );

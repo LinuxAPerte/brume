@@ -5,8 +5,9 @@ use windows::{
     Win32::{
         Foundation::{HWND, LPARAM, WPARAM},
         UI::WindowsAndMessaging::{
-            FindWindowExW, GetDlgItem, GetWindowTextW, IsWindowVisible, PostMessageW,
+            FindWindowExW, GetDlgItem, GetWindowTextW, IsWindowVisible, PostMessageW, SC_CLOSE,
             SWP_NOACTIVATE, SWP_NOZORDER, SendMessageW, SetWindowPos, WM_CLOSE, WM_GETTEXT,
+            WM_SYSCOMMAND,
         },
     },
     core::PCWSTR,
@@ -96,6 +97,17 @@ impl<'a> Window<'a> {
         self.desktop.run(move || {
             // SAFETY: plain call; a window that disappeared meanwhile only gives an error.
             unsafe { PostMessageW(Some(HWND(window as _)), WM_CLOSE, WPARAM(0), LPARAM(0)) }
+                .expect("the window is open");
+        });
+    }
+
+    /// The command that Windows sends for its own cross, and the engine for an extension.
+    pub fn close_like_the_system(self) {
+        let window = self.handle;
+        self.desktop.run(move || {
+            let command = WPARAM(SC_CLOSE as usize);
+            // SAFETY: see `close`.
+            unsafe { PostMessageW(Some(HWND(window as _)), WM_SYSCOMMAND, command, LPARAM(0)) }
                 .expect("the window is open");
         });
     }

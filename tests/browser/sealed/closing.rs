@@ -172,7 +172,7 @@ fn a_text_does_not_leave_with_the_window() {
     let profile = Profile::new("", json!({}));
     let browser = profile.start();
     fill(&browser, &site.url("/"));
-    browser.close();
+    browser.close_with_a_text();
     assert_eq!(received(&other), [""; 0]);
     wait_for_farewell(&site, &other);
 }
@@ -195,7 +195,7 @@ fn a_slow_page_takes_nothing_away_with_the_window() {
     let profile = Profile::new("", json!({}));
     let browser = profile.start();
     fill(&browser, &site.url("/"));
-    browser.close();
+    browser.close_with_a_text();
     assert_eq!(received(&other), [""; 0]);
     wait_for_farewell(&site, &other);
 }

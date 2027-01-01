@@ -64,6 +64,10 @@
   gap: 8px;
 }
 
+.update-card > .update-actions {
+  margin-left: auto;
+}
+
 .option > .update-actions {
   flex: none;
 }

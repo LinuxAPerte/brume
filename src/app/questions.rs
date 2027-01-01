@@ -1,11 +1,14 @@
 //! Questions for the user: permissions of the sites, and what would interrupt the downloads.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use url::Url;
 
 use super::{App, preferences::Change, sign_in::SignIns, tab::TabId};
 use crate::engine::requests::{Permission, PermissionRequest};
+
+/// A question that the user closed this many times is refused until the browser is closed.
+const MAX_CLOSED: u8 = 3;
 
 pub struct Question {
     pub id: u32,
@@ -14,14 +17,31 @@ pub struct Question {
     pub request: PermissionRequest,
 }
 
+/// The pages that are asked for the text of the user before the browser leaves.
+#[derive(Default)]
+pub struct Texts {
+    /// The ones that did not answer yet.
+    pub waiting: BTreeSet<i64>,
+    /// Whether the others still hold one.
+    pub answers: BTreeMap<i64, bool>,
+    /// More time was given once.
+    pub is_late: bool,
+    pub found: usize,
+}
+
 #[derive(Default)]
 pub struct Questions {
     waiting: Vec<Question>,
     pub(super) next_id: u32,
     /// Answers valid until the browser is closed.
     session: BTreeMap<(String, Permission), bool>,
-    /// The user wants to leave while files are being downloaded.
+    /// How many times the user closed a question of a site without an answer.
+    closed: BTreeMap<(String, Permission), u8>,
+    /// The user wants to leave while files are being downloaded, or with a text that was not sent.
     pub leaving: bool,
+    /// It may be an extension that wants to leave.
+    pub is_exit_unasked: bool,
+    pub(super) texts: Texts,
     pub sign_ins: SignIns,
     /// The user wants to change a setting that restarts the engine meanwhile.
     pub(super) change: Option<Change>,
@@ -48,6 +68,7 @@ impl Questions {
         self.waiting.clear();
         self.sign_ins.forget_all();
         self.leaving = false;
+        self.texts = Texts::default();
         self.change = None;
     }
 }
@@ -143,6 +164,13 @@ impl App {
             (other.tab, &other.origin, other.request.permission)
                 != (closed.tab, &closed.origin, closed.request.permission)
         });
+        // A page that asks again and again has its answer.
+        let subject = (closed.origin, closed.request.permission);
+        let times = self.questions.closed.entry(subject.clone()).or_default();
+        *times += 1;
+        if *times == MAX_CLOSED {
+            self.questions.session.insert(subject, false);
+        }
     }
 
     /// Nothing is left to interrupt: a setting that was waiting for an answer is applied. Brume does
@@ -151,7 +179,10 @@ impl App {
         if self.downloads.running() > 0 {
             return;
         }
-        self.stay();
+        let texts = &self.questions.texts;
+        if texts.waiting.is_empty() && texts.found == 0 {
+            self.stay();
+        }
         if let Some(change) = self.questions.change.take() {
             self.apply_setting(change);
         }
@@ -164,9 +195,9 @@ impl App {
         permission: Permission,
         allow: Option<bool>,
     ) {
-        self.questions
-            .session
-            .remove(&(origin.to_owned(), permission));
+        let subject = (origin.to_owned(), permission);
+        self.questions.session.remove(&subject);
+        self.questions.closed.remove(&subject);
         let answers = self
             .settings
             .permissions

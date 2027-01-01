@@ -117,6 +117,10 @@ fn has_network(is_wanted: bool, is_mullvad: bool) -> bool {
 
 impl App {
     pub(super) fn sandbox_state(&self) -> SandboxState {
+        // It is only offered for a file, and the answer is on the disk.
+        if self.downloads.items.is_empty() {
+            return SandboxState::Missing;
+        }
         match (self.is_sandbox_open, sandbox::program()) {
             (true, _) => SandboxState::Busy,
             (false, Some(_)) => SandboxState::Ready,

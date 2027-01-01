@@ -171,7 +171,7 @@ With a `.run` file, type `sh brume-0.4.6-linux.run --check`.
 | "Your system does not let Brume isolate the pages" | Ubuntu protects its system, and knows neither the AppImage nor the `.run` | Type the command, or take the `.deb`, which does it for you |
 | On Ubuntu 22.04, a video does not fill the screen | The engine of this system stops when a page does it, so Brume does not let it | `F11`, or a newer Ubuntu |
 | Spotify, Netflix or Apple Music does not work | The engine cannot play protected music and videos | Nothing for now |
-| You are signed out of your sites each time | Brume forgets everything when it closes, and cannot keep a site on Linux yet | Nothing for now |
+| You are signed out of your sites each time | Brume forgets everything when it closes, except the sites that you choose | Say yes when Brume asks, or press the shield of the address, then "Stay signed in to this site". Not there? See [Stay signed in](#stay-signed-in) |
 
 If nothing helps, [open an issue](https://github.com/LinuxAPerte/brume/issues/new/choose) with what this command prints:
 
@@ -191,6 +191,27 @@ The engine is another one: WebKitGTK, free software of the same family as Safari
   what it blocks.
 - A download cannot be paused.
 - A proxy that asks for a password does not work.
+- Without a graphics card, the mist of a new tab does not move: the processor would spend all its time on it.
+
+### Stay signed in
+
+When you sign in to a site, Brume asks whether you want to stay signed in there. It is the same question and the same setting as on
+Windows, but another way to do it:
+
+- The engine writes nothing on the disk, for any site. Brume only writes the **cookies of the sites that you chose**, encrypted, each
+  time they change. It gives them back to the engine at the next start.
+- **A site that remembers you in another way than its cookies is not kept.** You will have to sign in there again.
+- Take a site out of the list, and its cookies leave the disk at once.
+- A bubble keeps nothing, and neither does a veiled site.
+
+After a sudden stop, Brume also offers to open your tabs again. Their addresses are encrypted in the same way, and erased each time you
+close Brume.
+
+Both need a safe place for the key: the **keyring** of your desktop (GNOME Keyring, KWallet), which usually opens with your session.
+Brume never asks you to open it. When there is none, or when it is closed, for example because your session opens without a password,
+nothing is written and Brume does not offer these two things. The Flatpak does not reach the keyring: they are not there.
+
+The keyring protects you from a lost or stolen disk, not from another program that you run yourself: it can ask for the key too.
 
 ## 8. What was tried
 
@@ -205,7 +226,7 @@ and a picture of the screen proved that it showed.
 | Debian 13 | The `.deb`, with update and removal, and the window that installs |
 | Fedora 45 | The `.rpm`, with update and removal, the `.run`, the AppImage and the window that installs |
 | Arch | The package, with update and removal, and the `.run` |
-| openSUSE Tumbleweed | The `.rpm`: installation and a page. The update and the removal were only tried with the build of the day before |
+| openSUSE Tumbleweed | The `.rpm`, with update and removal |
 | Gentoo | The commands of this page, with the engine received already built, then the `.run` installed in the menu. The page was opened with the Gentoo package |
 
 **Not tried**: a real PC, a real graphics card, a whole desktop (GNOME, KDE, Cinnamon), older or newer versions of these

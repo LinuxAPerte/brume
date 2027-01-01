@@ -9,6 +9,7 @@ use webview2_com::{
         CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2Environment,
         ICoreWebView2Environment5, ICoreWebView2EnvironmentOptions,
     },
+    NewBrowserVersionAvailableEventHandler,
 };
 use windows::{
     Win32::Foundation::E_ACCESSDENIED,
@@ -90,6 +91,17 @@ impl Environment {
         Err(windows::core::Error::empty())
     }
 
+    /// Calls `found` when Windows has installed a newer engine. Without it, nobody would propose to use it.
+    pub fn on_newer_version(&self, found: impl Fn() + 'static) {
+        let handler = NewBrowserVersionAvailableEventHandler::create(Box::new(move |_, _| {
+            found();
+            Ok(())
+        }));
+        let mut token = 0;
+        // SAFETY: the handler is kept alive by the environment.
+        let _ = unsafe { self.0.add_NewBrowserVersionAvailable(&handler, &mut token) };
+    }
+
     pub fn version(&self) -> String {
         text!(self.0, BrowserVersionString).unwrap_or_default()
     }
@@ -111,6 +123,9 @@ fn arguments(options: &Options) -> String {
         "msSmartScreenProtection",
         // A page can ask the engine to question a sign-in service, without a click and around the blocker.
         "FedCm",
+        // It prepares its drawings again in each session, as nothing of the engine is kept on the disk: the first picture
+        // came 200 ms later, and the first settings stood still for as long. See `docs/speed.md`.
+        "SkiaGraphite",
     ];
     let mut arguments = vec![
         "--disable-background-networking".to_owned(),
@@ -216,6 +231,7 @@ mod tests {
         assert!(!arguments.contains("debugging"));
         assert!(arguments.contains("MAP wpad ~NOTFOUND\""));
         assert!(arguments.contains(",FedCm"));
+        assert_eq!(arguments.matches("--disable-features=").count(), 1);
         assert!(arguments.ends_with(" --added"));
     }
 }

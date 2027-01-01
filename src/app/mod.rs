@@ -1,6 +1,7 @@
 //! State of the browser, and what happens when something changes.
 
-pub mod address;
+pub mod actions;
+mod address;
 mod analysis;
 mod backdrop;
 mod bars;
@@ -8,13 +9,17 @@ mod behind;
 mod blocking;
 mod bookmark_files;
 mod bubble;
+mod capture;
 mod closed;
 mod commands;
 mod crashes;
+mod default_browser;
 mod demo;
 mod downloads;
 mod early;
 mod exit;
+#[cfg_attr(not(windows), path = "extensions_linux.rs")]
+mod extensions;
 mod fatal;
 mod file_checks;
 mod forgotten;
@@ -25,9 +30,12 @@ mod grouping;
 mod handover;
 mod helper;
 mod importing;
+#[cfg(not(windows))]
+mod kept_cookies;
 mod kept_groups;
 mod layout;
 mod lifecycle;
+mod linking;
 mod menu;
 mod messengers;
 mod navigation;
@@ -45,8 +53,10 @@ mod proxy_check;
 mod quarantine;
 mod questions;
 mod queue;
+mod reading;
 mod sandbox;
 mod sealing;
+mod session;
 mod shades;
 mod shortage;
 mod shortcuts;
@@ -55,11 +65,13 @@ mod sleep;
 mod sleeping;
 mod start;
 mod state;
+mod staying;
 mod steering;
 mod tab;
 mod tab_actions;
 mod tabs;
 mod tidying;
+mod timers;
 mod updating;
 mod veil;
 mod visits;
@@ -114,6 +126,8 @@ pub struct StartOptions {
     pub memory_file: Option<PathBuf>,
     /// Stands for the folders where the other browsers keep their data.
     pub browsers_dir: Option<PathBuf>,
+    /// Stands for the page of Windows where the person chooses their browser: see `default_browser.rs`.
+    pub default_browser: Option<PathBuf>,
     /// Where the times of the steps of the start are written.
     pub timeline: Option<PathBuf>,
 }
@@ -129,6 +143,11 @@ struct Paths {
     /// Copies of the files of another browser.
     import: PathBuf,
     groups: PathBuf,
+    /// A folder for each extension, with one for each version.
+    extensions: PathBuf,
+    session: PathBuf,
+    #[cfg(not(windows))]
+    cookies: PathBuf,
     private: private::PrivatePaths,
 }
 
@@ -154,9 +173,12 @@ pub struct App {
     /// The bars that Brume draws itself. The interface above is then only there when it is needed.
     native: Option<bars::Native>,
     blocker: Blocker,
+    extensions: extensions::Extensions,
     proxy: ProxyState,
     tabs: tabs::Tabs,
     downloads: downloads::Downloads,
+    capture: Option<capture::Capture>,
+    captures: u32,
     is_sandbox_open: bool,
     questions: questions::Questions,
     /// `None` while it is loading, or if Windows refuses to read it.
@@ -164,6 +186,12 @@ pub struct App {
     private_failed: bool,
     /// `None` while they are loading, or if they cannot be read.
     kept_groups: Option<Vec<kept_groups::KeptGroup>>,
+    /// `None` until the file of the last one is read.
+    session: Option<session::Session>,
+    staying: staying::Staying,
+    #[cfg(not(windows))]
+    cookies: kept_cookies::KeptCookies,
+    default_browser: default_browser::DefaultBrowser,
     /// The loose tabs that were there when the user refused to make groups of them.
     loose_refused: usize,
     /// Changes with the vault.

@@ -84,6 +84,19 @@ impl Desk {
         settle();
     }
 
+    /// Slowly: the engine wants to see the mouse move before it takes a link.
+    pub fn drag(&self, from: (u32, u32), to: (u32, u32)) {
+        let (x, y) = (from.0.to_string(), from.1.to_string());
+        self.act(&["mousemove", &x, &y, "sleep", "0.2", "mousedown", "1"]);
+        for step in 1..=12 {
+            let at = |from: u32, to: u32| ((from * (12 - step) + to * step) / 12).to_string();
+            let (x, y) = (at(from.0, to.0), at(from.1, to.1));
+            self.act(&["mousemove", &x, &y, "sleep", "0.05"]);
+        }
+        self.act(&["sleep", "0.4", "mouseup", "1"]);
+        settle();
+    }
+
     pub fn point(&self, x: u32, y: u32) {
         self.act(&["mousemove", &x.to_string(), &y.to_string()]);
         thread::sleep(GESTURE);

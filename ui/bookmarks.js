@@ -1,5 +1,6 @@
-// The bookmarks under their button, for who wants it in the bar.
+// The bookmarks, next to the button that opens them.
 
+import { view } from "./bridge.js";
 import { h } from "./dom.js";
 import { t } from "./i18n.js";
 import { bookmarkLink } from "./newtab.js";
@@ -10,7 +11,7 @@ export function bookmarksPanel() {
   const label = t("newtab.bookmarks");
   const groups = [...folders()].filter(([, items]) => items.length);
   return popover(
-    { anchor: "bookmarks-button", label, class: "bookmarks-panel", onclick: (event) => event.target.closest("a") && closePanel() },
+    { anchor: view.panel.anchor ?? "bookmarks-button", label, class: "bookmarks-panel", onclick: (event) => event.target.closest("a") && closePanel() },
     h("h2", {}, label),
     groups.length === 0 && h("p", {}, t("bookmark.empty")),
     groups.map(([folder, items]) =>

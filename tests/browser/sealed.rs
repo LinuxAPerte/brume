@@ -17,8 +17,8 @@ use crate::{
     server::{Answer::*, Site},
 };
 
-use visitor::{ALLOW, allow};
-pub use visitor::{EMAIL, page, received, stopped, type_in};
+use visitor::ALLOW;
+pub use visitor::{EMAIL, allow, page, received, stopped, type_in};
 
 #[test]
 fn a_text_does_not_leave_before_the_user_sends_it() {
@@ -77,7 +77,7 @@ fn a_text_does_not_leave_before_the_user_sends_it() {
     let requests = other.requests();
     let sent = requests.iter().find(|request| request.path == "/sent");
     assert_eq!(sent.unwrap().body, EMAIL.as_bytes());
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]
@@ -107,7 +107,7 @@ fn a_service_worker_is_held_too() {
     assert_eq!(received(&other), [""; 0]);
     view.click("#send");
     wait_until("the worker speaks", || other.count("/worker") == 1);
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]
@@ -136,7 +136,7 @@ fn an_address_is_sealed_from_its_start() {
         texts,
         ["c", "co", "con", "cont", "conta"].map(str::as_bytes)
     );
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]
@@ -199,7 +199,7 @@ fn ordinary_pages_still_work() {
     wait_until("the bank is asked", || bank.count("/bank") == 1);
     assert_eq!(bank.requests()[0].body, b"4242424242424242");
     assert_eq!(browser.get("S.page.sealed"), json!([]));
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]
@@ -227,7 +227,7 @@ fn the_user_has_the_last_word() {
     assert_eq!(received(&other), [""; 0]);
     view.call("Input.insertText", json!({ "text": "x" }));
     wait_until("the site is allowed", || other.count("/raw") == 1);
-    browser.close();
+    browser.close_with_a_text();
 
     // The switch of the blocker for one site also turns this off.
     let profile = Profile::new("", json!({ "unblockedSites": ["127.0.0.1"] }));
@@ -236,7 +236,7 @@ fn the_user_has_the_last_word() {
     type_in(&browser.open(&address), "#field", EMAIL);
     wait_until("nothing is held", || other.count("/raw") > 1);
     assert_eq!(browser.get("S.page.sealed"), json!([]));
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]
@@ -273,7 +273,7 @@ fn an_answer_also_counts_for_what_is_being_read() {
     }
     wait_until("the site is allowed", || other.count("/late") > 0);
     assert_eq!(browser.get("S.page.sealed"), json!([]));
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]
@@ -302,7 +302,7 @@ fn only_the_site_on_screen_is_allowed() {
     browser.until("S.page.sealed[0].count > 2");
     let hosts = other.requests().into_iter().map(|request| request.host);
     assert!(hosts.into_iter().all(|host| host.starts_with("localhost:")));
-    browser.close();
+    browser.close_with_a_text();
 }
 
 /// A site that asks for an address first must not get the password with the same answer.
@@ -332,7 +332,7 @@ fn the_answer_is_only_for_what_the_notice_names() {
     view.eval("both().then(() => 0)");
     assert_eq!(stopped(&browser), json!(["localhost", "password"]));
     assert_eq!(other.count("/both"), 0);
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]
@@ -362,7 +362,7 @@ fn a_password_that_starts_like_a_word_blames_nobody() {
     view.eval("post('/late', first.value).then(() => 0)");
     stopped(&browser);
     assert_eq!(received(&other), [""; 0]);
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]
@@ -440,7 +440,7 @@ fn a_large_file_arrives_whole() {
             + 4;
         assert!(form[start..start + content.len()] == content);
     }
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]
@@ -471,5 +471,5 @@ fn a_page_cannot_slow_the_browser_with_its_messages() {
     }
     let longest = waits.iter().max().expect("the messages are long to read");
     assert!(*longest < Duration::from_secs(2), "{longest:?}");
-    browser.close();
+    browser.close_with_a_text();
 }

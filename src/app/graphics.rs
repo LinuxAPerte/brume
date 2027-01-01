@@ -19,6 +19,8 @@ const SHORT_INTERVAL: Duration = Duration::from_secs(60);
 const SETTLED: Duration = Duration::from_secs(20);
 /// Milliseconds without a key or a move of the mouse in the page.
 const QUIET: f64 = 5000.0;
+/// Time without a gesture in the interface, which says them at most every two seconds.
+const HANDS_OFF: Duration = Duration::from_secs(7);
 /// Time before the pages are asked again, when one of them was in the way.
 const AGAIN: Duration = Duration::from_secs(60);
 /// Time left to the pages to answer.
@@ -37,6 +39,8 @@ pub struct Graphics {
     most: usize,
     /// When a page arrived.
     changed: Option<Instant>,
+    /// The last gesture in the interface.
+    touched: Option<Instant>,
     cover: Option<Cover>,
 }
 
@@ -44,6 +48,14 @@ impl Graphics {
     /// A short load can happen between two looks at the tabs.
     pub fn page_arrives(&mut self) {
         self.changed = Some(Instant::now());
+    }
+
+    pub fn touch(&mut self) {
+        self.touched = Some(Instant::now());
+    }
+
+    fn is_in_use(&self) -> bool {
+        self.touched.is_some_and(|time| time.elapsed() < HANDS_OFF)
     }
 
     fn count(&mut self, pages: usize) {
@@ -103,7 +115,10 @@ impl App {
 
     /// The picture would show what the veil hides, or cover what the user is doing.
     fn may_cover(&self) -> bool {
-        !self.veil.is_drawn() && !self.layout.overlay && !self.layout.is_typing
+        !self.veil.is_drawn()
+            && !self.layout.overlay
+            && !self.layout.is_typing
+            && !self.graphics.is_in_use()
     }
 
     fn can_renew_graphics(&mut self) -> bool {

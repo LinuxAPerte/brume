@@ -3,6 +3,7 @@
 mod browsers;
 mod chromium;
 mod cookie_rules;
+pub mod extensions;
 mod firefox;
 pub mod journal;
 pub mod passwords;
@@ -82,9 +83,12 @@ pub struct Cookie {
 #[derive(Default)]
 pub struct Found {
     pub bookmarks: Vec<Bookmark>,
+    /// Some of them were in the bar of the other browser.
+    pub has_bar: bool,
     pub visits: Vec<Visit>,
     /// `None` when the browser protects them.
     pub cookies: Option<Vec<Cookie>>,
+    pub extensions: Vec<extensions::Extension>,
 }
 
 /// Bookmarks found in a file. Every browser goes through here, so none can give more than the limits.

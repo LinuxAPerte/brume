@@ -85,14 +85,14 @@ function permissionList() {
 }
 
 export function siteLists() {
-  const { keptSites, unblockedSites, httpSites, turboSites, veiledSites } = state.settings;
+  const { canKeep, keptSites, unblockedSites, httpSites, turboSites, veiledSites } = state.settings;
   return [
-    // The engine of Linux keeps nothing on the disk, and shared screens show the whole window.
-    !isLinux() && siteList("kept", keptSites),
+    permissionList(),
+    canKeep && siteList("kept", keptSites),
     siteList("unblocked", unblockedSites),
     siteList("http", httpSites),
     !isLinux() && siteList("turbo", turboSites),
+    // On Linux, shared screens show the whole window.
     !isLinux() && siteList("veiled", veiledSites),
-    permissionList(),
   ];
 }

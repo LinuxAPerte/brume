@@ -258,7 +258,10 @@ impl Shared {
             return wait_for_end(stream);
         }
         let file_path = path.split('?').next().unwrap_or_default();
-        match self.answers.get(file_path) {
+        let mut answers = self.answers.iter();
+        // An answer can be for some parameters only.
+        let precise = answers.find(|(start, _)| start.contains('?') && path.starts_with(*start));
+        match precise.map(|it| it.1).or(self.answers.get(file_path)) {
             Some(Answer::Locked(page, refusal)) => {
                 if headers
                     .get("authorization")
@@ -359,6 +362,14 @@ impl Shared {
                         stream.write_all(&content)
                     }
                 }
+            }
+            Some(Answer::Successive(contents)) => {
+                let requests = self.requests.lock().unwrap();
+                let count = requests.iter().filter(|asked| asked.path == path).count();
+                drop(requests);
+                let content = contents[count.min(contents.len()) - 1];
+                send_file_header(stream, content.len())?;
+                stream.write_all(content)
             }
             Some(Answer::Bytes(content)) => {
                 send_file_header(stream, content.len())?;

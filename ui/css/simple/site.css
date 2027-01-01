@@ -1,0 +1,101 @@
+/* This page: what changes it is in tiles, the rest in lines. */
+
+:root[data-style="simple"] {
+  .site-panel {
+    --wide: 396px;
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 18px 16px 14px;
+
+    > * {
+      grid-column: 1 / -1;
+    }
+
+    > h2 {
+      padding: 0 6px;
+    }
+
+    > .state-line {
+      padding: 0 6px 6px;
+    }
+
+    .option {
+      position: relative;
+      align-items: center;
+      min-height: 0;
+      padding: 12px 8px 2px;
+      border-top: 0.5px solid var(--line);
+    }
+
+    .option-text > :first-child {
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .option:has(#site-blocker, #site-turbo, #site-veil) {
+      display: grid;
+      align-content: start;
+      min-height: 112px;
+      padding: 46px 15px 13px;
+      border: 0;
+      border-radius: var(--radius-large);
+      background: var(--hover);
+      grid-column: auto;
+
+      .option-text p {
+        margin-top: 1px;
+        font-size: 12.75px;
+        line-height: 17px;
+      }
+
+      .switch {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+      }
+
+      /* The whole tile answers. */
+      label::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+      }
+    }
+
+    .option:has(:is(#site-blocker, #site-turbo, #site-veil):checked) {
+      background: var(--lamp-fill);
+      color: var(--on-lamp);
+
+      p {
+        color: inherit;
+      }
+
+      .switch {
+        background: color-mix(in srgb, var(--on-lamp) 28%, transparent);
+      }
+    }
+
+    /* Alone in its size: the two others share a line. */
+    .option:has(#site-blocker) {
+      min-height: 0;
+      padding: 15px 70px 15px 15px;
+      grid-column: 1 / -1;
+    }
+
+    .blocked-hosts {
+      order: 1;
+    }
+
+    .option:not(:has(#site-blocker, #site-turbo, #site-veil)),
+    .permission-list {
+      order: 2;
+    }
+
+    .permission-list {
+      padding: 12px 8px 2px;
+      border-top: 0.5px solid var(--line);
+    }
+  }
+}

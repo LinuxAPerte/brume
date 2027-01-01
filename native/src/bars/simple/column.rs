@@ -242,7 +242,7 @@ fn footer(pen: &mut Pen<'_>, foot: Area, is_narrow: bool) {
         pen,
         Id::Column(Column::Reopen),
         area,
-        &symbols::CLOCK,
+        &symbols::ARROW_COUNTER_CLOCKWISE,
         name,
         reopen,
     );

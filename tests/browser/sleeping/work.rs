@@ -289,5 +289,5 @@ fn the_work_of_the_user_is_never_lost() {
         assert_eq!(page.eval(proof), true, "{title}");
         assert_eq!(work.count(&format!("/{title}")), 1, "{title}");
     }
-    browser.close();
+    browser.close_with_a_text();
 }

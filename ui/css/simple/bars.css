@@ -1,0 +1,186 @@
+/* The buttons at the top live in capsules of glass, one for each group, and the address in the largest one. */
+
+:root[data-style="simple"] {
+  .toolbar {
+    padding-left: 12px;
+  }
+
+  .is-horizontal .toolbar {
+    height: 60px;
+    padding-right: 12px;
+  }
+
+  .toolbar > .icon-button,
+  .toolbar-group:has(.forward-button)::before,
+  .toolbar .forward-button + .icon-button,
+  .toolbar-group:not(:has(.forward-button)),
+  .address-box {
+    border-radius: var(--pill);
+    background: var(--glass);
+    box-shadow: var(--float);
+  }
+
+  .toolbar .toolbar-group {
+    position: relative;
+    isolation: isolate;
+    gap: 0;
+    height: 40px;
+    margin: 0;
+    padding: 0 3px;
+  }
+
+  .toolbar .toolbar-group .icon-button {
+    width: 40px;
+    height: 34px;
+  }
+
+  /* The arrows share a capsule, and what follows them has its own. */
+  .toolbar .toolbar-group:has(.forward-button) {
+    margin-right: 14px;
+    padding-right: 0;
+  }
+
+  .toolbar-group:has(.forward-button)::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 56px 0 0;
+    content: "";
+  }
+
+  .toolbar > .icon-button,
+  .toolbar .toolbar-group .forward-button + .icon-button {
+    width: 46px;
+    height: 40px;
+  }
+
+  .toolbar .toolbar-group .forward-button + .icon-button {
+    margin-left: 13px;
+  }
+
+  .toolbar :is(.column-button, .forward-button + .icon-button):hover:not(:disabled) {
+    background: linear-gradient(var(--hover), var(--hover)), var(--glass);
+  }
+
+  .toolbar .icon-button:disabled {
+    opacity: 1;
+    color: color-mix(in srgb, var(--ink) 34%, transparent);
+  }
+
+  .toolbar .downloads-button .progress {
+    left: 10px;
+    bottom: 4px;
+  }
+
+  .is-vertical > .toolbar .column-button {
+    margin-right: 10px;
+  }
+
+  /* The buttons of the page start where it does. */
+  .is-vertical > .toolbar:has(+ .sidebar:not(.is-collapsed)) .column-button {
+    margin-right: calc(var(--column) + 4px - 12px - 46px);
+  }
+
+  .address-box {
+    --ink-soft: light-dark(#4b5162, #bcc3d1);
+
+    height: 42px;
+    padding: 0 5px 0 8px;
+    transition: none;
+  }
+
+  .address-box:hover {
+    background: linear-gradient(var(--hover), var(--hover)), var(--glass);
+  }
+
+  .address-box:has(.field-text:focus) {
+    background: var(--surface);
+  }
+
+  .address-box .field-text,
+  .address-box .readable {
+    font-size: 14px;
+  }
+
+  .readable strong {
+    font-weight: 600;
+  }
+
+  .address .icon-button,
+  .site-button,
+  .chip {
+    height: 32px;
+  }
+
+  .address .icon-button {
+    width: 32px;
+    margin-right: 0;
+  }
+
+  /* How many trackers were stopped. */
+  .chip {
+    margin-right: 4px;
+    padding: 0 11px 0 9px;
+    gap: 6px;
+    background: color-mix(in srgb, var(--lamp-fill) 13%, transparent);
+    color: var(--lamp-on-glass);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  .chip:hover,
+  .chip[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--lamp-fill) 20%, transparent);
+    color: var(--lamp-on-glass);
+  }
+
+  .chip.is-off {
+    background: color-mix(in srgb, var(--danger) 13%, transparent);
+    color: var(--danger);
+  }
+
+  /* The mouse can go up to the corner of the window. What it shows is a capsule. */
+  .toolbar .window-controls,
+  .tab-strip .window-controls {
+    align-self: stretch;
+    height: 100%;
+    margin-left: 4px;
+  }
+
+  .window-control {
+    position: relative;
+    isolation: isolate;
+    width: 42px;
+  }
+
+  .window-control.is-close {
+    width: 48px;
+    padding-right: 6px;
+  }
+
+  .window-control:is(:hover, :active) {
+    background: none;
+  }
+
+  .window-control::before {
+    position: absolute;
+    z-index: -1;
+    top: calc(50% - 16px);
+    left: 1px;
+    width: 40px;
+    height: 32px;
+    border-radius: var(--pill);
+    content: "";
+  }
+
+  .window-control:hover::before {
+    background: var(--hover);
+  }
+
+  .window-control:active::before {
+    background: var(--press);
+  }
+
+  .window-control.is-close:is(:hover, :active)::before {
+    background: #c42b1c;
+  }
+}

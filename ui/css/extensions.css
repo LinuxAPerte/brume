@@ -1,0 +1,342 @@
+/* The extensions: the card that adds one, their list in the bar, their page in the settings. */
+
+.extension-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.add-extension-button.button {
+  flex: none;
+  height: 28px;
+  margin: 0 4px;
+  padding: 0 10px;
+  color: var(--lamp);
+  white-space: nowrap;
+}
+
+/* The card */
+
+.extension-card {
+  align-items: center;
+  text-align: center;
+
+  > .icon,
+  > .extension-icon {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    margin-top: 8px;
+  }
+
+  > .icon {
+    padding: 8px;
+    color: var(--ink-soft);
+  }
+
+  > progress,
+  > .form-actions,
+  > .extension-rights {
+    align-self: stretch;
+  }
+
+  /* The answers stay in reach under a long list. */
+  > .extension-rights {
+    flex: 0 1 auto;
+    min-height: 120px;
+    overflow-y: auto;
+  }
+
+  > .form-actions {
+    margin-top: 4px;
+  }
+
+  > .form-actions .button {
+    flex: 1;
+  }
+}
+
+.extension-origin {
+  margin: -8px 0 0;
+  color: var(--ink-soft);
+}
+
+.extension-rights {
+  flex: none;
+  margin: 0;
+  padding: 0 14px;
+  border: var(--border);
+  border-radius: var(--radius-large);
+  background: var(--inside);
+  list-style: none;
+  text-align: start;
+
+  li {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 10px 0;
+  }
+
+  li + li {
+    border-top: var(--border);
+  }
+
+  .icon {
+    flex: none;
+  }
+
+  .is-strong > .icon {
+    color: var(--danger);
+  }
+
+  b,
+  small {
+    display: block;
+  }
+
+  b {
+    font-weight: 620;
+  }
+
+  small {
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.extension-proof {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0 14px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: start;
+
+  .icon {
+    flex: none;
+  }
+
+  &.is-warning .icon {
+    color: var(--danger);
+  }
+}
+
+/* The end of an import */
+
+.import-extensions {
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 18px;
+  }
+
+  li + li {
+    border-top: var(--border);
+  }
+
+  span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    color: var(--ink-soft);
+  }
+}
+
+/* The list of the bar */
+
+.extensions-panel.popover {
+  --wide: 320px;
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .menu-item {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .menu-item small {
+    margin-inline-start: auto;
+    color: var(--ink-soft);
+  }
+
+  .is-off .extension-icon {
+    opacity: 0.45;
+  }
+
+  .is-on {
+    color: var(--lamp);
+  }
+}
+
+/* The small window: the view of the extension goes above the empty place. */
+
+.extension-window.popover {
+  right: max(8px, min(var(--end), 100vw - var(--width) - 26px));
+  width: auto;
+  max-width: none;
+  padding: 8px;
+  overflow: hidden;
+}
+
+#extension-page {
+  width: var(--width);
+  max-width: calc(100vw - 32px);
+  height: var(--height);
+  max-height: calc(100vh - var(--top, 80px) - 40px);
+}
+
+/* The page of the settings */
+
+.extensions-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.extension-line {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 12px 18px;
+
+  > :is(.extension-icon, .icon) {
+    width: 32px;
+    height: 32px;
+  }
+
+  p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 13px;
+
+    &.is-warning {
+      color: var(--danger);
+    }
+  }
+}
+
+.extension-line + .extension-line {
+  border-top: var(--border);
+}
+
+.extension-actions,
+.extension-waiting,
+.extension-line > .extension-rights {
+  grid-column: 2 / 4;
+}
+
+.extension-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.extension-line .extension-waiting {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 4px;
+  color: var(--ink);
+
+  .button {
+    flex: none;
+  }
+}
+
+.extension-form {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 14px 18px 16px;
+
+  label {
+    font-weight: 620;
+  }
+
+  p {
+    margin: 0;
+    color: var(--ink-soft);
+  }
+
+  .field-row {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.extensions-empty {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 28px 24px 12px;
+  text-align: center;
+
+  .icon {
+    width: 48px;
+    height: 48px;
+    color: var(--lamp);
+  }
+
+  p {
+    max-width: 46ch;
+    margin: 0;
+    color: var(--ink-soft);
+  }
+}
+
+:root[data-style="simple"] {
+
+  .extension-rights .badge {
+    --badge: #4c7dff;
+  }
+
+  .extension-rights .is-strong .badge {
+    --badge: #f2701d;
+  }
+
+  .extension-card > .extension-icon {
+    border-radius: var(--radius);
+  }
+
+  .extension-window.popover {
+    padding: 8px;
+  }
+
+  :is([data-badge="extensions"], .is-extensions) {
+    --badge: #6a4be0;
+  }
+}

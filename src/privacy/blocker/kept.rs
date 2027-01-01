@@ -32,9 +32,9 @@ fn cosmetics_file(blocker: &Path) -> PathBuf {
     blocker.join("cosmetics.bin")
 }
 
-/// Fingerprint of the lists and of the program that reads them. `None` when the program cannot be told from another
-/// version of itself.
-pub fn source_of(lists: &[String]) -> Option<String> {
+/// Fingerprint of the files of the lists and of the program that reads them. `None` when one cannot be read, or when the
+/// program cannot be told from another version of itself.
+pub fn source_of(lists: &[PathBuf]) -> Option<String> {
     let program = fs::metadata(std::env::current_exe().ok()?).ok()?;
     let built = program.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
     let mut source = format!(
@@ -44,7 +44,8 @@ pub fn source_of(lists: &[String]) -> Option<String> {
         built.as_nanos()
     );
     for list in lists {
-        source.push_str(&format!(" {}", sha256(list.as_bytes()).ok()?));
+        let print = fs::File::open(list).and_then(sha256).ok()?;
+        source.extend([" ", &print]);
     }
     sha256(source.as_bytes()).ok()
 }
@@ -113,10 +114,11 @@ mod tests {
         let rules = extension_folder(&blocker).join("rules.json");
         let css = |cosmetics: &Cosmetics| {
             let names = ["advert", "kept"].map(str::to_owned);
-            cosmetics.css_for("https://site.example/", &names, &[])
+            let mut page = cosmetics.page("https://site.example/");
+            cosmetics.css_for(&mut page, &names, &[])
         };
         let kept = || {
-            let source = source_of(&lists::load(&blocker).0).unwrap();
+            let source = source_of(&lists::files(&blocker)).unwrap();
             read(&blocker, &rules, &source).map(|(cosmetics, stats)| (css(&cosmetics), stats))
         };
         assert!(kept().is_none());

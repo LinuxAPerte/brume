@@ -36,12 +36,13 @@ export function closePanel() {
 export function backdrop(onclose, { isDim = false, ofPage = false, key = "backdrop" } = {}) {
   const page = document.getElementById("content")?.getBoundingClientRect();
   const [top, start] = ofPage && page ? [page.top, page.left] : [0, 0];
+  const { clientWidth, clientHeight } = document.documentElement;
   return h("div", {
     class: `backdrop ${isDim ? "is-dim" : ""}`,
     vars: {
       "--top": `${top}px`,
       "--start": `${start}px`,
-      "--page": page && `${page.left}px ${page.top}px / ${page.width}px ${page.height}px`,
+      "--page": page && `${page.top - top}px ${clientWidth - page.right}px ${clientHeight - page.bottom}px ${page.left - start}px`,
     },
     key,
     onpointerdown: onclose,
@@ -75,28 +76,32 @@ export function keepFocus(onclose) {
 const FOCUSABLE = "button:not(:disabled), input:not(:disabled), a[href], select, [tabindex='0']";
 
 /**
- * Panel under the element `anchor`, aligned with its `start` or its `end`. Without this element, or when the full screen
- * hides it, the panel is in the middle of the page.
+ * Panel under the element `anchor`, aligned with its `start` or its `end`, or above it at the bottom of the window. Without this
+ * element, or when the full screen hides it, the panel is in the middle of the page.
  */
 export function popover(
-  { anchor, align = "end", label, onclose = closePanel, onoutside = onclose, ofPage, ...props },
+  { anchor, align = "end", label, onclose = closePanel, onoutside = onclose, ofPage, vars, ...props },
   ...content
 ) {
   const button = document.getElementById(anchor);
   const isSeen = button?.getClientRects().length > 0;
   const box = isSeen && (button.closest(".address-box") ?? button).getBoundingClientRect();
-  const bar = button?.closest(".toolbar") ?? button;
+  const bar = button?.closest(".toolbar, .dock") ?? button;
   const width = document.documentElement.clientWidth;
   const page = document.getElementById("content").getBoundingClientRect();
-  const position = box
-    ? {
-        "--top": `${bar.getBoundingClientRect().bottom}px`,
-        "--start": align === "start" ? `${box.left}px` : "auto",
-        "--end": align === "end" ? `${width - box.right}px` : "auto",
-      }
-    : { "--middle": `${page.left + page.width / 2}px` };
+  const place = bar?.getBoundingClientRect();
+  const isRaised = isSeen && box.top > innerHeight / 2;
+  let position = { "--middle": `${page.left + page.width / 2}px` };
+  if (isRaised) position = { "--start": `${place.left}px`, "--bottom": `${innerHeight - place.top + 8}px` };
+  else if (box) {
+    position = {
+      "--top": `${place.bottom}px`,
+      "--start": align === "start" ? `${box.left}px` : "auto",
+      "--end": align === "end" ? `${width - box.right}px` : "auto",
+    };
+  }
   return [
-    backdrop(onoutside, { ofPage }),
+    backdrop(onoutside, { ofPage, isDim: !box }),
     h(
       "section",
       {
@@ -105,10 +110,10 @@ export function popover(
         tabindex: "-1",
         autofocus: !ofPage || mayTakeKeyboard(),
         key: `panel-${label}`,
-        vars: position,
+        vars: { ...position, ...vars },
         onkeydown: keepFocus(onclose),
         ...props,
-        class: `popover ${box ? "" : "is-centred"} ${props.class ?? ""}`,
+        class: `popover ${isRaised ? "is-raised" : box ? "" : "is-centred"} ${props.class ?? ""}`,
       },
       content,
     ),

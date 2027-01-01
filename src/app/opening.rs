@@ -21,6 +21,10 @@ pub enum Problem {
     Blocked {
         address: String,
     },
+    /// The page pretends to be another one.
+    Phishing {
+        address: String,
+    },
 }
 
 /// What the view must do as soon as it exists.

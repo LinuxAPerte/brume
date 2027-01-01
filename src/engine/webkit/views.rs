@@ -10,7 +10,7 @@ use gtk::gio;
 use serde_json::json;
 use webkit::prelude::*;
 
-use super::{downloads::Files, filters::Applied, view::WORLD};
+use super::{downloads::Files, extensions::Own, filters::Applied, view::WORLD};
 use crate::engine::ViewClient;
 
 /// Time that the scripts of a page can take to let the engine follow a press.
@@ -35,6 +35,12 @@ pub(super) struct Page {
     pub is_written: Cell<bool>,
     /// The user did something in one of its frames, which would not come back with the page.
     pub is_unique: Cell<bool>,
+    /// The extensions know it: it is not in a bubble.
+    pub has_extensions: Cell<bool>,
+    /// The extension whose own page the browser opened here.
+    pub own: RefCell<Option<Own>>,
+    /// Addresses of the documents that the engine received since this page arrived, those of its frames.
+    pub documents: RefCell<Vec<String>>,
     /// Address of the page on screen, even while the engine already gives the next one.
     pub shown: RefCell<String>,
     pub files: Rc<Files>,
@@ -59,6 +65,9 @@ impl Page {
             applied: Cell::default(),
             is_written: Cell::default(),
             is_unique: Cell::default(),
+            has_extensions: Cell::default(),
+            own: RefCell::default(),
+            documents: RefCell::default(),
             shown: RefCell::default(),
             files: Rc::default(),
             pressed: Cell::default(),
@@ -71,6 +80,13 @@ impl Page {
     /// Address of the page on screen: the one of who speaks. The engine can already give the next one.
     pub fn address(&self) -> String {
         self.shown.borrow().clone()
+    }
+
+    /// Whether the engine received this document for the page or for one of its frames.
+    pub fn has_opened(&self, address: &str) -> bool {
+        let whole = |address: &str| address.split('#').next().unwrap_or_default().to_owned();
+        let documents = self.documents.borrow();
+        documents.iter().any(|known| whole(known) == whole(address))
     }
 
     /// The engine knows that the visit comes from the page, and `options` are the other values of `function`.

@@ -39,16 +39,16 @@ const FORM: &str = "<title>F</title><input id=field type=email><script>
 
 const PARTS: &[&str] = &["/fetch", "/frame", "/image", "/socket", "/worker"];
 
-struct Network {
+pub struct Network {
     /// Must never see anything.
-    direct: Site,
+    pub direct: Site,
     /// Where the proxy leads.
-    behind: Site,
-    proxy: Proxy,
+    pub behind: Site,
+    pub proxy: Proxy,
 }
 
 impl Network {
-    fn new() -> Self {
+    pub fn new() -> Self {
         let answers = [
             ("/p", Page(PAGE)),
             ("/form", Page(FORM)),
@@ -70,7 +70,7 @@ impl Network {
         }
     }
 
-    fn settings(&self) -> Value {
+    pub fn settings(&self) -> Value {
         let mut settings = self.proxy.settings();
         // No local server has a certificate that the engine trusts.
         settings["httpsOnly"] = json!(false);
@@ -164,7 +164,7 @@ fn what_is_held_back_never_goes_around_the_proxy() {
     page.eval("post('/fetch', 'again').then(() => 0)");
     assert_eq!(network.behind.connections(), 0);
     assert_eq!(network.direct.connections(), 0);
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]

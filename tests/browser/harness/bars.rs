@@ -91,6 +91,12 @@ pub fn command(name: &str, data: Value) -> Value {
 }
 
 impl Browser<'_> {
+    /// Says what the system would say.
+    #[track_caller]
+    pub fn tell(&self, news: &str) {
+        self.channel().ask(json!({ "tell": news }));
+    }
+
     pub fn is_native(&self) -> bool {
         self.channel.is_some()
     }

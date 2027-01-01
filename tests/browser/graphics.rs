@@ -153,6 +153,29 @@ fn the_graphics_process_is_renewed_soon_after_the_pages_have_left() {
 }
 
 #[test]
+fn the_graphics_process_waits_for_who_uses_the_settings() {
+    let site = Site::start(&[("/layers", Page(LAYERS))]);
+    let profile = Profile::new("", json!({}));
+    let browser = profile.start_with(&KEPT);
+    browser.open(&site.url("/layers"));
+    wait_until("the page is drawn", || is_green(browser.color(0.6, 0.6)));
+    browser.run("settings");
+    browser.until("document.querySelector('.settings-head h1')");
+    let interface = browser.interface();
+    let first = browser.graphics_process();
+    let start = Instant::now();
+    while start.elapsed() < LONG_ENOUGH + Duration::from_secs(10) {
+        interface.click(".settings-head h1");
+        assert_eq!(browser.graphics_process(), first, "{:?}", start.elapsed());
+        thread::sleep(Duration::from_secs(1));
+    }
+    wait_until("the process is replaced", || {
+        browser.graphics_process() != first
+    });
+    browser.close();
+}
+
+#[test]
 fn the_veil_takes_the_picture_away() {
     let site = Site::start(&[
         ("/layers", Page(LAYERS)),

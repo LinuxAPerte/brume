@@ -23,7 +23,7 @@ function permissionPrompt({ id, origin, permission }) {
       ofPage: true,
       onclose: () => send("dismiss-permission", { id }),
     },
-    h("div", { class: "fact" }, icon(PERMISSIONS[permission]), h("p", {}, t(`ask.${permission}`, { site }))),
+    h("div", { class: "state-line" }, icon(PERMISSIONS[permission]), h("p", {}, t(`ask.${permission}`, { site }))),
     h(
       "label",
       { class: "check" },
@@ -43,17 +43,20 @@ function permissionPrompt({ id, origin, permission }) {
   );
 }
 
-function leavingPrompt({ count }) {
+function leavingPrompt({ count, texts, isUnasked }) {
   const answer = (leave) => () => send("answer-leaving", { leave });
+  const stay = count > 0 ? t("leaving.stay", { count }) : t(texts > 0 ? "leaving.write" : "leaving.remain");
   return popover(
     { anchor: null, label: t("leaving.title"), class: "prompt is-centred", onclose: answer(false) },
     h("h2", {}, t("leaving.title")),
-    h("p", {}, t("leaving.text", { count })),
+    isUnasked && h("p", {}, t("leaving.unasked")),
+    count > 0 && h("p", {}, t("leaving.text", { count })),
+    texts > 0 && h("p", {}, t("leaving.typed", { count: texts })),
     h(
       "div",
       { class: "form-actions" },
       button(t("leaving.leave"), answer(true)),
-      button(t("leaving.stay", { count }), answer(false), { class: "button is-primary", autofocus: true }),
+      button(stay, answer(false), { class: "button is-primary", autofocus: true }),
     ),
   );
 }

@@ -1,0 +1,213 @@
+/* The simple style is made of glass. Behind it, the window has one still picture: a pale sky, and the hills in the mist, which are
+   already blurred in `art/mist-day.webp` and only take the colour of the user. Nothing is blurred while the window is used. */
+
+:root[data-style="simple"] {
+  --bar: 62px;
+  /* Of the page, whose view is cut in the same way: see `PAGE_CORNER` in `src/app/layout.rs`. */
+  --page-corner: 20px;
+  /* From clear to tinted, as the user chose: see `applyLook`. */
+  --tinted: 1;
+
+  --sky: linear-gradient(light-dark(#eef2fa, #191e2b), light-dark(#e2e9f6, #0e1119));
+  --tall: 100vh;
+  /* The grey hills go over the dye, and the sky over both: by day it darkens where there is mist, by night it lightens. */
+  --hills: url("../../art/mist-day.webp");
+  --hills-start: -312px;
+  --dye: linear-gradient(
+    #ffffff 25%,
+    color-mix(in srgb, var(--lamp-fill) 16%, #ffffff) 80%,
+    color-mix(in srgb, var(--lamp-fill) 52%, #ffffff)
+  );
+  --over: multiply, screen, normal;
+
+  --glass-top: light-dark(
+    rgb(255 255 255 / calc(34% + 40% * var(--tinted))),
+    rgb(88 97 122 / calc(16% + 30% * var(--tinted)))
+  );
+  --glass-end: light-dark(
+    rgb(255 255 255 / calc(26% + 30% * var(--tinted))),
+    rgb(50 57 76 / calc(14% + 38% * var(--tinted)))
+  );
+  --glass: linear-gradient(var(--glass-top), var(--glass-end));
+  /* The colour of the user, written on glass that has some of it. */
+  --lamp-on-glass: light-dark(color-mix(in srgb, var(--lamp) 86%, #000000), color-mix(in srgb, var(--lamp) 52%, #ffffff));
+  /* By night a dark line around the glass would be read as a black stroke: its rim is enough. */
+  --edge: light-dark(rgb(24 32 70 / 15%), transparent);
+  --shine: light-dark(#ffffff, rgb(255 255 255 / 30%));
+  --rim: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 13%));
+  --soft-shade: light-dark(rgb(24 32 70 / 10%), rgb(0 0 0 / 30%));
+  --float: 0 0 0 0.5px var(--edge), 0 1px 2px var(--soft-shade), 0 6px 18px var(--soft-shade), inset 0 1px 0 -0.5px var(--shine),
+    inset 0 0 0 0.75px var(--rim);
+
+  /* What opens above a page, which cannot be blurred from here: full, or a large title would be read through it. */
+  --sheet: linear-gradient(light-dark(#ffffff, #323848), light-dark(#f6f8fd, #262b39));
+  --sheet-float: 0 0 0 0.5px var(--edge), 0 2px 8px var(--soft-shade), 0 24px 70px light-dark(rgb(8 12 30 / 28%), rgb(4 6 16 / 46%)),
+    inset 0 1px 0 -0.5px var(--shine), inset 0 0 0 0.75px var(--rim);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-style="simple"] {
+    --hills: url("../../art/mist-night.webp");
+    --dye: linear-gradient(
+      #000000 5%,
+      color-mix(in srgb, oklch(from var(--lamp-fill) 0.42 calc(c * 1.8) h) 62%, #000000) 62%,
+      oklch(from var(--lamp-fill) 0.38 calc(c * 1.4) h)
+    );
+    --over: screen, multiply, normal;
+  }
+}
+
+/* Without glass: the same shapes, full. `data-solid` comes from `ui/look.js`. */
+:root[data-style="simple"][data-solid] {
+  --glass-top: light-dark(#ffffff, #343a4a);
+  --glass-end: light-dark(#f7f9fd, #2b303e);
+}
+
+/* The window */
+
+:root[data-style="simple"] {
+  .toolbar,
+  .tab-strip {
+    background: var(--sky) 0 0 / 100% var(--tall) no-repeat;
+  }
+
+  .is-horizontal .toolbar {
+    background-position-y: calc(-18px - var(--tab-height));
+  }
+
+  .sidebar {
+    --ink-soft: light-dark(#4b5162, #aab1c1);
+    --lamp: var(--lamp-on-glass);
+
+    background:
+      var(--sky) 0 100% / 100% var(--tall) no-repeat,
+      var(--hills) var(--hills-start) 100% / 2560px 420px repeat-x,
+      var(--dye) 0 100% / 100% 420px no-repeat;
+    background-blend-mode: var(--over);
+  }
+
+  .frame:not(.is-bare) main {
+    --page-start: var(--column);
+
+    margin: 0 12px 12px 0;
+    border: 0;
+    border-radius: var(--page-corner);
+    box-shadow: none;
+  }
+
+  .frame.is-horizontal:not(.is-bare) main {
+    --page-start: 12px;
+
+    margin-left: 12px;
+  }
+
+  .frame.is-vertical:not(.is-bare):has(> .sidebar.is-collapsed) main {
+    --page-start: 68px;
+  }
+
+  main > * {
+    border-radius: inherit;
+  }
+
+  /* The same picture around the page, never behind it: it is seen through there when a menu is open. */
+  .frame:not(.is-bare) main::before {
+    --out: 60px;
+    --low: calc(100% - var(--out) + 12px);
+
+    position: absolute;
+    inset: calc(-1 * var(--out));
+    padding: var(--out);
+    border-radius: calc(var(--page-corner) + var(--out));
+    background:
+      var(--sky) 0 var(--low) / 100% var(--tall) no-repeat,
+      var(--hills) calc(var(--hills-start) + var(--out) - var(--page-start)) var(--low) / 2560px 420px repeat-x,
+      var(--dye) 0 var(--low) / 100% 420px no-repeat;
+    background-blend-mode: var(--over);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    content: "";
+    pointer-events: none;
+  }
+
+  .frame:not(.is-bare) main::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      0 0 0 0.5px light-dark(rgb(24 32 70 / 15%), rgb(255 255 255 / 10%)),
+      0 2px 6px light-dark(rgb(24 32 70 / 8%), rgb(0 0 0 / 14%));
+    content: "";
+    pointer-events: none;
+  }
+}
+
+/* A contrast theme of Windows takes away the shadows and every drawn colour: full shapes with a line around them. */
+@media (forced-colors: active) {
+  :root[data-style="simple"][data-solid] {
+    --glass: Canvas;
+    --sheet: Canvas;
+
+    .toolbar,
+    .tab-strip,
+    .sidebar,
+    .frame:not(.is-bare) main::before,
+    .coast {
+      background: Canvas;
+    }
+
+    .coast::before,
+    .coast::after {
+      content: none;
+    }
+
+    .menu,
+    .popover,
+    .palette,
+    .group-card,
+    .results,
+    .tab-look,
+    .update-card,
+    .toast {
+      border: 1px solid CanvasText;
+    }
+
+    .toolbar > .icon-button,
+    .toolbar-group:has(.forward-button)::before,
+    .toolbar .forward-button + .icon-button,
+    .toolbar-group:not(:has(.forward-button)),
+    .address-box,
+    .pin,
+    .dock,
+    .search-box,
+    .switch,
+    .favourites a::before,
+    main.is-page {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+
+    .tab.is-active,
+    .pin.is-active,
+    .home-card[aria-current="page"],
+    .dock [aria-current="page"],
+    .site-panel .option:has(:checked) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+
+    .switch:checked,
+    .switch:not(:checked)::before {
+      forced-color-adjust: none;
+      background: CanvasText !important;
+    }
+
+    .switch:checked::before {
+      forced-color-adjust: none;
+      background: Canvas !important;
+    }
+
+    /* The field shows its text again: only one of the two is written. */
+    .address-field .readable {
+      display: none;
+    }
+  }
+}

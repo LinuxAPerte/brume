@@ -3,6 +3,7 @@
 import { mayMove } from "./art.js";
 import { send, state } from "./bridge.js";
 import { remember } from "./leave.js";
+import { isSimple } from "./look.js";
 
 /** Pixels that the mouse can move while a tab is only being chosen. */
 const DRAG_DISTANCE = 5;
@@ -10,7 +11,7 @@ const DRAG_DISTANCE = 5;
 const FEW = 3;
 
 let held = null;
-let former = { order: "", layout: "", count: 0, places: new Map() };
+let former = { order: "", layout: "", pins: 0, count: 0, places: new Map() };
 let glides = [];
 
 const isVertical = () => state.settings.tabLayout === "vertical";
@@ -125,8 +126,11 @@ export function beforeTabs() {
   const isClosing = list.length < former.count && strip()?.matches(":hover");
   const isChanged = order !== former.order && layout === former.layout;
   if (isChanged) remember(document.querySelectorAll(`${BAR} [data-tab]`));
-  const mustGlide = isChanged && !isClosing && mayMove();
-  former = { order, layout, count: list.length, places: mustGlide ? places() : new Map() };
+  // At the top, a tab that is pinned becomes an icon: all the others go far, and the mouse must find them at once.
+  const pins = list.filter((tab) => tab.pin !== null).length;
+  const isShrinking = isSimple() && !isVertical() && pins !== former.pins;
+  const mustGlide = isChanged && !isClosing && !isShrinking && mayMove();
+  former = { order, layout, pins, count: list.length, places: mustGlide ? places() : new Map() };
 }
 
 /** Called once it is drawn: what changed its place comes from the former one. */

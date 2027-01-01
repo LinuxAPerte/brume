@@ -45,7 +45,7 @@ export function tabRow(tab) {
   return h(
     "div",
     {
-      class: `tab ${isActive ? "is-active" : ""} ${isAsleep(tab) ? "is-asleep" : ""}`,
+      class: `tab ${isActive ? "is-active" : ""} ${isAsleep(tab) ? "is-asleep" : ""} ${tab.pin === null ? "" : "is-pinned"}`,
       role: "tab",
       tabindex: isActive ? "0" : "-1",
       title: [title, tab.kind === "page" && !tab.veiled && tab.url, tab.gaveMemory && t("tab.gave-memory")]

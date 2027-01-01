@@ -46,6 +46,8 @@ fn a_tab_opened_behind_loads_before_it_is_chosen() {
         let browser = profile.start();
         let links = browser.open(&site.url("/links"));
         let size = "[innerWidth, innerHeight].join()";
+        // Before Brume says above the page that another tab has it too.
+        let shown = links.eval(size);
         for (tabs, way) in [(2, "menu"), (3, "ctrl"), (4, "middle"), (5, "address")] {
             match way {
                 "menu" => open_behind(&browser, &site, "#link", tabs),
@@ -62,17 +64,23 @@ fn a_tab_opened_behind_loads_before_it_is_chosen() {
             ));
             assert_eq!(site.count("/target"), tabs - 1, "{mode}, {way}");
             assert_eq!(browser.get("S.page.title"), "Links", "{mode}, {way}");
+            if way == "menu" {
+                // The others are opened under a notice, which says that this page is already in another tab.
+                let page = browser.page(&site.url("/target"));
+                assert_eq!(page.eval(size), shown, "{mode}");
+            }
         }
         assert_eq!(browser.get("S.tabs.list.some((tab) => tab.waiting)"), false);
         assert_eq!(site.count("/blocked.js"), 0);
         let page = browser.page(&site.url("/target"));
         assert_eq!(page.eval("document.visibilityState"), "hidden");
-        assert_eq!(page.eval(size), links.eval(size));
 
         choose_last(&browser);
         let page = browser.loaded(&site.url("/target"));
         assert_eq!(page.eval("opener"), Value::Null);
         assert_eq!(site.count("/target"), 4);
+        // Once the notice is gone, it has the whole place.
+        page.until(&format!("{size} === {shown}"));
         browser.close();
     }
 }

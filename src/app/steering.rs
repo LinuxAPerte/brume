@@ -5,6 +5,7 @@
 //! - `{"id": 2, "ask": "parts"}`: what the bars show that can be used.
 //! - `{"id": 3, "run": {"cmd": "new-tab"}}`: a command, in the words of the interface.
 //! - `{"id": 4, "press": "Menu"}`: a click in the middle of a part of the bars.
+//! - `{"id": 5, "tell": "newer-engine"}`: what Windows says when it has corrected the engine.
 //!
 //! The answer comes once everything that the request caused at once is over.
 
@@ -32,6 +33,13 @@ enum Order {
     Ask(Subject),
     Run(Value),
     Press(String),
+    Tell(News),
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum News {
+    NewerEngine,
 }
 
 #[derive(Deserialize)]
@@ -76,6 +84,7 @@ impl App {
                     .as_ref()
                     .is_some_and(|native| native.bars.press(part));
             }
+            Order::Tell(News::NewerEngine) => self.queue.then(App::find_newer_engine),
         }
         // After what is already waiting.
         self.queue.then(move |app| {
@@ -85,7 +94,7 @@ impl App {
                     .native
                     .as_ref()
                     .map_or(Value::Null, |native| native.bars.parts()),
-                Order::Run(_) | Order::Press(_) => json!(found),
+                Order::Run(_) | Order::Press(_) | Order::Tell(_) => json!(found),
             };
             answer(id, &value);
         });

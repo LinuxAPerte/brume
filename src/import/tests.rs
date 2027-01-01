@@ -164,6 +164,7 @@ fn chromium_gives_its_bookmarks_and_history_but_keeps_its_secrets() {
 
     let found = user.read(&find(&user.roots)[0]).unwrap();
     assert!(found.cookies.is_none() && !user.has_copies());
+    assert!(found.has_bar);
     assert_eq!(fs::read(profile.join("History")).unwrap(), before);
     drop(secrets);
 
@@ -205,6 +206,19 @@ fn chromium_gives_its_bookmarks_and_history_but_keeps_its_secrets() {
         last: 13_400_000_001 - 11_644_473_600,
     };
     assert_eq!(found.visits, [visit]);
+}
+
+#[test]
+fn bookmarks_that_were_not_in_the_bar_do_not_make_one() {
+    let user = User::new("no-bar");
+    let profile = user.chromium(Browser::Edge, "Default");
+    let bookmarks = BOOKMARKS
+        .replace("bookmark_bar", "none")
+        .replace("chrome://settings/", "https://other-example.com/");
+    fs::write(profile.join("Bookmarks"), bookmarks).unwrap();
+    let found = user.read(&find(&user.roots)[0]).unwrap();
+    assert_eq!(found.bookmarks.len(), 1);
+    assert!(!found.has_bar);
 }
 
 #[test]
@@ -256,6 +270,7 @@ fn firefox_also_gives_its_cookies() {
         ("https://ann-example.com/", ""),
     ];
     assert_eq!(bookmarks, expected);
+    assert!(found.has_bar);
     assert_eq!(found.visits.len(), 1);
     assert_eq!(found.visits[0].last, 1_755_000_000);
     let names: Vec<_> = found

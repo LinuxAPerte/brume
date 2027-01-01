@@ -25,6 +25,13 @@ const REASON_DELAY: Duration = Duration::from_millis(500);
 
 impl App {
     pub(super) fn page_event(&mut self, id: TabId, event: ViewEvent) {
+        #[cfg(windows)]
+        let event = match event {
+            ViewEvent::NewWindow(request) if self.is_from_an_extension(&request) => {
+                return self.extension_opens(request);
+            }
+            event => event,
+        };
         let is_active = self.tabs.active_id() == Some(id);
         let Some(tab) = self.tabs.get_mut(id) else {
             return self.parked_page_event(id, event);
@@ -32,6 +39,10 @@ impl App {
         if tab.view.is_none() && tab.early.view().is_some() {
             // Nothing is open in it yet: only its end matters.
             return match event {
+                #[cfg(windows)]
+                ViewEvent::Failed(Failure::Engine) if self.extensions.are_loaded() => {
+                    self.view_ended(Some(id));
+                }
                 ViewEvent::Failed(Failure::Engine) => self.engine_failed(),
                 ViewEvent::Failed(Failure::Page) => {
                     tab.lose_early_view();
@@ -184,6 +195,10 @@ impl App {
                 self.end_page(id);
                 self.show_active_page();
             }
+            #[cfg(windows)]
+            ViewEvent::Failed(Failure::Engine) if self.extensions.are_loaded() => {
+                self.view_ended(Some(id));
+            }
             ViewEvent::Failed(Failure::Engine) => self.engine_failed(),
             // The user can wait or close the tab.
             ViewEvent::Failed(Failure::Unresponsive) => {}
@@ -278,7 +293,10 @@ impl App {
             return;
         };
         tab.loading = false;
-        if matches!(tab.problem, Some(Problem::Blocked { .. })) {
+        if matches!(
+            tab.problem,
+            Some(Problem::Blocked { .. } | Problem::Phishing { .. })
+        ) {
             // Already explained.
         } else if let Some(address) = upgraded_from {
             self.propose_http(id, address.into());

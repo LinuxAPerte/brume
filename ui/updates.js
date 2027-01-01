@@ -43,9 +43,9 @@ export function updateCard() {
     h(
       "div",
       { class: "update-actions" },
-      actions(update),
-      canInstall && button(t("update.changes"), ask("open-update-page"), { class: "button is-small" }),
       button(t("update.later"), ask("postpone-update"), { class: "button is-small" }),
+      canInstall && button(t("update.changes"), ask("open-update-page"), { class: "button is-small" }),
+      actions(update),
     ),
   );
 }
@@ -68,6 +68,7 @@ export function updateRow() {
     h(
       "div",
       { class: "option", key: "update" },
+      icon("arrow-clockwise"),
       h("div", { class: "option-text" }, h("span", {}, t("update.title")), h("p", { role: "status" }, status(update))),
       h(
         "div",
@@ -82,6 +83,7 @@ export function updateRow() {
       t("update.check"),
       t("update.check-detail"),
       toggle("update-check", state.settings.updateCheck, (isOn) => setting("updateCheck", isOn)),
+      "bell",
     ),
   ];
 }

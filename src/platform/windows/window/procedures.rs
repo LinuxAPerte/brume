@@ -5,11 +5,12 @@ use windows::Win32::{
     Graphics::Gdi::{CreateSolidBrush, DeleteObject, FillRect, HDC},
     UI::{
         HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi},
+        Input::KeyboardAndMouse::VK_F4,
         WindowsAndMessaging::*,
     },
 };
 
-use super::{BACKGROUND, HANDLER, MIN_SIZE, WindowEvent, scale_of};
+use super::{BACKGROUND, HANDLER, MIN_SIZE, WindowEvent, closing, scale_of};
 use crate::platform::{instance, system::field, wake::WM_WAKE};
 
 /// Runs the message loop until `Window::quit`.
@@ -52,6 +53,13 @@ pub(super) extern "system" fn window_proc(
         WM_MOVE => emit(WindowEvent::Moved),
         WM_TIMER => emit(WindowEvent::Timer(w.0)),
         WM_CLOSE => emit(WindowEvent::CloseRequested),
+        WM_SYSCOMMAND if w.0 as u32 & 0xfff0 == SC_CLOSE => {
+            emit(match closing::is_from_the_shell() {
+                true => WindowEvent::CloseRequested,
+                false => WindowEvent::CloseSuggested,
+            });
+        }
+        WM_SYSKEYDOWN if w.0 == usize::from(VK_F4.0) => emit(WindowEvent::CloseRequested),
         WM_ACTIVATE => {
             let other = HWND(l.0 as *mut _);
             let is_ours = other == hwnd || field::is_above_page(other, hwnd);

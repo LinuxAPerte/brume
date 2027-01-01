@@ -178,6 +178,7 @@ fn main(state: &State, texts: Texts) -> Vec<Line> {
             "Ctrl Maj B",
             texts.is_linux && page.is_some(),
         ),
+        action("capture", &icons::SCREENSHOT, "Ctrl Maj S", is_shown),
         action("print", &icons::PRINTER, "Ctrl P", is_shown),
         Line::Rule,
         action("bookmark", &icons::STAR, "Ctrl D", page.is_some()),

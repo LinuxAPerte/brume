@@ -20,6 +20,7 @@
   --dot: 2px;
   --point: 1px;
   --icon: calc(var(--dot) * 12);
+  --box: calc(var(--dot) * 14);
 
   /* The letters in cells are 11 points high, or several times that. */
   --title-size: round(22px, calc(var(--point) * 11));
@@ -64,6 +65,9 @@
   --radius-small: var(--cell);
   --radius: calc(var(--cell) * 2);
   --radius-large: calc(var(--cell) * 2);
+  /* Of what opens above the page, and of what is pressed or written in. */
+  --radius-sheet: var(--radius-large);
+  --pill: var(--radius);
   --title: 400 var(--title-size) / 28px "Departure Mono", monospace;
   /* The `check` icon, cell by cell. */
   --tick: polygon(

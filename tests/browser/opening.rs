@@ -188,6 +188,19 @@ fn the_welcome_waits_for_the_first_page_of_brume() {
     browser.close();
 }
 
+/// A bar of the system at the top or on the left of the screen does not push it a little further each time.
+#[test]
+fn the_window_comes_back_where_it_was() {
+    let place = json!({ "x": 60, "y": 90, "width": 900, "height": 600, "maximized": false });
+    let profile = Profile::new("", json!({ "window": place }));
+    for _ in 0..2 {
+        profile.start().close();
+        let written = fs::read(profile.data().join("settings.json")).unwrap();
+        let written: serde_json::Value = serde_json::from_slice(&written).unwrap();
+        assert_eq!(written["window"], place);
+    }
+}
+
 /// For the eye: a picture every quarter of a second, also in windows that are hard to fill.
 #[test]
 #[ignore = "only makes pictures"]

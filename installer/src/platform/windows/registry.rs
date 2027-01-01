@@ -8,8 +8,8 @@ use windows::{
         System::Registry::{
             HKEY, HKEY_LOCAL_MACHINE, KEY_ALL_ACCESS, KEY_READ, KEY_SET_VALUE, REG_DWORD,
             REG_OPTION_NON_VOLATILE, REG_SZ, REG_VALUE_TYPE, RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
-            RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegGetValueW, RegLoadAppKeyW,
-            RegOpenCurrentUser, RegOpenKeyExW, RegSetValueExW,
+            RegCloseKey, RegCreateKeyExW, RegDeleteKeyValueW, RegDeleteTreeW, RegGetValueW,
+            RegLoadAppKeyW, RegOpenCurrentUser, RegOpenKeyExW, RegSetValueExW,
         },
     },
     core::HSTRING,
@@ -140,6 +140,17 @@ impl Registry {
     }
 
     /// Deletes a key with everything it contains. A missing key is not an error.
+    pub fn delete_value(&self, path: &str, name: &str) -> io::Result<()> {
+        let root = self.open()?;
+        // SAFETY: both names are zero-terminated and copied by the call.
+        let status =
+            unsafe { RegDeleteKeyValueW(root.0, &HSTRING::from(path), &HSTRING::from(name)) };
+        if status == ERROR_FILE_NOT_FOUND {
+            return Ok(());
+        }
+        check(status)
+    }
+
     pub fn delete(&self, path: &str) -> io::Result<()> {
         let root = self.open()?;
         // SAFETY: the path is zero-terminated.

@@ -84,10 +84,10 @@ fn the_program_as_it_is() {
         browser.run("settings");
         browser
             .interface()
-            .until("document.querySelectorAll('.home-card').length > 2");
+            .until("document.querySelector('.home-card')");
         browser
             .interface()
-            .eval("document.querySelectorAll('.home-card')[2].click(); 0");
+            .eval("document.querySelector('.home-card[data-part=privacy]').click(); 0");
         browser
             .interface()
             .until("document.querySelector('.guards')");

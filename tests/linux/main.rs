@@ -2,11 +2,16 @@
 //! gestures are first made in an ordinary tab, where the text does leave: otherwise a test would prove nothing.
 #![cfg(target_os = "linux")]
 
+mod capture;
+mod closing;
 mod desk;
 mod downloads;
+mod extension_pages;
+mod extensions;
 mod fields;
 mod forms;
 mod frames;
+mod gestures;
 mod giving;
 #[allow(dead_code)]
 #[path = "../browser/harness/waiting.rs"]
@@ -34,12 +39,14 @@ mod passwords;
 mod pictures;
 mod popups;
 mod questions;
+mod reopening;
 mod rest;
 mod scripts;
 mod second_start;
 #[allow(dead_code)]
 #[path = "../browser/server.rs"]
 mod server;
+mod staying;
 #[path = "../browser/harness/used.rs"]
 mod used;
 #[allow(dead_code)]

@@ -52,7 +52,7 @@ export function toast() {
       button(t("toast.go"), () => {
         send("select-tab", { id: view.toast.tab });
         close();
-      }),
+      }, { class: "button is-small" }),
     iconButton("x", t("close"), close),
   );
 }

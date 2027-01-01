@@ -16,6 +16,8 @@ use crate::{
 /// The ones that need a version that the program accepts.
 #[cfg(feature = "update-tests")]
 mod accepted;
+#[cfg(feature = "update-tests")]
+mod forged;
 
 const LIST: &str = "/repos/LinuxAPerte/brume/releases";
 const FILES: &str = "/LinuxAPerte/brume/releases/download/v9.0.0";
@@ -261,8 +263,9 @@ fn the_simple_settings_look_for_a_version_and_can_stop_it() {
     browser.until(IS_IDLE);
     browser.set("style", json!("simple"));
     browser.run("settings");
-    let cards = "document.querySelectorAll('.home-card').length === 12";
-    browser.interface().until(cards);
+    browser
+        .interface()
+        .until("document.querySelector('.settings-page.is-home .home-card')");
     look_for_a_version_and_stop_it(&browser, &github);
     browser.close();
 }

@@ -145,7 +145,7 @@ main.is-page {
   height: 32px;
   padding: 0 6px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   background: transparent;
   color: var(--ink-soft);
   white-space: nowrap;
@@ -200,7 +200,7 @@ main.is-page {
   align-items: center;
   height: 36px;
   border: var(--border-strong);
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   background: var(--surface);
   transition: background var(--fast) var(--ease);
 }
@@ -312,6 +312,14 @@ button.site-button:hover,
 /* The name of the site needs the place. */
 @container address (max-width: 320px) {
   .site-button span {
+    display: none;
+  }
+}
+
+/* Their keys and the search still do the same. */
+@container address (max-width: 190px) {
+  #reading-button,
+  #bookmark-button {
     display: none;
   }
 }

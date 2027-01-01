@@ -214,7 +214,8 @@ fn a_link_of_a_frame_opens_from_the_menu() {
         document.documentElement.append(frame)</script>";
     const FRAME: &str = "<a style='position: fixed; inset: 0'>Link</a><script>
         document.querySelector('a').href = `http://127.0.0.1:${location.port}/b`;
-        parent.postMessage('', '*')</script>";
+        // The engine ignores the mouse before a frame is drawn.
+        requestAnimationFrame(() => requestAnimationFrame(() => parent.postMessage('', '*')))</script>";
     let site = Site::start(&[
         ("/p", Page(PAGE)),
         ("/frame", Page(FRAME)),

@@ -1,15 +1,14 @@
-// What Brume looks like: its style, its colour, the place of its tabs, and a small Brume that shows the result.
+// What Brume looks like: its style, its colour, its glass, and a small Brume that shows the result in cells.
 
 import { send, setting, state } from "../bridge.js";
 import { h } from "../dom.js";
 import { t } from "../i18n.js";
 import { isSimple } from "../look.js";
-import { button, icon } from "../parts.js";
+import { button, icon, toggle } from "../parts.js";
 import { reveal } from "../reveal.js";
 import { column } from "../column.js";
 import { tabStrip, toolbar } from "../toolbar.js";
-import { row } from "./privacy.js";
-import { choiceRow, switchRow } from "./rows.js";
+import { choice, group, heading, line } from "./rows.js";
 
 const ACCENTS = {
   brume: "#1f3df0",
@@ -27,28 +26,9 @@ const BUTTONS = {
   overview: "grid",
   downloads: "download-simple",
   bookmarks: "star",
-  reopen: "clock",
+  reopen: "reopen",
   mullvad: "tunnel",
 };
-
-const PLACES = ["side", "narrow", "top"];
-
-export function accentName() {
-  const { accent } = state.settings;
-  const known = Object.keys(ACCENTS).find((name) => ACCENTS[name] === accent.toLowerCase());
-  return known ? t(`accent.${known}`) : accent;
-}
-
-export function place() {
-  const { tabLayout, sidebarCollapsed } = state.settings;
-  if (tabLayout === "horizontal") return "top";
-  return sidebarCollapsed ? "narrow" : "side";
-}
-
-function putTabs(name) {
-  setting("tabLayout", name === "top" ? "horizontal" : "vertical");
-  if (name !== "top") setting("sidebarCollapsed", name === "narrow");
-}
 
 /** Real pictures of Brume, by day or by night: see `portraits/sites.rs` in the tests. */
 function picture(name) {
@@ -60,13 +40,11 @@ function picture(name) {
   );
 }
 
-/** Of the tabs in this place, in the present style. */
-const placeName = (name) => state.settings.style + (name === "side" ? "" : `-${name}`);
-
-function pictureChoice(id, label, names, current, onchange, pictureName = (name) => name) {
+/** Under the heading of the same name. */
+export function pictureChoice(id, names, current, onchange, pictureName = (name) => name) {
   return h(
     "div",
-    { class: "pictures", role: "radiogroup", "aria-label": label, key: id },
+    { class: "pictures", role: "radiogroup", "aria-labelledby": `section-${id}`, key: id },
     names.map((name) =>
       h(
         "label",
@@ -83,23 +61,15 @@ function pictureChoice(id, label, names, current, onchange, pictureName = (name)
   );
 }
 
-export const styleChoice = () =>
-  pictureChoice("style", t("settings.style"), ["simple", "cells"], state.settings.style, (style) => reveal("style", style));
-
-export const placeChoice = () => pictureChoice("place", t("settings.place"), PLACES, place(), putTabs, placeName);
-
 function accents() {
-  const { accent } = state.settings;
-  const current = accent.toLowerCase();
-  const isOwn = !Object.values(ACCENTS).includes(current);
+  const current = state.settings.accent.toLowerCase();
+  const known = Object.keys(ACCENTS).find((name) => ACCENTS[name] === current);
   return h(
     "section",
     { class: "accents", key: "accents" },
-    h("h2", { id: "accent-label" }, t("settings.accent")),
-    h("p", {}, accentName()),
     h(
       "div",
-      { role: "radiogroup", "aria-labelledby": "accent-label" },
+      { role: "radiogroup", "aria-labelledby": "section-accent" },
       Object.entries(ACCENTS).map(([name, colour]) =>
         h("input", {
           type: "radio",
@@ -114,7 +84,7 @@ function accents() {
       ),
       h("input", {
         type: "color",
-        class: isOwn ? "is-chosen" : "",
+        class: known ? "" : "is-chosen",
         title: t("accent.own"),
         "aria-label": t("accent.own"),
         value: current,
@@ -123,87 +93,74 @@ function accents() {
         key: "own",
       }),
     ),
+    h("p", {}, known ? t(`accent.${known}`) : current),
   );
 }
 
+/** On a picture with colours, because the bars themselves have little behind them. */
+function glassChoice() {
+  const { glass } = state.settings;
+  const show = (event) => {
+    event.target.style.setProperty("--part", event.target.value / 100);
+    document.documentElement.style.setProperty("--tinted", event.target.value / 100);
+  };
+  return h(
+    "section",
+    { class: "glass-choice", key: "glass" },
+    h(
+      "div",
+      { class: "glass-scene", "aria-hidden": "true" },
+      h("span", {}, icon("arrow-left"), icon("arrow-right")),
+      h("span", {}, icon("lock-simple"), "cotesauvage.example"),
+      h("span", {}, icon("star"), icon("dots-three")),
+    ),
+    h(
+      "div",
+      { class: "glass-slide" },
+      h("span", {}, t("glass.clear")),
+      h("input", {
+        type: "range",
+        id: "glass",
+        min: "0",
+        max: "100",
+        step: "10",
+        value: String(glass),
+        "aria-labelledby": "section-glass",
+        "aria-describedby": "glass-detail",
+        vars: { "--part": String(glass / 100) },
+        oninput: show,
+        onchange: (event) => setting("glass", Number(event.target.value)),
+      }),
+      h("span", {}, t("glass.tinted")),
+    ),
+    h("p", { id: "glass-detail" }, t("settings.glass-detail")),
+  );
+}
+
+const row = (id, title, value, values, onchange, props) => line(id, t(title), choice(id, value, values, onchange), props);
+
 export const themeRow = () =>
-  choiceRow("theme", t("settings.theme"), null, state.settings.theme, ["light", "dark", "system"], (value) => reveal("theme", value), {
-    row: "contrast",
-    light: "sun",
-    dark: "moon",
-    system: "laptop",
+  row("theme", "settings.theme", state.settings.theme, ["light", "dark", "system"], (value) => reveal("theme", value), {
+    symbol: "contrast",
   });
 
-/** They only draw the simple style. */
-const fastBarsRow = () =>
-  isSimple()
-    ? switchRow("fast-bars", t("settings.fast-bars"), t("settings.fast-bars-detail"), "fastBars", "gauge")
-    : row("gauge", t("settings.fast-bars"), t("settings.fast-bars-simple"));
-
 const cellRows = () => [
-  choiceRow("cells", t("settings.cells"), null, state.settings.cellSize, ["fine", "normal", "large"], (value) => setting("cellSize", value), {
-    row: "grid-3x3",
+  row("cells", "settings.cells", state.settings.cellSize, ["fine", "normal", "large"], (value) => setting("cellSize", value), {
+    symbol: "grid-3x3",
   }),
-  choiceRow("letters", t("settings.letters"), null, state.settings.letters, ["readable", "cells"], (value) => setting("letters", value), {
-    row: "text-start-a",
+  row("letters", "settings.letters", state.settings.letters, ["readable", "cells"], (value) => setting("letters", value), {
+    symbol: "text-start-a",
   }),
-  choiceRow("site-icons", t("settings.site-icons"), null, state.settings.siteIcons, ["cells", "original"], (value) => setting("siteIcons", value), {
-    row: "image",
+  row("site-icons", "settings.site-icons", state.settings.siteIcons, ["cells", "original"], (value) => setting("siteIcons", value), {
+    symbol: "image",
   }),
 ];
 
-function heightRow() {
-  const show = (event) => document.documentElement.style.setProperty("--tab-height", `${event.target.value}px`);
-  return h(
-    "div",
-    { class: "option", key: "height" },
-    icon("spacing"),
-    h(
-      "div",
-      { class: "option-text" },
-      h("label", { for: "tab-height" }, t("settings.tab-height")),
-      h("p", {}, t("settings.tab-height-detail")),
-    ),
-    h("input", {
-      type: "range",
-      id: "tab-height",
-      min: "28",
-      max: "44",
-      step: "2",
-      value: String(state.settings.tabHeight),
-      vars: { "--part": String((state.settings.tabHeight - 28) / 16) },
-      oninput: show,
-      onchange: (event) => setting("tabHeight", Number(event.target.value)),
-    }),
-  );
-}
-
-function barButtons() {
-  const { barButtons: shown } = state.settings;
-  return h(
-    "section",
-    { class: "bar-buttons", key: "buttons" },
-    h("h2", {}, t("settings.bar-buttons")),
-    h("p", {}, t("settings.bar-buttons-detail")),
-    h(
-      "div",
-      {},
-      Object.entries(BUTTONS).map(([name, symbol]) => {
-        const isShown = shown.includes(name);
-        return h(
-          "button",
-          {
-            type: "button",
-            "aria-pressed": isShown,
-            key: name,
-            onclick: () => setting("barButton", { button: name, shown: !isShown }),
-          },
-          icon(symbol),
-          h("span", {}, t(`bar-button.${name}`)),
-        );
-      }),
-    ),
-  );
+function barButtonRow([name, symbol]) {
+  const id = `bar-${name}`;
+  const isShown = state.settings.barButtons.includes(name);
+  const control = toggle(id, isShown, (value) => setting("barButton", { button: name, shown: value }));
+  return line(id, t(`bar-button.${name}`), control, { symbol });
 }
 
 /** The bars themselves, smaller, around a page that is only drawn. Nothing in it answers. */
@@ -234,39 +191,33 @@ function preview() {
 
 /** Brume copies the image: the file of the user can move. */
 function backdropRow() {
-  return row(
-    "image",
-    t("settings.backdrop"),
-    t("settings.backdrop-detail"),
-    h(
-      "div",
-      { class: "row-buttons" },
-      button(t("backdrop.choose"), () => send("choose-backdrop")),
-      state.settings.backdrop !== null && button(t("backdrop.remove"), () => send("remove-backdrop")),
-    ),
+  const { backdrop } = state.settings;
+  const describe = { "aria-describedby": "backdrop-label" };
+  const buttons = h(
+    "div",
+    { class: "row-buttons" },
+    button(t("backdrop.choose"), () => send("choose-backdrop"), describe),
+    backdrop !== null && button(t("backdrop.remove"), () => send("remove-backdrop"), describe),
   );
+  return line("backdrop", t("settings.backdrop"), buttons, { symbol: "image", detail: t("settings.backdrop-detail") });
 }
 
 export function lookPage() {
   return h(
     "div",
-    { class: "look-page" },
+    { class: "look-page", key: "look" },
     h(
       "div",
       {},
-      styleChoice(),
+      h("section", { class: "rows", key: "theme" }, themeRow(), backdropRow()),
+      heading("style"),
+      pictureChoice("style", ["simple", "cells"], state.settings.style, (style) => reveal("style", style)),
+      heading("accent"),
       accents(),
-      h(
-        "section",
-        { class: "rows", key: "rows" },
-        themeRow(),
-        !isSimple() && cellRows(),
-        choiceRow("place", t("settings.place"), null, place(), PLACES, putTabs, { row: "sidebar-simple" }),
-        heightRow(),
-        backdropRow(),
-        fastBarsRow(),
-      ),
+      isSimple() ? [heading("glass"), glassChoice()] : group("in-cells", cellRows()),
+      group("bar-buttons", Object.entries(BUTTONS).map(barButtonRow)),
     ),
-    h("div", {}, preview(), barButtons()),
+    // The window itself shows the other style better than a small one at the end of the page.
+    !isSimple() && h("div", {}, preview()),
   );
 }

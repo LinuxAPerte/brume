@@ -53,7 +53,7 @@ export function sitePanel() {
   return popover(
     { anchor: "address", align: "start", label: t("site.title"), class: "site-panel" },
     h("h2", {}, page.site ?? host(page.url)),
-    h("div", { class: "fact" }, icon(symbol), h("div", {}, h("strong", {}, t(title)), h("p", {}, t(detail)))),
+    h("div", { class: "state-line" }, icon(symbol), h("div", {}, h("strong", {}, t(title)), h("p", {}, t(detail)))),
     page.site && [
       option(
         "site-blocker",
@@ -88,12 +88,13 @@ export function sitePanel() {
           { disabled: isLinux() },
         ),
       ),
-      option(
-        "site-kept",
-        t("site.keep"),
-        t(state.settings.forgetSites ? (page.kept ? "site.keep-on" : "site.keep-off") : "site.keep-all"),
-        toggle("site-kept", page.kept, setSite("kept"), { disabled: isLinux() || !state.settings.forgetSites }),
-      ),
+      state.settings.canKeep &&
+        option(
+          "site-kept",
+          t("site.keep"),
+          t(state.settings.forgetSites ? (page.kept ? "site.keep-on" : "site.keep-off") : "site.keep-all"),
+          toggle("site-kept", page.kept, setSite("kept"), { disabled: !state.settings.forgetSites }),
+        ),
       option(
         "site-veil",
         t("site.veil"),

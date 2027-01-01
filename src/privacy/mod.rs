@@ -5,6 +5,7 @@ pub mod filters;
 pub mod https;
 pub mod links;
 pub mod origin_mark;
+pub mod phishing;
 pub mod sealed;
 pub mod site;
 pub mod site_data;

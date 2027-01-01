@@ -54,7 +54,7 @@ fn the_protections_as_they_are() {
             with_scene(settings, |scene| {
                 scene.browser.run("settings");
                 let interface = scene.browser.interface();
-                interface.until("document.querySelector('.home-quick')");
+                interface.until("document.querySelector('.settings-page.is-home')");
                 scene.save(&format!("home-{style}-{name}"));
                 interface.eval("FILES['settings.js'].openSection('privacy'); 0");
                 interface.until("document.querySelector('.guards')");

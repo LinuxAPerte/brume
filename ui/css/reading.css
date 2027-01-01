@@ -1,0 +1,212 @@
+/* Easy reading: an article on a calm page, with its tools at the bottom. */
+
+.reading {
+  --letters: 19px;
+
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+  color: var(--ink);
+
+  &.is-light {
+    color-scheme: light;
+  }
+
+  &.is-dark {
+    color-scheme: dark;
+  }
+
+  &.is-sepia {
+    --surface: #f6efe2;
+    --raised: #fffaf0;
+    --ink: #2b2418;
+    --ink-soft: #6d5d41;
+    --line: rgb(74 54 16 / 16%);
+    --line-strong: rgb(74 54 16 / 34%);
+    --press: rgb(74 54 16 / 18%);
+    --hover: rgb(74 54 16 / 9%);
+
+    color-scheme: light;
+  }
+
+  &.is-small {
+    --letters: 16px;
+  }
+
+  &.is-large {
+    --letters: 24px;
+  }
+}
+
+.reading-page {
+  height: 100%;
+  overflow-y: auto;
+  outline: 0;
+  user-select: text;
+
+  article {
+    width: min(38em, 100% - 48px);
+    margin: 0 auto;
+    padding: clamp(24px, 9vh, 88px) 0 140px;
+    font: 400 var(--letters) / 1.65 var(--reading-font);
+    overflow-wrap: break-word;
+  }
+
+  :is(p, ul, ol, blockquote, pre, .reading-picture) {
+    margin: 0 0 1.1em;
+  }
+
+  h1 {
+    margin: 0 0 0.7em;
+    font: 700 1.9em / 1.2 var(--reading-font);
+    text-wrap: balance;
+  }
+
+  :is(h2, h3) {
+    margin: 1.7em 0 0.5em;
+    font: 700 1.3em / 1.3 var(--reading-font);
+  }
+
+  h3 {
+    font-size: 1.1em;
+  }
+
+  :is(p, li, blockquote) {
+    white-space: pre-line;
+  }
+
+  :is(ul, ol) {
+    padding-inline-start: 1.4em;
+  }
+
+  li {
+    margin-bottom: 0.4em;
+  }
+
+  blockquote {
+    padding-inline-start: 1em;
+    border-inline-start: 3px solid var(--line-strong);
+    color: var(--ink-soft);
+  }
+
+  pre {
+    padding: 0.9em 1em;
+    border-radius: var(--radius);
+    background: var(--hover);
+    font: 0.82em / 1.5 "Cascadia Mono", Consolas, monospace;
+    white-space: pre-wrap;
+  }
+
+  [role="link"] {
+    color: var(--lamp);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
+  }
+
+  .reading-from,
+  .is-caption {
+    color: var(--ink-soft);
+    font-size: max(13px, 0.8em);
+  }
+
+  .reading-from {
+    margin-bottom: 0.6em;
+  }
+}
+
+.reading-picture {
+  width: min(var(--width), 100%);
+  aspect-ratio: var(--ratio);
+  border-radius: var(--radius-large);
+  background: var(--hover);
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.reading-tools {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 24px);
+  padding: 8px 8px 8px 20px;
+  border: var(--cell) solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  translate: -50%;
+
+  > .is-small {
+    font-size: 13px;
+  }
+
+  > .is-large {
+    font-size: 20px;
+  }
+
+  input[type="range"] {
+    width: clamp(60px, 14vw, 130px);
+  }
+
+  @media (max-width: 500px) {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    padding: 8px 12px;
+    border-radius: var(--radius-large);
+  }
+}
+
+.reading-tones {
+  display: flex;
+  gap: 6px;
+  padding: 0 10px;
+  border-inline: 1px solid var(--line);
+
+  button {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--pill);
+    background: #ffffff;
+    cursor: pointer;
+
+    &.is-sepia {
+      background: #f0dfbd;
+    }
+
+    &.is-dark {
+      background: #1d212c;
+    }
+
+    &[aria-checked="true"] {
+      outline: 2px solid var(--lamp);
+      outline-offset: 2px;
+    }
+
+    /* Its mark stays, and the place of the keyboard goes around it. */
+    &[aria-checked="true"]:focus-visible {
+      box-shadow:
+        0 0 0 2px var(--raised),
+        0 0 0 4px var(--lamp);
+      outline-offset: 5px;
+    }
+  }
+}
+
+:root {
+  --reading-font: "Atkinson Hyperlegible Next", sans-serif;
+}
+
+:root[data-style="simple"] {
+  --reading-font: Georgia, Cambria, "Times New Roman", serif;
+}

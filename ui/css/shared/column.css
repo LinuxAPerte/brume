@@ -56,7 +56,7 @@
   .find-all,
   .pin {
     border: 0;
-    border-radius: min(8px, var(--cut));
+    border-radius: var(--pill);
     background: var(--field);
     transition: background var(--fast) var(--ease);
   }
@@ -100,7 +100,7 @@
     display: grid;
     height: 44px;
     padding: 0;
-    border-radius: min(10px, var(--cut));
+    border-radius: var(--radius);
     place-items: center;
   }
 
@@ -122,7 +122,7 @@
     right: 7px;
     width: 8px;
     height: 8px;
-    border-radius: min(50%, var(--cut));
+    border-radius: var(--pill);
     background: var(--lamp-fill);
     box-shadow: 0 0 0 2px var(--mist);
   }
@@ -148,7 +148,7 @@
     height: 32px;
     padding: 0 4px 0 2px;
     border: 0;
-    border-radius: min(8px, var(--cut));
+    border-radius: var(--pill);
     background: none;
     color: var(--ink-soft);
     font-size: 12.5px;
@@ -168,7 +168,7 @@
     overflow: hidden;
     max-width: 150px;
     padding: 2px 9px;
-    border-radius: min(7px, var(--cut));
+    border-radius: var(--pill);
     background: color-mix(in oklab, var(--group), #fff 35%);
     color: color-mix(in oklab, var(--group), #000 72%);
     font-size: 12.5px;
@@ -256,7 +256,7 @@
   .tab .icon-button {
     width: 24px;
     height: 24px;
-    border-radius: min(6px, var(--cut));
+    border-radius: var(--pill);
   }
 
   .tab-sound {
@@ -264,7 +264,7 @@
   }
 
   .tab-asking {
-    border-radius: min(50%, var(--cut));
+    border-radius: var(--pill);
     outline: 0;
   }
 
@@ -310,7 +310,7 @@
     align-items: center;
     margin: 8px 0;
     padding: 10px 8px 10px 12px;
-    border-radius: min(10px, var(--cut));
+    border-radius: var(--radius-large);
     background: var(--field);
     font-size: 12.5px;
 
@@ -336,7 +336,6 @@
   .find-tab {
     justify-content: center;
     height: 40px;
-    border-radius: min(10px, var(--cut));
   }
 
   .find-tab .icon {
@@ -368,7 +367,7 @@
   .new-tab {
     width: 44px;
     height: calc(var(--tab-height) + 4px);
-    border-radius: min(10px, var(--cut));
+    border-radius: var(--radius);
   }
 
   .tab.is-active {
@@ -390,7 +389,7 @@
     width: 43px;
     height: 43px;
     padding: 5px;
-    border-radius: min(10px, var(--cut));
+    border-radius: var(--radius);
     background: color-mix(in srgb, var(--group) 26%, transparent);
     place-content: center;
   }

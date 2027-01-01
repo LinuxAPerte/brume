@@ -30,8 +30,8 @@ pub fn type_in(view: &View, field: &str, text: &str) {
     view.click(field);
     // The time that a hand needs to go from the mouse to the keyboard.
     thread::sleep(Duration::from_millis(200));
-    for piece in text.as_bytes().chunks(7) {
-        let piece = std::str::from_utf8(piece).unwrap();
+    for piece in text.chars().collect::<Vec<_>>().chunks(7) {
+        let piece: String = piece.iter().collect();
         view.call("Input.insertText", json!({ "text": piece }));
     }
 }

@@ -45,7 +45,6 @@
     height: 24px;
     margin: 0 4px;
     padding: 0 10px;
-    border-radius: min(7px, var(--cut));
     background: color-mix(in oklab, var(--group), #fff 35%);
     color: color-mix(in oklab, var(--group), #000 72%);
     transition: filter var(--fast) var(--ease);

@@ -1,6 +1,9 @@
 //! Page elements to hide.
 
-use std::collections::HashSet;
+use std::{
+    collections::HashSet,
+    hash::{DefaultHasher, Hash, Hasher},
+};
 
 use adblock::cosmetic_filter_cache::ProceduralOrActionFilter;
 use adblock::lists::ParseOptions;
@@ -137,15 +140,11 @@ impl Cosmetics {
         })
     }
 
-    /// CSS hiding the elements of the page `url`, which contains these classes and ids. It covers
-    /// the filters of the site and the generic ones, and is empty if there is nothing to hide.
-    ///
-    /// Each selector has its own rule: the engine drops a rule whose selector it does not know, and
-    /// the others still apply.
-    pub fn css_for(&self, url: &str, classes: &[String], ids: &[String]) -> String {
+    /// What the filters say of the page `url`, whatever its elements are.
+    pub fn page(&self, url: &str) -> PageStyle {
         let is_web_page = url.starts_with("http://") || url.starts_with("https://");
         if !is_web_page || matches_page(&self.untouched_pages, url) {
-            return String::new();
+            return PageStyle::default();
         }
         let mut page = self.filters.url_cosmetic_resources(url);
         if matches_page(&self.generic_only_pages, url) {
@@ -156,31 +155,78 @@ impl Cosmetics {
                 page.hide_selectors = generic.hide_selectors;
             }
         }
-        if !page.generichide {
+        let mut always: Vec<_> = page.hide_selectors.into_iter().collect();
+        always.retain(|selector| {
+            !page.exceptions.contains(selector) && !self.cancelled.contains(selector)
+        });
+        always.sort_unstable();
+        let mut hasher = DefaultHasher::new();
+        always.hash(&mut hasher);
+        let mut styles: Vec<_> = page
+            .procedural_actions
+            .iter()
+            .filter_map(|action| {
+                let action: ProceduralOrActionFilter = serde_json::from_str(action).ok()?;
+                let (selector, style) = action.as_css()?;
+                Some(format!("{selector}{{{style}}}\n"))
+            })
+            .collect();
+        styles.sort_unstable();
+        PageStyle {
+            fingerprint: hasher.finish(),
+            always: Some(always),
+            exceptions: (!page.generichide).then_some(page.exceptions),
+            styles: styles.concat(),
+        }
+    }
+
+    /// CSS hiding the elements of a page, when these classes and ids appear in it. Only the first one of a page also holds
+    /// what does not depend on them. Empty if there is nothing more to hide.
+    ///
+    /// Each selector has its own rule: the engine drops a rule whose selector it does not know, and
+    /// the others still apply.
+    pub fn css_for(&self, page: &mut PageStyle, classes: &[String], ids: &[String]) -> String {
+        let is_first = page.always.is_some();
+        let mut selectors = page.always.take().unwrap_or_default();
+        if let Some(exceptions) = &page.exceptions {
             let found = self
                 .filters
-                .hidden_class_id_selectors(classes, ids, &page.exceptions);
-            page.hide_selectors.extend(found);
+                .hidden_class_id_selectors(classes, ids, exceptions);
+            let found = found.into_iter();
+            selectors.extend(found.filter(|selector| !self.cancelled.contains(selector)));
         }
-
-        let mut selectors: Vec<&String> = page
-            .hide_selectors
-            .iter()
-            .filter(|selector| !page.exceptions.contains(*selector))
-            .filter(|selector| !self.cancelled.contains(*selector))
-            .collect();
+        if selectors.is_empty() && !is_first {
+            return String::new();
+        }
         selectors.sort_unstable();
         let mut css = String::new();
-        for selector in selectors {
-            css.push_str(&format!("{selector}{{{HIDE}}}\n"));
+        for selector in &selectors {
+            css.extend([selector, "{", HIDE, "}\n"]);
         }
-        for action in &page.procedural_actions {
-            let action = serde_json::from_str::<ProceduralOrActionFilter>(action).ok();
-            if let Some((selector, style)) = action.and_then(|action| action.as_css()) {
-                css.push_str(&format!("{selector}{{{style}}}\n"));
-            }
-        }
-        css
+        // At equal weight the last rule wins: the styles of the site come after everything that hides.
+        css + &page.styles
+    }
+}
+
+/// What the filters say of a page. Kept with each frame, so that its next elements only bring what they add.
+#[derive(Default)]
+pub struct PageStyle {
+    /// Selectors that do not depend on the elements, until the page has them.
+    always: Option<Vec<String>>,
+    /// Of these selectors, once they are gone.
+    fingerprint: u64,
+    /// Generic selectors that the site cancels. `None` when no generic filter applies.
+    exceptions: Option<HashSet<String>>,
+    /// Rules of the site that do something else than hiding.
+    styles: String,
+}
+
+impl PageStyle {
+    /// Tells whether the page that received the style sheet of the one needs nothing from the other.
+    pub fn is_same(&self, other: &Self) -> bool {
+        self.fingerprint == other.fingerprint
+            && self.exceptions == other.exceptions
+            && self.styles == other.styles
     }
 }
 
@@ -290,172 +336,4 @@ fn is_closed(text: &str, accepts: impl Fn(&str, &str) -> bool) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::{fs, process};
-
-    use super::*;
-
-    fn css(lines: &str, url: &str) -> String {
-        let classes = ["banner".to_owned(), "header".to_owned()];
-        let ids = ["top_ad".to_owned()];
-        Cosmetics::new(&[lines.to_owned()]).css_for(url, &classes, &ids)
-    }
-
-    /// The hidden selectors, in alphabetical order.
-    fn hidden(lines: &str, url: &str) -> Vec<String> {
-        css(lines, url)
-            .lines()
-            .filter_map(|rule| rule.strip_suffix("{display:none!important}"))
-            .map(str::to_owned)
-            .collect()
-    }
-
-    const LIST: &str = "##.banner\n##.absent\n###top_ad\n##[data-ad]\n##.header > .promo\n\
-                        a.example##.own\nshop.*##.offer\nb.example#@#.banner\n~a.example##.other";
-
-    /// The library keeps the suffixes for the whole program, and the other tests give them: only another program is
-    /// like a start of Brume that finds what the lists became.
-    #[test]
-    fn what_was_kept_is_enough_for_a_start() {
-        const KEPT: &str = "BRUME_TEST_KEPT_COSMETICS";
-        if let Some(file) = std::env::var_os(KEPT) {
-            let kept = Cosmetics::from_bytes(&fs::read(file).unwrap()).unwrap();
-            let css = kept.css_for("https://www.a.example/x", &[], &[]);
-            return assert!(css.contains(".own"), "{css}");
-        }
-        let file = std::env::temp_dir().join(format!("brume-cosmetics-{}", process::id()));
-        fs::write(&file, Cosmetics::new(&[LIST.to_owned()]).to_bytes()).unwrap();
-        let name = concat!(module_path!(), "::what_was_kept_is_enough_for_a_start");
-        let start = process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", name.split_once("::").unwrap().1])
-            .env(KEPT, &file)
-            .output()
-            .unwrap();
-        fs::remove_file(file).unwrap();
-        let said = String::from_utf8_lossy(&start.stdout);
-        assert!(said.contains("ok. 1 passed"), "{said}");
-    }
-
-    #[test]
-    fn selects_the_filters_of_a_page() {
-        assert_eq!(
-            hidden(LIST, "https://www.a.example/x"),
-            [
-                "#top_ad",
-                ".banner",
-                ".header > .promo",
-                ".own",
-                "[data-ad]"
-            ]
-        );
-        assert_eq!(
-            hidden(LIST, "https://b.example/"),
-            ["#top_ad", ".header > .promo", "[data-ad]"]
-        );
-        assert!(hidden(LIST, "https://shop.co.uk/").contains(&".offer".to_owned()));
-        assert_eq!(css(LIST, "about:blank"), "");
-        assert_eq!(css("", "https://a.example/"), "");
-    }
-
-    #[test]
-    fn follows_exceptions_for_whole_pages() {
-        let page = "https://a.example/";
-        for (exception, expected) in [
-            ("@@||a.example^$generichide", vec![".own"]),
-            ("@@||a.example^$ghide,script", vec![".own"]),
-            ("@@||a.example^$elemhide", vec![]),
-            ("@@||a.example^$ehide", vec![]),
-            ("@@||a.example^$document", vec![]),
-            ("@@||a.example^$specifichide,ghide", vec![]),
-            (
-                "@@||a.example^$shide",
-                vec!["#top_ad", ".banner", ".header > .promo", "[data-ad]"],
-            ),
-        ] {
-            assert_eq!(
-                hidden(&format!("{LIST}\n{exception}"), page),
-                expected,
-                "{exception}"
-            );
-        }
-        for ignored in [
-            "@@||b.example^$elemhide",
-            "@@||a.example^$ehide,badfilter\n@@||a.example^$ehide",
-            "@@||a.example^$script",
-            "@@||a.example^$document,removeparam",
-            "@@||a.example^$doc,csp=worker-src 'none'",
-            "@@||a.example^$document,badfilter\n@@||a.example^$document",
-            "!#if env_firefox\n@@||a.example^$ehide\n!#endif",
-        ] {
-            assert_eq!(
-                hidden(&format!("{LIST}\n{ignored}"), page).len(),
-                5,
-                "{ignored}"
-            );
-        }
-    }
-
-    #[test]
-    fn cancels_a_selector_everywhere() {
-        let lines = "##.banner\na.example##.banner\n##.header\n#@#.banner";
-        assert_eq!(hidden(lines, "https://a.example/"), [".header"]);
-    }
-
-    #[test]
-    fn applies_styles() {
-        assert_eq!(
-            css(
-                "a.example##body:style(overflow: auto !important)",
-                "https://a.example/"
-            ),
-            "body{overflow: auto !important}\n"
-        );
-    }
-
-    #[test]
-    fn drops_what_could_break_the_style_sheet() {
-        for selector in [
-            ".a{}",
-            ".a } .b",
-            ".a</style>",
-            ".a /*",
-            ".a:not(.b",
-            ".a)",
-            ".a[b=\"c]",
-            ".a[b='c",
-            ".a\\",
-            "@import 'x'",
-            "+js(x)",
-            "^script",
-            "> .a",
-            ".a:has-text(b)",
-            ".a:has(.b:upward(1))",
-            ".a:remove()",
-            "body:style(background: url(//b.example))",
-            "body:style(background: u\\72l(//b.example))",
-            "body:style(color: red; } .a { color: red)",
-        ] {
-            let lines = format!("a.example##{selector}\n##{selector}\n##.header");
-            assert_eq!(
-                css(&lines, "https://a.example/"),
-                ".header{display:none!important}\n",
-                "{selector}"
-            );
-        }
-        for selector in [
-            ".a:not(.b):has(> .c)",
-            "a[href=\"x)\"]",
-            ".a\\:b",
-            "div:nth-child(2n + 1)",
-        ] {
-            let lines = format!("a.example##{selector}");
-            assert_eq!(hidden(&lines, "https://a.example/"), [selector]);
-        }
-    }
-
-    #[test]
-    fn can_change_threads() {
-        fn is_shareable<T: Send + Sync>() {}
-        is_shareable::<Cosmetics>();
-    }
-}
+mod tests;

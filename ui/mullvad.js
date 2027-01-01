@@ -40,13 +40,11 @@ export function setProbe({ reachable }) {
   change({ probing: reachable ? null : "failed" });
 }
 
-export function mullvadSwitch(id, symbol) {
+/** `draw` puts the switch in its line. */
+export function mullvadSwitch(id, draw) {
   const { settings } = state;
   return [
-    option(
-      id,
-      t("mullvad.title"),
-      t("mullvad.detail"),
+    draw(
       toggle(id, settings.mullvad || view.probing === "checking", (isOn) => {
         if (isOn) turnOn();
         else {
@@ -54,7 +52,6 @@ export function mullvadSwitch(id, symbol) {
           setting("mullvad", false);
         }
       }),
-      symbol,
     ),
     view.probing === "failed" &&
       !settings.mullvad &&
@@ -84,7 +81,7 @@ export function mullvadSwitch(id, symbol) {
 export function mullvadPanel() {
   return popover(
     { anchor: "mullvad-button", label: t("mullvad.title"), class: "mullvad-panel" },
-    mullvadSwitch("mullvad-panel-switch"),
+    mullvadSwitch("mullvad-panel-switch", (control) => option("mullvad-panel-switch", t("mullvad.title"), t("mullvad.detail"), control)),
     state.settings.mullvad &&
       state.proxy === "unreachable" &&
       h("div", { class: "form-actions" }, button(t("retry"), () => send("check-proxy"))),

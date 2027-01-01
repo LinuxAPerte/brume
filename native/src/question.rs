@@ -67,7 +67,14 @@ pub enum Question {
         refused: bool,
     },
     /// Brume itself asks: files are being received.
-    Leaving { count: u64 },
+    Leaving {
+        count: u64,
+        #[serde(default)]
+        texts: u64,
+        /// It may be an extension that wants to leave.
+        #[serde(default)]
+        is_unasked: bool,
+    },
     /// The page of the interface asks it.
     #[serde(other)]
     Other,
@@ -346,14 +353,31 @@ pub fn sheet(question: &Question, texts: Texts) -> Sheet {
                 ..Sheet::default()
             }
         }
-        &Question::Leaving { count } => Sheet {
+        &Question::Leaving {
+            count,
+            texts: typed,
+            is_unasked,
+        } => Sheet {
             title: texts.get("leaving.title"),
-            text: texts.count("leaving.text", count),
+            text: [
+                ("leaving.unasked", u64::from(is_unasked)),
+                ("leaving.text", count),
+                ("leaving.typed", typed),
+            ]
+            .into_iter()
+            .filter(|&(_, count)| count > 0)
+            .map(|(key, count)| texts.count(key, count))
+            .collect::<Vec<_>>()
+            .join(" "),
             choices: vec![
                 choice(Id::Agree, "leaving.leave", false),
                 Choice {
                     id: Id::Refuse,
-                    name: texts.count("leaving.stay", count),
+                    name: match count {
+                        0 if typed == 0 => texts.get("leaving.remain"),
+                        0 => texts.get("leaving.write"),
+                        _ => texts.count("leaving.stay", count),
+                    },
                     is_primary: true,
                 },
             ],

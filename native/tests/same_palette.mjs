@@ -9,6 +9,7 @@ import { path } from "./icons.mjs";
 
 let sent = [];
 globalThis.window = globalThis;
+globalThis.innerHeight = 800;
 globalThis.chrome = {
   webview: { postMessage: (message) => sent.push(message), addEventListener() {} },
 };

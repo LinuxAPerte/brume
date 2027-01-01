@@ -47,8 +47,8 @@ const STORES: &str = "<title>S</title><script>
     </script>";
 
 /// The names of the sites are searched too.
-const KEPT: &str = "keptmark.localhost";
-const ERASED: &str = "erasedmark.localhost";
+pub const KEPT: &str = "keptmark.localhost";
+pub const ERASED: &str = "erasedmark.localhost";
 
 const KEPT_KINDS: &[&str] = &["cookie", "local", "database"];
 const ALL_KINDS: &[&str] = &[
@@ -59,7 +59,7 @@ const ALL_KINDS: &[&str] = &[
     "engine-cache",
 ];
 
-fn site() -> Site {
+pub fn site() -> Site {
     Site::start(&[
         ("/s", Page(STORES)),
         ("/keptmark", Cached("keptmark-engine-cache")),
@@ -67,13 +67,13 @@ fn site() -> Site {
     ])
 }
 
-fn store(browser: &Browser, address: &str, name: &str) {
+pub fn store(browser: &Browser, address: &str, name: &str) {
     let page = browser.open(address);
     page.eval(&format!("store('{name}')"));
     assert_eq!(read(browser, address), all(name));
 }
 
-fn read(browser: &Browser, address: &str) -> Value {
+pub fn read(browser: &Browser, address: &str) -> Value {
     browser.open(address).eval("read()")
 }
 

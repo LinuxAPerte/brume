@@ -13,6 +13,7 @@ impl View {
 
     pub fn set_visible(&self, visible: bool) {
         self.is_visible.set(visible);
+        self.reveal_small();
         self.show();
     }
 
@@ -20,6 +21,14 @@ impl View {
     pub fn set_drawn(&self, drawn: bool) {
         self.is_drawn.set(drawn);
         self.show();
+    }
+
+    /// The small window of an extension waits for its place without being seen.
+    fn reveal_small(&self) {
+        if let Some(web) = self.web().filter(|web| web.opacity() < 1.0) {
+            web.set_opacity(1.0);
+            self.host.set_enabled(true);
+        }
     }
 
     fn show(&self) {

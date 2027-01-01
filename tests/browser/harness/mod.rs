@@ -34,8 +34,9 @@ const PATIENCE: Duration = Duration::from_secs(20);
 /// What the script `ui/bridge.js` gives to the others.
 pub const BRIDGE: &str = "Promise.resolve(FILES['bridge.js'])";
 
-/// Browsers running at the same time, so that the machine stays usable.
-const MAX_BROWSERS: usize = 4;
+/// Browsers running at the same time. Windows starts the programs of the engine almost one by one: with eight, each start
+/// takes three times longer than with five, and the whole series takes more time.
+const MAX_BROWSERS: usize = 5;
 
 /// The right to run one browser.
 struct Slot;
@@ -186,9 +187,12 @@ impl<'a> Browser<'a> {
         let deadline = Instant::now() + PATIENCE;
         while read(&is_true) != Ok(json!(true)) {
             if Instant::now() > deadline {
-                let state = "[document.activeElement?.id, document.activeElement?.value, document.hasFocus(), \
-                     S.page, S.question, S.proxy, S.window, S.blocker, S.tabs, S.downloads]";
-                panic!("too long: {condition}\n{:?}", read(state));
+                let state =
+                    "[S.page, S.question, S.proxy, S.window, S.blocker, S.tabs, S.downloads]";
+                let focus = "[document.activeElement?.id, document.activeElement?.value, document.hasFocus()]";
+                // The drawn bars have no document.
+                let focus = self.channel.is_none().then(|| read(focus));
+                panic!("too long: {condition}\n{focus:?}\n{:?}", read(state));
             }
             thread::sleep(Duration::from_millis(15));
         }
@@ -434,10 +438,33 @@ impl<'a> Browser<'a> {
         Process::start(&self.desktop, &self.profile.program(), &arguments, &output).wait(PATIENCE)
     }
 
+    /// What Windows starts for a link of another program, written as the installer asks.
+    pub fn start_with_link(&self, address: &str) -> Option<u32> {
+        let program = self.profile.program();
+        let data = self.profile.data().display().to_string();
+        let command = format!("\"{program}\" --data-dir \"{data}\" --link \"{address}\"");
+        Process::run(&self.desktop, &command, &self.profile.second_output()).wait(PATIENCE)
+    }
+
     /// Closes the window like the user would, and waits for the end of every process.
+    #[track_caller]
     pub fn close(self) {
         assert_eq!(self.devtools.exceptions(), [""; 0]);
         self.post("window", json!({ "action": "close" }));
+        assert_eq!(self.process.wait(PATIENCE), Some(0));
+        self.wait_for_processes();
+        assert!(self.profile.has_only_the_test_list());
+    }
+
+    /// The same with a text in a page: Brume asks first, for this reason alone, and the user leaves.
+    #[track_caller]
+    pub fn close_with_a_text(self) {
+        assert_eq!(self.devtools.exceptions(), [""; 0]);
+        self.post("window", json!({ "action": "close" }));
+        self.until(
+            "S.question?.kind === 'leaving' && S.question.texts > 0 && S.question.count === 0",
+        );
+        self.post("answer-leaving", json!({ "leave": true }));
         assert_eq!(self.process.wait(PATIENCE), Some(0));
         self.wait_for_processes();
         assert!(self.profile.has_only_the_test_list());

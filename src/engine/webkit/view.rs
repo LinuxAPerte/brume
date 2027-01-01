@@ -13,9 +13,11 @@ use super::{
     blocker::Blocker,
     create, dialogs,
     environment::{Alive, Environment},
+    extensions,
     find::Finder,
     listeners, look,
     navigation::Journey,
+    reading,
     requests::Popup,
     views::Page,
 };
@@ -31,6 +33,8 @@ enum Kind {
     Interface(webkit::WebView),
     /// Created when it opens its first address, or received from the page that opened its window.
     Page(OnceCell<Opened>),
+    /// The small window of an extension, once it opens its page.
+    Small(OnceCell<webkit::WebView>),
     Blocker(Rc<Blocker>),
 }
 
@@ -68,6 +72,7 @@ impl View {
                 Kind::Interface(web)
             }
             Role::Page { .. } => Kind::Page(OnceCell::new()),
+            Role::Extension => Kind::Small(OnceCell::new()),
             Role::Blocker => Kind::Blocker(Blocker::new(environment.clone(), client.clone())),
         };
         created(Ok(Self {
@@ -87,7 +92,9 @@ impl View {
         let page = Page::open(&web, &self.client);
         Blocker::observe(&page, self.environment.filters());
         look::watch(&page);
+        reading::watch(&page, self.environment.filters());
         dialogs::quiet_frames(&page);
+        extensions::enter(&page, &self.environment);
         Opened {
             journey: listeners::listen(&page, &self.environment),
             finder: Finder::new(&web, &self.client),
@@ -117,6 +124,7 @@ impl View {
         match &self.kind {
             Kind::Interface(web) => Some(web),
             Kind::Page(page) => page.get().map(|page| &page.web),
+            Kind::Small(web) => web.get(),
             Kind::Blocker(_) => None,
         }
     }
@@ -139,12 +147,34 @@ impl View {
             Kind::Interface(web) => web.load_uri(url),
             Kind::Page(_) => {
                 if let Some(page) = self.opened() {
+                    if let Some(page) = Page::of(&page.web) {
+                        extensions::prepare(&page, url);
+                    }
                     page.journey.open(url);
                 }
             }
+            // It only opens its first page: see `open_popup`.
+            Kind::Small(_) => {}
             Kind::Blocker(blocker) => blocker.start(),
         }
         Ok(())
+    }
+
+    pub(super) fn client(&self) -> &Rc<dyn ViewClient> {
+        &self.client
+    }
+
+    /// Opens the page of an extension in its small window. It is measured before it is seen: it needs a size meanwhile.
+    pub(super) fn show_small(&self, address: &str) -> Option<()> {
+        let Kind::Small(small) = &self.kind else {
+            return None;
+        };
+        let web = extensions::open_window(&self.environment, &self.client, address)?;
+        web.set_opacity(0.0);
+        self.host.hold(&web);
+        self.host.set_enabled(false);
+        self.host.set_visible(true);
+        small.set(web).ok()
     }
 
     /// When it `is_foreign`, the visit comes from the empty page of the view, which belongs to no site: the
@@ -182,6 +212,17 @@ impl View {
             page.journey.give_up();
         }
         self.web()
+    }
+
+    /// Goes to a page that the view knows, `step` pages away from the current one.
+    pub fn go(&self, step: isize) {
+        if let Some(web) = self.web_to_steer()
+            && let Some(page) = web
+                .back_forward_list()
+                .and_then(|list| list.nth_item(step as i32))
+        {
+            web.go_to_back_forward_list_item(&page);
+        }
     }
 
     pub fn back(&self) {
@@ -291,6 +332,9 @@ impl View {
 
 impl Drop for View {
     fn drop(&mut self) {
+        if matches!(self.kind, Kind::Small(_)) {
+            extensions::close_window();
+        }
         if let Some(web) = self.web() {
             self.host.release();
             Page::close(web);

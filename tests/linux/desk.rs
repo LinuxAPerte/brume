@@ -1,6 +1,7 @@
 //! Brume on a hidden screen of its own, driven by the keyboard and the mouse.
 
 mod hands;
+mod sessions;
 mod steered;
 
 use std::{
@@ -18,7 +19,7 @@ use std::{
 
 use serde_json::{Value, json};
 
-use self::steered::Channel;
+use self::{sessions::WITH_KEYRING, steered::Channel};
 use crate::{harness::wait_until, used};
 
 /// Name of the file that receives the errors of all the programs of a screen.
@@ -43,12 +44,19 @@ pub struct Desk {
     options: Vec<String>,
     /// With the option `--steered`.
     channel: Option<RefCell<Channel>>,
+    /// The desktop has a keyring, which is open.
+    has_keyring: bool,
 }
 
 impl Desk {
     /// Whether a file has this name in the folder of the downloads.
     pub fn has_received(&self, name: &str) -> bool {
         self.folder.join("Downloads").join(name).exists()
+    }
+
+    /// What a file of the folder of the downloads holds.
+    pub fn content(&self, name: &str) -> Vec<u8> {
+        fs::read(self.folder.join("Downloads").join(name)).unwrap()
     }
 
     /// Names of the files in the folder of the downloads.
@@ -98,6 +106,13 @@ impl Desk {
         filters: &str,
         look: &str,
     ) -> Self {
+        let mut desk = Self::prepare(options, settings, filters, look);
+        desk.launch_brume(proxy, address);
+        desk
+    }
+
+    /// A screen with everything but Brume.
+    fn prepare(options: &[&str], settings: &Value, filters: &str, look: &str) -> Self {
         static COUNT: AtomicU32 = AtomicU32::new(0);
         let count = COUNT.fetch_add(1, Ordering::Relaxed);
         // Not in the folder of the build: the name of a socket has to be short.
@@ -134,6 +149,7 @@ impl Desk {
             programs: Vec::new(),
             options: options.iter().map(|&option| option.to_owned()).collect(),
             channel: None,
+            has_keyring: false,
         };
         desk.launch(Command::new("openbox"));
         let settings = if used::is_asked() {
@@ -143,7 +159,6 @@ impl Desk {
             used::changed(serde_json::from_str(QUIET).unwrap(), settings)
         };
         fs::write(desk.folder.join("data/settings.json"), settings.to_string()).unwrap();
-        desk.launch_brume(proxy, address);
         desk
     }
 
@@ -166,7 +181,11 @@ impl Desk {
 
     fn brume(&self, address: &str) -> Command {
         let mut brume = Command::new("dbus-run-session");
-        brume.arg("--").arg(program()).arg("--data-dir");
+        brume.arg("--");
+        if self.has_keyring {
+            brume.args(["sh", "-c", WITH_KEYRING, "sh"]);
+        }
+        brume.arg(program()).arg("--data-dir");
         brume.arg(self.folder.join("data")).args(&self.options);
         brume.arg(address);
         // The whole series can be run again with an option, such as `--native`. A test that is about the web interface
@@ -176,6 +195,10 @@ impl Desk {
         let more = more.split_whitespace();
         let more = more.filter(|option| !(is_web && *option == "--native"));
         brume.args(more.filter(|option| !self.has_option(option)));
+        let extensions = self.folder.join("extensions");
+        if extensions.exists() {
+            brume.env("BRUME_TRY_EXTENSIONS", extensions);
+        }
         brume
     }
 
@@ -191,7 +214,7 @@ impl Desk {
     }
 
     /// Closes Brume as a user does.
-    fn close(&mut self) {
+    pub fn close(&mut self) {
         let mut brume = self.programs.pop().unwrap();
         wait_until("Brume is closed", || {
             self.key("alt+F4");
@@ -203,6 +226,14 @@ impl Desk {
     pub fn start_again(&mut self, address: &str) {
         self.close();
         self.launch_brume(None, address);
+    }
+
+    /// Starts Brume again with this extension, without the question.
+    pub fn add_extension(&mut self, file: &[u8], address: &str) {
+        let folder = self.folder.join("extensions");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("made.zip"), file).unwrap();
+        self.start_again(address);
     }
 
     /// Replaces a file of the folder of Brume.

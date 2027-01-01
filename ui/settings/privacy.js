@@ -1,103 +1,119 @@
 // What protects the user, on one page.
 
-import { send, setting, state } from "../bridge.js";
+import { setting, state } from "../bridge.js";
 import { h } from "../dom.js";
-import { date, isLinux, t } from "../i18n.js";
-import { mullvadSwitch } from "../mullvad.js";
-import { button, icon, iconButton, siteIcon, toggle } from "../parts.js";
+import { isLinux, t } from "../i18n.js";
+import { isSimple } from "../look.js";
+import { button, icon, siteIcon, toggle } from "../parts.js";
 import { openSection } from "../settings.js";
-import { connection } from "./rows.js";
+import { group, line, switchRow, wayTo, words } from "./rows.js";
 
 /** What cannot be turned off: on Linux, the engine writes nothing on the disk. */
 export const always = () => h("span", { class: "always" }, icon("done"), t("settings.always"));
 
-/** The switch of each protection, by its name in the settings. */
-export function guardSwitch(name, id = name) {
-  const field = { block: "blocker", hold: "holdTyped", isolate: "isolateFiles", forget: "forgetSites" }[name];
-  if (name === "forget" && isLinux()) return always();
-  const label = name === "block" ? t("settings.blocker") : t(`guard.${name}`);
-  return toggle(id, state.settings[field], (value) => setting(field, value), { "aria-label": label });
+const FIELDS = { block: "blocker", hold: "holdTyped", isolate: "isolateFiles", forget: "forgetSites" };
+/** The engine of Linux does not let anything be held back. */
+const guards = () => Object.keys(FIELDS).filter((name) => name !== "hold" || !isLinux());
+const isOn = (name) => state.settings[FIELDS[name]] || (name === "forget" && isLinux());
+
+export const countOff = () => guards().filter((name) => !isOn(name)).length;
+
+/** Why the blocker stops nothing although it is on. */
+function blockerTrouble() {
+  const { blocker, settings } = state;
+  if (!settings.blocker || blocker.updating) return null;
+  if (blocker.phase === "failed") return t("filters.failed");
+  return blocker.updated ? null : t("filters.missing");
 }
 
-function guard(name, symbol, isOn, facts) {
+function waitingFiles() {
+  const count = state.downloads.filter((item) => item.state === "dangerous").length;
+  return count ? t("guard.aside", { count }) : null;
+}
+
+const NEWS = { block: blockerTrouble, isolate: waitingFiles };
+const SYMBOLS = { block: "shield-check", hold: "lock-simple", isolate: "folder", forget: "broom" };
+const WITH_MORE = ["hold", "isolate", "forget"];
+
+function guardParts(name) {
+  const detail = NEWS[name]?.() ?? t(`guard.${name}-detail`);
+  const describe = { "aria-describedby": `${name}-detail` };
+  return {
+    title: t(`guard.${name}`),
+    control: name === "forget" && isLinux() ? always() : toggle(name, isOn(name), (value) => setting(FIELDS[name], value), describe),
+    texts: { detail, more: WITH_MORE.includes(name) && t(`guard.${name}-more`) },
+    look: { class: isOn(name) ? "" : "is-off", "data-part": name },
+  };
+}
+
+export function guardRow(name) {
+  const { title, control, texts, look } = guardParts(name);
+  return line(name, title, control, { symbol: SYMBOLS[name], ...texts, ...look });
+}
+
+/** In cells, each protection has its drawing. */
+function guardCard(name) {
+  const { title, control, texts, look } = guardParts(name);
   return h(
     "section",
-    { class: `guard ${isOn ? "" : "is-off"}`, "data-part": name, key: name },
+    { ...look, class: `guard ${look.class}`, key: name },
     h("span", { class: "guard-scene", "aria-hidden": "true" }, h("span", {}, name === "forget" ? null : t(`guard.${name}-scene`))),
-    icon(symbol),
-    h("h2", {}, t(`guard.${name}`)),
-    guardSwitch(name),
-    h("p", {}, t(`guard.${name}-${isOn ? "detail" : "off"}`)),
-    h("ul", {}, facts.filter(Boolean).map((fact) => h("li", { key: fact }, icon("done"), fact))),
+    words(name, title, control, texts),
+    control,
   );
 }
 
-function filterFacts() {
-  const { blocker } = state;
-  if (blocker.updating) return [t("filters.updating")];
-  if (blocker.phase === "failed") return [t("filters.failed")];
-  if (!blocker.updated) return [t("filters.missing")];
-  return [
-    t("guard.filters", { count: blocker.filters }),
-    blocker.updateFailed ? t("filters.update-failed") : t("guard.updated", { date: date(blocker.updated) }),
-  ];
-}
-
-/** The names of some sites, and the way to the whole list. */
-export function chips(sites, page = "sites") {
+/** The names of some sites, and the way to the list where they are. */
+function chips(sites) {
   return h(
     "div",
     { class: "chips" },
     sites.slice(0, 3).map((site) => h("span", { key: site }, siteIcon(null, site), site)),
     sites.length > 3 && h("span", { key: "more" }, `+${sites.length - 3}`),
-    iconButton("plus", t("sites.add"), () => openSection(page)),
+    button(t("sites.add"), () => openSection("sites"), { "aria-describedby": "stay-label" }),
   );
 }
 
-export function row(symbol, title, detail, control) {
-  return h(
-    "div",
-    { class: "option", key: title },
-    icon(symbol),
-    h("div", { class: "option-text" }, h("span", {}, title), detail && h("p", {}, detail)),
-    control,
-  );
+function bannersRow() {
+  const { blocker, hideBanners } = state.settings;
+  const change = (value) => setting("hideBanners", value);
+  return line("banners", t("settings.banners"), toggle("banners", blocker && hideBanners, change, { disabled: !blocker, "aria-describedby": "banners-detail" }), {
+    symbol: "cookie",
+    detail: t(blocker ? "settings.banners-detail" : "settings.banners-off"),
+    more: blocker && t("settings.banners-more"),
+  });
+}
+
+/** The sites that do not follow all the choices. */
+function sitesRow() {
+  const { keptSites, unblockedSites, httpSites, turboSites, veiledSites, permissions } = state.settings;
+  const origins = Object.keys(permissions).map((origin) => origin.replace("https://", ""));
+  const count = new Set([keptSites, unblockedSites, httpSites, turboSites, veiledSites, origins].flat()).size;
+  return wayTo("sites", t("settings.sites"), t("settings.open"), {
+    symbol: "camera",
+    detail: count ? t("home.sites", { count }) : t("settings.sites-detail"),
+  });
 }
 
 export function privacyPage() {
-  const { blocker, holdTyped, isolateFiles, forgetSites, keptSites, permissions } = state.settings;
-  const answers = Object.values(permissions).reduce((count, kept) => count + Object.keys(kept).length, 0);
-  const aside = state.downloads.filter((item) => item.state === "dangerous").length;
+  const { canKeep, forgetSites, keptSites } = state.settings;
   return [
-    h(
-      "div",
-      { class: "guards", key: "guards" },
-      guard("block", "color-shield", blocker, blocker ? filterFacts() : []),
-      !isLinux() && guard("hold", "color-lock", holdTyped, [holdTyped && t("guard.hold-fact")]),
-      guard("isolate", "color-vault", isolateFiles, [aside ? t("guard.aside", { count: aside }) : isolateFiles && t("guard.isolate-fact")]),
-      guard("forget", "color-forget", forgetSites, [forgetSites && (keptSites.length ? t("guard.kept", { count: keptSites.length }) : t("guard.forget-fact"))]),
+    h("div", { class: isSimple() ? "rows guards" : "guards", key: "guards" }, guards().map(isSimple() ? guardRow : guardCard)),
+    group(
+      "on-pages",
+      bannersRow(),
+      !isLinux() &&
+        switchRow("refusal", t("settings.refusal"), "refuseTracking", { symbol: "prohibit", detail: t("settings.refusal-detail") }),
     ),
-    h("h2", { key: "connection-title" }, t("settings.connection")),
-    h("section", { class: "rows", key: "connection" }, connection(), mullvadSwitch("mullvad-switch", "tunnel")),
-    h("h2", { key: "exceptions-title" }, t("settings.exceptions")),
-    h(
-      "section",
-      { class: "rows", key: "exceptions" },
-      !isLinux() && forgetSites && row("stay", t("settings.stay-connected"), null, chips(keptSites)),
-      row(
-        "camera",
-        t("settings.permissions"),
-        t("settings.permissions-detail"),
-        button([answers ? t("settings.answers", { count: answers }) : t("settings.no-answer"), icon("caret-right")], () => openSection("sites")),
-      ),
-      row(
-        "list-magnifying-glass",
-        t("filters.title"),
-        t("guard.updated-detail"),
-        button(t("filters.update"), () => send("update-filters"), {
-          disabled: state.blocker.updating || state.blocker.phase !== "ready",
-        }),
-      ),
+    group(
+      "connection",
+      switchRow("https", t("settings.https"), "httpsOnly", { symbol: "encrypt", detail: t("settings.https-detail") }),
+      switchRow("links", t("settings.links"), "cleanLinks", { symbol: "link", detail: t("settings.links-detail") }),
+    ),
+    group(
+      "exceptions",
+      canKeep && forgetSites && line("stay", t("settings.stay-connected"), chips(keptSites), { symbol: "stay" }),
+      sitesRow(),
     ),
   ];
 }

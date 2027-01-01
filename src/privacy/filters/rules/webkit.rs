@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use serde_json::{Value, json};
+use serde::Serialize;
 
 use super::{Condition, Rule, priority};
 
@@ -29,10 +29,74 @@ const TYPES: [(&str, &str); 13] = [
     ("other", "other"),
 ];
 
+/// A rule as WebKit reads it.
+#[derive(Serialize)]
+struct Written<'a> {
+    action: Action,
+    trigger: Trigger<'a>,
+}
+
+#[derive(Clone, Copy, Serialize)]
+struct Action {
+    #[serde(rename = "type")]
+    kind: &'static str,
+}
+
+#[derive(Default, Serialize)]
+#[serde(rename_all = "kebab-case")]
+struct Trigger<'a> {
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    if_domain: &'a [String],
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    if_top_url: &'a [String],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    load_type: Option<[&'static str; 1]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    request_method: Option<&'a str>,
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    resource_type: &'a [&'static str],
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    unless_domain: &'a [String],
+    url_filter: &'a str,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    url_filter_is_case_sensitive: bool,
+}
+
+/// The text of the rules. Written as they come: all of them at once in memory would take ten times more.
+struct List {
+    json: Vec<u8>,
+    /// Where each rule starts.
+    starts: Vec<usize>,
+}
+
+impl List {
+    fn push(&mut self, action: Action, trigger: Trigger) {
+        self.starts.push(self.json.len());
+        serde_json::to_writer(&mut self.json, &Written { action, trigger })
+            .expect("a rule is made of text");
+        self.json.push(b',');
+    }
+
+    /// Takes the first rules out.
+    fn forget(&mut self, count: usize) {
+        let end = self.starts.get(count).copied();
+        self.json.drain(1..end.unwrap_or(self.json.len()));
+    }
+
+    fn end(mut self) -> String {
+        self.json.pop_if(|last| *last == b',');
+        self.json.push(b']');
+        String::from_utf8(self.json).expect("the rules are text")
+    }
+}
+
 /// The rules, and how many have no equivalent.
 pub fn to_json(rules: &[Rule]) -> (String, usize) {
     let mut lost = 0;
-    let mut written = Vec::new();
+    let mut list = List {
+        json: b"[".to_vec(),
+        starts: Vec::new(),
+    };
     for wanted in [
         priority::BLOCK,
         priority::ALLOW,
@@ -40,97 +104,89 @@ pub fn to_json(rules: &[Rule]) -> (String, usize) {
         priority::IMPORTANT_ALLOW,
     ] {
         for rule in rules.iter().filter(|rule| rule.priority == wanted) {
-            let found = convert(rule);
-            lost += usize::from(found.is_empty());
-            written.extend(found);
+            let before = list.starts.len();
+            write(rule, &mut list);
+            lost += usize::from(list.starts.len() == before);
         }
     }
     // The last ones are the exceptions: a site that works matters more than one more filter.
-    let excess = written.len().saturating_sub(MAX_RULES);
-    written.drain(..excess);
-    (Value::Array(written).to_string(), lost + excess)
+    let excess = list.starts.len().saturating_sub(MAX_RULES);
+    list.forget(excess);
+    (list.end(), lost + excess)
 }
 
-/// Rules equivalent to `rule`, none if it cannot be expressed.
-fn convert(rule: &Rule) -> Vec<Value> {
+/// Adds the rules equivalent to `rule`, none if it cannot be expressed.
+fn write(rule: &Rule, list: &mut List) {
     let condition = &rule.condition;
     if !condition.excluded_request_methods.is_empty()
         || !condition.excluded_request_domains.is_empty()
     {
-        return Vec::new();
+        return;
     }
     let kind = rule.action["type"].as_str().unwrap_or_default();
-    let action = if kind == "block" {
-        json!({ "type": "block" })
-    } else {
-        json!({ "type": "ignore-previous-rules" })
+    let action = Action {
+        kind: match kind {
+            "block" => "block",
+            _ => "ignore-previous-rules",
+        },
     };
-    let Some(patterns) = patterns(condition) else {
-        return Vec::new();
+    let (Some(patterns), Some((pages, other_pages))) = (patterns(condition), pages(condition))
+    else {
+        return;
     };
-    let mut written = Vec::new();
     let mut types = types(condition);
     if kind == "allowAllRequests" && types.contains(&"top-document") {
         types.retain(|name| *name != "top-document");
-        let depends_on_page = !condition.initiator_domains.is_empty()
-            || !condition.excluded_initiator_domains.is_empty()
-            || condition.domain_type.is_some();
+        let depends_on_page =
+            !pages.is_empty() || !other_pages.is_empty() || condition.domain_type.is_some();
         if !depends_on_page {
-            written.push(json!({
-                "trigger": { "url-filter": ".*", "if-top-url": patterns },
-                "action": action,
-            }));
+            let trigger = Trigger {
+                url_filter: ".*",
+                if_top_url: &patterns,
+                ..Trigger::default()
+            };
+            list.push(action, trigger);
         }
     }
-    let Some(pages) = pages(condition) else {
-        return Vec::new();
-    };
     if types.is_empty() {
-        return written;
+        return;
     }
-    for pattern in patterns {
-        let mut trigger = json!({ "url-filter": pattern, "resource-type": types });
-        if condition.is_url_filter_case_sensitive {
-            trigger["url-filter-is-case-sensitive"] = true.into();
-        }
-        if let Some(kind) = condition.domain_type {
-            let is_third = kind == "thirdParty";
-            trigger["load-type"] = json!([if is_third {
-                "third-party"
-            } else {
-                "first-party"
-            }]);
-        }
-        if let Some((name, hosts)) = &pages {
-            trigger[*name] = json!(hosts);
-        }
-        if condition.request_methods.is_empty() {
-            written.push(json!({ "trigger": trigger, "action": action }));
-        }
-        for method in &condition.request_methods {
-            trigger["request-method"] = method.as_str().into();
-            written.push(json!({ "trigger": trigger, "action": action }));
+    let load_type = condition.domain_type.map(|kind| match kind {
+        "thirdParty" => ["third-party"],
+        _ => ["first-party"],
+    });
+    let methods = condition.request_methods.iter().map(|it| Some(it.as_str()));
+    let methods: Vec<_> = match condition.request_methods.is_empty() {
+        true => vec![None],
+        false => methods.collect(),
+    };
+    for url_filter in &patterns {
+        for &request_method in &methods {
+            let trigger = Trigger {
+                if_domain: &pages,
+                load_type,
+                request_method,
+                resource_type: &types,
+                unless_domain: &other_pages,
+                url_filter,
+                url_filter_is_case_sensitive: condition.is_url_filter_case_sensitive,
+                ..Trigger::default()
+            };
+            list.push(action, trigger);
         }
     }
-    written
 }
 
-/// The pages that a rule names: none, those that it needs, or those that it leaves. WebKit takes one
-/// list or the other.
-#[allow(clippy::type_complexity)]
-fn pages(condition: &Condition) -> Option<Option<(&'static str, Vec<String>)>> {
+/// The pages that a rule needs, and those that it leaves. WebKit takes one list or the other.
+fn pages(condition: &Condition) -> Option<(Vec<String>, Vec<String>)> {
     let with_subdomains =
         |hosts: &BTreeSet<String>| hosts.iter().map(|host| format!("*{host}")).collect();
     let (included, excluded) = (
         &condition.initiator_domains,
         &condition.excluded_initiator_domains,
     );
-    match (included.is_empty(), excluded.is_empty()) {
-        (true, true) => Some(None),
-        (false, true) => Some(Some(("if-domain", with_subdomains(included)))),
-        (true, false) => Some(Some(("unless-domain", with_subdomains(excluded)))),
-        (false, false) => None,
-    }
+    (included.is_empty() || excluded.is_empty())
+        .then(|| (with_subdomains(included), with_subdomains(excluded)))
 }
 
 fn types(condition: &Condition) -> Vec<&'static str> {

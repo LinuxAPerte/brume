@@ -1,83 +1,52 @@
-// Settings: a first page, and a page for each subject.
+// Settings: a first page with what nearly everybody looks for, and a page for each subject.
 
 import { analysisSection } from "./analysis.js";
 import { mayMove } from "./art.js";
-import { change, send, setting, state, view } from "./bridge.js";
+import { change, send, state, view } from "./bridge.js";
 import { h, render } from "./dom.js";
-import { isLinux, t } from "./i18n.js";
+import { t } from "./i18n.js";
 import { importSection } from "./importing.js";
-import { mullvadSwitch } from "./mullvad.js";
+import { isSimple } from "./look.js";
 import { icon } from "./parts.js";
-import { homePage } from "./settings/home.js";
-import { lookPage, placeChoice } from "./settings/look.js";
+import { aboutPage } from "./settings/about.js";
+import { advancedPage } from "./settings/advanced.js";
+import { extensionsPage } from "./settings/extensions.js";
+import { homePage, PARENTS, settingsSide } from "./settings/home.js";
+import { lookPage } from "./settings/look.js";
 import { passwordButtons, passwordsPage } from "./settings/passwords.js";
-import { chips, privacyPage, row } from "./settings/privacy.js";
-import { about, bookmarks, choiceRow, downloads, forgottenRow, memory, memoryRow, proxyForm, switchRow } from "./settings/rows.js";
+import { privacyPage } from "./settings/privacy.js";
+import { folderRow, group, switchRow } from "./settings/rows.js";
+import { tabsPage } from "./settings/tabs.js";
 import { siteLists } from "./sites.js";
-import { updateRow } from "./updates.js";
 
-const languageRow = () =>
-  choiceRow(
-    "language",
-    t("settings.language"),
-    t("settings.language-detail"),
-    state.settings.language,
-    ["system", "french", "english"],
-    (value) => setting("language", value),
-    { row: "globe" },
-  );
-
-const mullvad = () => [mullvadSwitch("mullvad-switch", "tunnel"), proxyForm()];
-
-const rows = (...content) => h("section", { class: "rows" }, content);
-
-function tabsPage() {
-  const { awakeSites } = state.settings;
-  return [
-    placeChoice(),
-    h("h2", { key: "tidy" }, t("settings.tidy")),
-    h(
-      "section",
-      { class: "rows", key: "groups" },
-      switchRow("offer-groups", t("settings.offer-groups"), t("settings.offer-groups-detail"), "offerGroups", "offer"),
-      switchRow("offer-open-tab", t("settings.offer-open-tab"), t("settings.offer-open-tab-detail"), "offerOpenTab", "copy"),
-      switchRow("hover-preview", t("settings.hover-preview"), t("settings.hover-preview-detail"), "hoverPreview", "hover"),
-      // The groups need a safe place, which Linux does not give yet.
-      !isLinux() &&
-        switchRow("keep-groups", t("settings.keep-groups"), t("settings.keep-groups-detail"), "keepGroups", "group"),
-    ),
-    h("h2", { key: "forgotten" }, t("settings.forgotten")),
-    h(
-      "section",
-      { class: "rows", key: "sleep" },
-      memoryRow(),
-      forgottenRow(),
-      row("speaker-high", t("sites.awake"), t("sites.awake-detail"), chips(awakeSites, "memory")),
-    ),
-  ];
-}
+const downloadsPage = () => [
+  h(
+    "section",
+    { class: "rows", key: "downloads" },
+    folderRow(),
+    switchRow("ask", t("settings.ask"), "askDownloadFolder", { symbol: "question", detail: t("settings.ask-detail") }),
+  ),
+  group("analysis", analysisSection()),
+];
 
 const PAGES = {
   look: lookPage,
   tabs: tabsPage,
   privacy: privacyPage,
-  sites: () => rows(siteLists()),
+  sites: () => h("section", { class: "rows", key: "sites" }, siteLists()),
   passwords: passwordsPage,
-  downloads: () => [
-    h("section", { class: "rows", key: "downloads" }, downloads()),
-    h("h2", { key: "title", id: "section-analysis", tabindex: "-1" }, t("settings.analysis")),
-    h("section", { class: "rows", key: "analysis" }, analysisSection()),
-  ],
-  memory: () => rows(memory()),
-  mullvad: () => rows(mullvadSwitch("mullvad-switch", "tunnel"), proxyForm()),
-  bookmarks: () => rows(bookmarks()),
-  moving: () => rows(importSection()),
-  system: () => rows(languageRow()),
-  about: () => rows(about(), updateRow()),
+  downloads: downloadsPage,
+  extensions: extensionsPage,
+  moving: () => h("section", { class: "rows", key: "moving" }, importSection()),
+  advanced: advancedPage,
+  about: aboutPage,
 };
 
-export function openSection(name) {
-  change({ wantedSection: name });
+/** What the rest of Brume can ask for, and that is only a group in a page. */
+const GROUPS = { analysis: "downloads", memory: "advanced", mullvad: "advanced", filters: "advanced", bookmarks: "tabs" };
+
+export function openSection(name, title) {
+  change({ wantedSection: name, wantedTitle: title });
   if (state.page?.kind !== "settings") send("run", { action: "settings" });
 }
 
@@ -89,16 +58,31 @@ export function goToWantedSection() {
   showPage(name);
 }
 
-/** `null` is the first page, which a new tab of settings shows. */
+/** `null` asks for nothing: a new tab of settings shows its first page, which is `home`, and the others stay where they are. */
 function showPage(name) {
   const { tab } = state.page;
-  const page = name === "analysis" ? "downloads" : name;
-  if (view.settingsTab !== tab) ways = { back: [], forward: [] };
-  else if (page === null) return;
+  const isNew = view.settingsTab !== tab;
+  if (!isNew && name === null) return;
+  const page = GROUPS[name] ?? (name === "home" ? null : name);
+  if (isNew) ways = { back: [], forward: [] };
   else if (page !== view.section) ways = { back: [...ways.back, view.section], forward: [] };
   change({ settingsTab: tab });
-  goTo(page, name === "analysis" ? "#section-analysis" : undefined);
+  goTo(page, GROUPS[name] && name);
+  const title = view.wantedTitle;
+  view.wantedTitle = null;
+  if (title) queueMicrotask(() => showChoice(title));
   if (page === null) setTimeout(drawAhead, AFTER_ENTRANCE);
+}
+
+/** What was searched can be far down in its page: it comes to the middle, and shines once. */
+function showChoice(title) {
+  const names = [...document.querySelectorAll(".settings-body :is(label, span, h2, h3, button)")];
+  const name = names.find((one) => one.textContent.trim() === title);
+  if (!name) return;
+  name.scrollIntoView({ block: "center" });
+  const shone = name.closest(".rows > *") ?? name;
+  shone.classList.add("is-found");
+  shone.addEventListener("animationend", () => shone.classList.remove("is-found"), { once: true });
 }
 
 const AFTER_ENTRANCE = 250;
@@ -133,10 +117,16 @@ async function drawAhead() {
 /** The pages of the settings around the one that is shown, from the oldest. */
 let ways = { back: [], forward: [] };
 
-function goTo(section, focused = ".settings-page h1") {
+/** The keyboard starts at the title of the page, or of the group of lines that was asked for. */
+function goTo(section, group = null) {
   change({ section, search: "", news: false });
   send("settings-ways", { back: ways.back.length > 0, forward: ways.forward.length > 0 });
-  queueMicrotask(() => document.querySelector(focused)?.focus());
+  queueMicrotask(() => {
+    const title = document.querySelector(group ? `#section-${group}` : ".settings-body h1");
+    // The parts are above this title when there is no place beside it.
+    title?.focus({ preventScroll: true });
+    if (group) title?.scrollIntoView();
+  });
 }
 
 /** The arrows of the bar, in the settings. */
@@ -150,34 +140,37 @@ export function travel({ isBack }) {
   goTo(next);
 }
 
-/** The first page, from the title of another one. */
-function goHome() {
+export function goHome() {
+  if (!view.section) return;
   ways = { back: [...ways.back, view.section], forward: [] };
   goTo(null);
 }
 
 export function settingsPage() {
-  const { section } = view;
-  if (!section) return h("div", { class: "settings-page", key: "home", tabindex: "-1" }, h("div", { class: "settings-body" }, homePage()));
+  const section = view.section ?? null;
   return h(
     "div",
-    { class: `settings-page is-${section}`, key: section, tabindex: "-1" },
+    { class: `settings-page is-${section ?? "home"}`, key: section ?? "home", tabindex: "-1" },
+    isSimple() && settingsSide(),
+    h("div", { class: "settings-body" }, section ? [sectionHead(section), PAGES[section]()] : homePage()),
+  );
+}
+
+const crumb = (page, onclick) =>
+  h("button", { type: "button", onclick, key: page }, t(page === "home" ? "settings.title" : `settings.${page}`), icon("caret-right"));
+
+function sectionHead(section) {
+  const parent = PARENTS[section];
+  return h(
+    "header",
+    { class: "settings-head", key: "head" },
     h(
-      "div",
-      { class: "settings-body" },
-      h(
-        "header",
-        { class: "settings-head", key: "head" },
-        h(
-          "h1",
-          { tabindex: "-1" },
-          h("button", { type: "button", onclick: goHome }, t("settings.title")),
-          icon("caret-right"),
-          h("span", {}, t(`settings.${section}`)),
-        ),
-        section === "passwords" && passwordButtons(),
-      ),
-      PAGES[section](),
+      "h1",
+      { tabindex: "-1" },
+      crumb("home", goHome),
+      parent && crumb(parent, () => openSection(parent)),
+      h("span", {}, t(`settings.${section}`)),
     ),
+    section === "passwords" && passwordButtons(),
   );
 }

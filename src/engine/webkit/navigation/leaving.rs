@@ -83,6 +83,14 @@ impl Journey {
         self.unstarted.set(0);
     }
 
+    /// The engine received a document for the page, or for one of its frames.
+    pub fn receives(&self, address: String) {
+        let mut documents = self.page.documents.borrow_mut();
+        if !documents.contains(&address) {
+            documents.push(address);
+        }
+    }
+
     /// What this address gives is not a page: the one on the screen stays.
     pub fn is_no_page(&self, address: &str) {
         if self.is_current(address) {

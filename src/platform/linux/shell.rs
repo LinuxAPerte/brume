@@ -113,6 +113,10 @@ pub fn prefers_dark() -> bool {
         == Some(DARK)
 }
 
+pub fn saves_energy() -> bool {
+    false
+}
+
 /// Tells whether the user turned the animations of the desktop off.
 pub fn prefers_stillness() -> bool {
     gtk::Settings::default().is_some_and(|settings| !settings.is_gtk_enable_animations())

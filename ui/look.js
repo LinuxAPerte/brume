@@ -39,17 +39,29 @@ export const hasButton = (name) => state.settings.barButtons.includes(name);
 const isWindowNarrow = () => innerWidth <= (isSimple() ? 640 : 760);
 export const isColumnNarrow = () => state.settings.sidebarCollapsed || isWindowNarrow();
 
+/** What asks for bars that nothing is seen through. */
+const PLAIN = ["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)", "(forced-colors: active)"].map((query) => matchMedia(query));
+
+function fitGlass() {
+  const isSolid = state.settings.savesEnergy || PLAIN.some((query) => query.matches);
+  document.documentElement.toggleAttribute("data-solid", isSolid);
+}
+
+for (const query of PLAIN) query.addEventListener("change", fitGlass);
+
 let former = null;
 
 export function applyLook() {
-  const { shades, tabHeight, letters } = state.settings;
-  const wanted = JSON.stringify([state.settings.style, tabHeight, letters, shades]);
+  fitGlass();
+  const { shades, tabHeight, letters, glass } = state.settings;
+  const wanted = JSON.stringify([state.settings.style, tabHeight, letters, glass, shades]);
   if (wanted === former) return;
   former = wanted;
   const { style, dataset } = document.documentElement;
   dataset.style = state.settings.style;
   dataset.letters = letters;
   style.setProperty("--tab-height", `${tabHeight}px`);
+  style.setProperty("--tinted", glass / 100);
   for (const [part, name] of Object.entries(NAMES)) {
     if (shades[0][part]) style.setProperty(name, `light-dark(${shades[0][part]}, ${shades[1][part]})`);
     else style.removeProperty(name);

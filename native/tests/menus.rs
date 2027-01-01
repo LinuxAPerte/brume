@@ -29,7 +29,8 @@ fn the_main_menu_is_drawn_and_used_with_the_mouse() {
     let mut screen = Screen::new((1280.0, 700.0), 1.0, Theme::Light, json!({}));
     assert_eq!(screen.click(Id::Menu), Vec::<Value>::new());
     assert!(screen.interface.has_menu());
-    assert_eq!(names(&screen).len(), 11);
+    assert_eq!(names(&screen).len(), 12);
+    assert!(names(&screen).iter().any(|name| name == "Capturer la page"));
     // Nothing else answers while it is open.
     assert_eq!(screen.click(Id::Reload), [focus_page()]);
     assert!(!screen.interface.has_menu());

@@ -2,6 +2,8 @@
 // filter lists name. Runs apart from the scripts of the page.
 "use strict";
 
+// Another document can take the place of this one, then this one can come back as it was.
+const DOCUMENT = Math.floor(Math.random() * 2 ** 32);
 const known = { classes: new Set(), ids: new Set() };
 let fresh = { classes: [], ids: [] };
 let waiting = null;
@@ -22,7 +24,7 @@ function read(element) {
 function send(isNew = false) {
   waiting = null;
   if (!isNew && !fresh.classes.length && !fresh.ids.length) return;
-  const message = { address: location.href, isNew, ...fresh };
+  const message = { address: location.href, document: DOCUMENT, isNew, ...fresh };
   fresh = { classes: [], ids: [] };
   // Fails when the filters are being replaced.
   chrome.runtime.sendMessage(message).catch(() => {});

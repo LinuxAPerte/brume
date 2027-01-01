@@ -7,13 +7,13 @@ use serde_json::json;
 use crate::{
     harness::{Browser, profile::Profile, wait_until},
     server::{Answer, Site},
-    settings_pages::{in_each_style, is_simple},
+    settings_pages::{PAGES, in_each_style, is_simple, show},
 };
 
 const PAGE: Answer = Answer::Page("<title>Lamp by the sea</title><p>lamp</p>");
 
 /// The names of what can be pressed and is out of the window, on one side or the other.
-const OUTSIDE: &str = "[...document.querySelectorAll('button, input, select, a[href]')].filter((one) => {
+pub const OUTSIDE: &str = "[...document.querySelectorAll('button, input, select, a[href]')].filter((one) => {
     const { left, right, width, height } = one.getBoundingClientRect();
     return width && height && one.checkVisibility({ visibilityProperty: true, opacityProperty: true })
         && !one.closest('.visually-hidden') && (left < -1 || right > innerWidth + 1);
@@ -65,6 +65,15 @@ fn everything_stays_in_a_small_window() {
         browser.set("sidebarCollapsed", json!(true));
         interface.until("document.querySelector('.sidebar.is-collapsed')");
         check("narrow");
+        for button in ["site-button", "downloads-button"] {
+            interface.eval(&format!("document.getElementById('{button}').click()"));
+            interface.until("document.querySelector('.popover')");
+            let sides = "(() => { const { left, right } = document.querySelector('.popover').getBoundingClientRect(); return left >= 0 && right <= innerWidth; })()";
+            assert_eq!(interface.eval(sides), true, "{button} at {scale}");
+            check(button);
+            interface.eval("document.querySelector('.backdrop').onpointerdown({})");
+            interface.until("!document.querySelector('.popover')");
+        }
         interface.eval("document.getElementById('menu-button').click()");
         interface.until("document.querySelector('.menu')");
         check("menu");
@@ -75,16 +84,14 @@ fn everything_stays_in_a_small_window() {
         interface.eval("document.querySelector('.overview').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 0");
         interface.until("!document.querySelector('.overview')");
         browser.run("settings");
-        for index in 0..12 {
-            interface.until("document.querySelectorAll('.home-card').length === 12");
-            interface.eval(&format!(
-                "document.querySelectorAll('.home-card')[{index}].click()"
-            ));
-            interface.until("document.querySelector('.settings-head h1 button')");
-            check(&format!("settings-{index}"));
-            interface.click(".settings-head h1 button");
+        for page in PAGES {
+            show(&interface, page);
+            check(&format!("settings-{page}"));
+            if page != "home" {
+                interface.click(".settings-body h1 button");
+                interface.until("document.querySelector('.settings-page.is-home .home-card')");
+            }
         }
-        check("settings");
         browser.close();
     }
 }
@@ -191,7 +198,7 @@ fn two_hundred_tabs() {
         let interface = browser.interface();
         browser.open(&site.url("/a"));
         let mut open = 1;
-        for wanted in [10, 200] {
+        for wanted in [10, 70, 200] {
             while open < wanted {
                 open += 1;
                 let input = site.url(&format!("/a?{open}"));

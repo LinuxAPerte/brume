@@ -31,6 +31,8 @@ pub mod shares;
 pub mod sign_in;
 pub mod view;
 
+#[cfg(target_os = "linux")]
+pub use backend::{extensions, kept::KeptCookie};
 pub use events::{
     Failure, Key, KeyPress, LoadError, Navigation, OutsideLink, ViewClient, ViewEvent,
 };

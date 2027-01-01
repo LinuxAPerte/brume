@@ -1,10 +1,27 @@
 //! One web view: a page, the interface, or the control page of the blocker.
 
+use serde::Serialize;
+
 #[cfg(windows)]
 use super::content::Answers;
 use super::content::Source;
 
 pub use super::backend::view::View;
+
+/// What a page looks like, in a PNG file.
+pub struct Capture {
+    pub png: Vec<u8>,
+    /// The page is longer.
+    pub is_cut: bool,
+}
+
+/// A picture as its site gave it: only the hidden page of the blocker opens it.
+#[derive(Debug, Serialize)]
+pub struct Picture {
+    pub kind: String,
+    /// In base64.
+    pub content: String,
+}
 
 /// What a view is allowed to do.
 pub enum Role {
@@ -23,6 +40,8 @@ pub enum Role {
     },
     /// The hidden page of the internal extension.
     Blocker,
+    /// The small window of an extension that the user added.
+    Extension,
 }
 
 #[cfg(windows)]
@@ -31,16 +50,23 @@ impl Role {
     pub(super) fn profile(&self) -> &'static str {
         match self {
             Self::Interface(_) => "interface",
-            Self::Page { .. } | Self::Blocker => PAGE_PROFILE,
+            Self::Page { .. } | Self::Blocker | Self::Extension => PAGE_PROFILE,
         }
     }
 }
 
 pub const PAGE_PROFILE: &str = "web";
 
+/// A page that the user can go back or forward to.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Visit {
+    pub address: String,
+    pub title: String,
+}
+
 /// Pages that the user opened in a view, in order.
 pub struct Visits {
-    pub addresses: Vec<String>,
+    pub pages: Vec<Visit>,
     pub current: usize,
 }
 

@@ -49,6 +49,8 @@ fn everything_goes_but_the_data() {
     let folder = TestFolder::new();
     let places = installed(&folder);
     let data = content_of(&places.data);
+    #[cfg(windows)]
+    assert!(crate::links::is_declared(&places.registry));
     let report = run(&places, false, Duration::ZERO).unwrap();
     assert!(matches!(report.data, Data::Kept) && !report.has_other_files);
     assert_eq!(content_of(&places.data), data);
@@ -59,6 +61,8 @@ fn everything_goes_but_the_data() {
     assert!(!places.start_menu.exists() && !places.desktop.exists());
     let values = places.registry.read(entry::KEY, &["DisplayVersion"]);
     assert!(values.unwrap().is_empty());
+    #[cfg(windows)]
+    assert!(!crate::links::is_declared(&places.registry));
 
     finish(&places).unwrap();
     assert!(!places.program.exists());

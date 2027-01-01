@@ -214,7 +214,7 @@ impl Downloads {
 
 impl App {
     /// The folder chosen by the user, or the one of Windows when it is missing.
-    fn download_folder(&self) -> Option<PathBuf> {
+    pub(super) fn download_folder(&self) -> Option<PathBuf> {
         let chosen = self.settings.download_folder.clone();
         chosen
             .filter(|folder| folder.is_dir())

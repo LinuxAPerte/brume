@@ -1,0 +1,107 @@
+/* The tabs at the top */
+
+:root[data-style="simple"] {
+  .tab-strip {
+    height: calc(var(--tab-height) + 18px);
+    padding: 8px 0 0 12px;
+  }
+
+  .strip-logo {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    margin: 0 10px 0 4px;
+  }
+
+  .tab-strip .window-controls {
+    height: calc(var(--tab-height) + 18px);
+    margin-top: -8px;
+    padding-top: 8px;
+  }
+
+
+  .tab-strip .tab::before,
+  .tab-strip .group-tabs .tab::after {
+    content: none !important;
+  }
+
+  /* Only the icon, as in the column. */
+  .tab-strip .tab.is-pinned {
+    flex: none;
+    justify-content: center;
+    width: 42px;
+    min-width: 0;
+    padding: 0;
+
+    .tab-title {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+
+    :is(.tab-close, .tab-sound) {
+      display: none;
+    }
+  }
+
+  .tab-strip .tab.is-pinned + :not(.is-pinned) {
+    margin-left: 14px;
+  }
+
+  .tab-strip .group-head {
+    height: 25px;
+    margin: 0 6px;
+    padding: 0 11px;
+    background: color-mix(in srgb, var(--group) 21%, transparent);
+    color: light-dark(color-mix(in srgb, var(--group) 52%, #000), color-mix(in srgb, var(--group) 52%, #fff));
+  }
+
+  .tab-strip .group-head :is(.group-label, .group-count) {
+    background: none;
+    color: inherit;
+  }
+
+  .tab-strip .new-tab {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    color: var(--ink);
+  }
+
+  .tab-strip .new-tab span {
+    display: none;
+  }
+}
+
+/* A small window */
+
+:root[data-style="simple"][data-narrow] {
+  .toolbar .toolbar-group .icon-button {
+    width: 34px;
+  }
+
+  .toolbar .toolbar-group:has(.forward-button) {
+    margin-right: 6px;
+  }
+
+  .toolbar-group:has(.forward-button)::before {
+    right: 46px;
+  }
+
+  .toolbar .toolbar-group .forward-button + .icon-button {
+    width: 40px;
+    margin-left: 9px;
+  }
+
+  .window-control {
+    width: 36px;
+  }
+
+  .window-control::before {
+    width: 34px;
+  }
+
+  .window-control.is-close {
+    width: 40px;
+    padding-right: 4px;
+  }
+}

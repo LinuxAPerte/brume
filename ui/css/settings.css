@@ -37,6 +37,11 @@
   display: none;
 }
 
+.is-own-search .input {
+  flex: 1;
+  min-width: 160px;
+}
+
 .site-list {
   padding: 16px 0 8px;
 }
@@ -85,13 +90,6 @@ h2 + .site-list {
 }
 
 .about {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 12px 0;
-}
-
-.about > div {
   display: grid;
   gap: 8px;
   -webkit-user-select: text;

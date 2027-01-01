@@ -24,7 +24,7 @@ fn what_was_only_set_aside_is_gone_after_the_next_call_wherever_the_program_stop
 
         // The engine can start, and the program stops before anything is deleted. Twice in a row.
         for count in 1..=2 {
-            let report = set_aside(&engine.dir, allowed, "web").unwrap();
+            let report = set_aside(&engine.dir, allowed, &[], "web").unwrap();
             assert_eq!(report, kept());
             assert_eq!(engine.dir.exists(), is_kept);
             assert_eq!(engine.leftovers().len(), count);
@@ -38,15 +38,15 @@ fn what_was_only_set_aside_is_gone_after_the_next_call_wherever_the_program_stop
         fs::remove_file(&files(&gone)[0]).unwrap();
 
         // The next start erases it all.
-        set_aside(&engine.dir, allowed, "web").unwrap();
+        set_aside(&engine.dir, allowed, &[], "web").unwrap();
         erase_gone(&engine.dir).unwrap();
         engine.assert_clean();
 
         // So does the end of the program, alone.
         fill(&engine.dir);
-        set_aside(&engine.dir, allowed, "web").unwrap();
+        set_aside(&engine.dir, allowed, &[], "web").unwrap();
         assert!(!engine.leftovers().is_empty());
-        assert_eq!(prune(&engine.dir, allowed, "web").unwrap(), kept());
+        assert_eq!(prune(&engine.dir, allowed, &[], "web").unwrap(), kept());
         engine.assert_clean();
         assert_eq!(engine.dir.exists(), is_kept);
     }
@@ -55,7 +55,7 @@ fn what_was_only_set_aside_is_gone_after_the_next_call_wherever_the_program_stop
 #[test]
 fn two_deletions_at_the_same_time_leave_nothing() {
     let engine = Engine::new();
-    set_aside(&engine.dir, &[], "web").unwrap();
+    set_aside(&engine.dir, &[], &[], "web").unwrap();
     let gone = sibling(&engine.dir, ".gone-0");
     for number in 0..500 {
         write(gone.join("Cache").join(number.to_string()), SECRET);

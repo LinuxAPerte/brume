@@ -1,27 +1,33 @@
 /* Panels that open above the page. */
 
 .popover {
+  --around: 16px;
+  --wide: 384px;
+  /* Whole in a small window. The side that has no place is not valid here, and the other one decides alone. */
+  --farthest: calc(100vw - var(--wide) - 8px);
+
   position: absolute;
   top: var(--top);
-  right: var(--end);
-  left: var(--start);
+  right: max(8px, min(var(--end), var(--farthest)));
+  left: max(8px, min(var(--start), var(--farthest)));
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: 384px;
+  width: var(--wide);
   max-width: calc(100% - 16px);
   max-height: calc(100% - var(--top, 80px) - 16px);
-  padding: 16px;
+  padding: var(--around);
   overflow-y: auto;
   border: var(--border-strong);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-sheet);
   background: var(--raised);
   box-shadow: var(--shadow);
   animation: appear var(--fast) var(--ease);
 }
 
 .popover.is-centred {
-  top: round(22%, 2px);
+  --top: round(22%, 2px);
+
   right: auto;
   left: round(min(var(--middle) - 220px, 100% - 448px), 2px);
   width: 440px;
@@ -68,25 +74,21 @@
   padding: 0;
 }
 
-/* Under the text of the question. */
-.prompt .fact ~ .check {
-  gap: 14px;
-}
-
-.fact {
+/* An icon and what it says. Its text starts where the one of a box to tick does. */
+.state-line {
   display: flex;
   gap: 10px;
 }
 
-.fact .icon {
-  margin-top: -2px;
+.state-line .icon {
+  margin: calc((1lh - var(--icon)) / 2) calc((var(--box) - var(--icon)) / 2);
 }
 
-.fact p {
+.state-line p {
   color: var(--ink-soft);
 }
 
-.prompt .fact p {
+.prompt .state-line p {
   color: var(--ink);
   overflow-wrap: anywhere;
 }

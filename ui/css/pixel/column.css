@@ -46,7 +46,6 @@
     padding: 0;
     height: 48px;
     border: var(--cell) solid transparent;
-    border-radius: var(--radius);
     background: var(--hover);
   }
 
@@ -79,7 +78,6 @@
 
   .group-head {
     padding: 0;
-    border-radius: var(--radius);
     font-size: 14px;
   }
 
@@ -143,7 +141,6 @@
   .tab {
     padding: 0 4px 0 10px;
     border: var(--cell) solid transparent;
-    border-radius: var(--radius);
   }
 
   .tab .site-icon {
@@ -183,7 +180,6 @@
   .new-tab {
     padding: 0 10px 0 12px;
     border: 0;
-    border-radius: var(--radius);
     color: var(--ink-soft);
     font-size: 14.5px;
   }
@@ -213,7 +209,6 @@
 
   .possible {
     border: var(--border);
-    border-radius: var(--radius);
     background: var(--surface);
     font-size: 14px;
   }

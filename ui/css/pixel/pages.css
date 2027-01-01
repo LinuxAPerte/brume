@@ -137,6 +137,18 @@
     }
   }
 
+  @media (width < 520px) {
+    .new-tab-logo {
+      gap: 12px;
+      font-size: 44px;
+
+      &::before {
+        width: 96px;
+        height: 96px;
+      }
+    }
+  }
+
   @media (prefers-color-scheme: dark) {
     .new-tab-logo::before {
       background-image: url("../../art/trait-dark.svg");

@@ -15,6 +15,7 @@ const run = (action) => () => send("run", { action });
 const STROKES = {
   http: "waiting",
   blocked: "danger",
+  phishing: "danger",
   certificate: "danger",
   crash: "error",
   "name-not-found": "searching",
@@ -28,7 +29,7 @@ const STROKES = {
 function cause() {
   const { problem } = state.page;
   if (problem.kind === "unencrypted") return "http";
-  if (problem.kind === "blocked") return "blocked";
+  if (problem.kind === "blocked" || problem.kind === "phishing") return problem.kind;
   if (problem.kind === "crashed") return "crash";
   if (state.settings.mullvad && state.proxy === "unreachable") return "proxy";
   return problem.error;
@@ -53,7 +54,8 @@ function screen(title, texts, ...actions) {
   );
 }
 
-const actionRow = (...buttons) => h("div", { class: "problem-actions" }, buttons);
+/** Given from the one that helps the most, which ends the line as in the questions. */
+const actionRow = (...buttons) => h("div", { class: "problem-actions" }, buttons.reverse());
 
 const primary = () => ({ class: "button is-primary", autofocus: mayTakeKeyboard() });
 
@@ -91,6 +93,22 @@ function unencrypted(page) {
   );
 }
 
+/** Opening the page takes two gestures: the first one only shows the button of the second one, with the risk. */
+function phishing({ tab, problem: { address } }) {
+  const place = `${tab} ${address}`;
+  const isAsked = view.risk === place;
+  return screen(
+    t("phishing.title"),
+    [t("phishing.text", { site: host(address) }), isAsked && t("phishing.risk")].filter(Boolean),
+    actionRow(
+      goBack(primary()),
+      isAsked
+        ? givingButton(t("phishing.open"), address, () => send("open-blocked-page"), { key: "open" })
+        : button(t("phishing.more"), () => change({ risk: place }), { key: "more" }),
+    ),
+  );
+}
+
 /** The action that is most likely to help, then another one. */
 function remedies(error, address) {
   // A wrong certificate is never accepted, and trying again rarely helps.
@@ -111,6 +129,7 @@ export function problemPage() {
   const { page } = state;
   const error = cause();
   if (error === "http") return unencrypted(page);
+  if (error === "phishing") return phishing(page);
   if (error === "blocked") {
     return screen(
       t("blocked.title", { site: host(page.problem.address) }),

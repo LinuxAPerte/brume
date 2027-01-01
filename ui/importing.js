@@ -1,10 +1,11 @@
 // The assistant that brings the data of another browser, in the settings page.
 
-import { change, send, state, view } from "./bridge.js";
+import { change, send, setting, state, view } from "./bridge.js";
 import { h } from "./dom.js";
 import { date, isLinux, t } from "./i18n.js";
 import { button, icon, option, progress, toggle } from "./parts.js";
 import { openSection } from "./settings.js";
+import { extensionsOffer } from "./settings/extensions.js";
 
 const NAMES = { chrome: "Chrome", edge: "Edge", brave: "Brave", firefox: "Firefox" };
 
@@ -22,8 +23,9 @@ function row(title, detail, ...controls) {
   );
 }
 
+/** `Default` is the only profile of most people, and means nothing to them. */
 const sourceName = ({ browser, profile }) =>
-  t("import.source", { browser: NAMES[browser], profile });
+  profile === "Default" ? NAMES[browser] : t("import.source", { browser: NAMES[browser], profile });
 
 export function passwordsFile() {
   const choose = () => {
@@ -221,6 +223,14 @@ function signIn(browser, sites) {
   );
 }
 
+/** Once, after the first import that brings a bar. */
+function barOffer() {
+  const { bookmarksBar } = state.settings;
+  const isShown = bookmarksBar !== "never";
+  const show = () => setting("bookmarksBar", isShown ? "never" : "always");
+  return h("div", { class: "rows", key: "bar" }, option("import-bar", t("import.bar"), t("import.bar-detail"), toggle("import-bar", isShown, show), "bookmarks"));
+}
+
 function done({ summary }) {
   const { browser, passwords } = summary;
   const results = ["bookmarks", "pages", "cookies", "kept", "known"].filter((kind) => summary[kind] > 0);
@@ -234,7 +244,10 @@ function done({ summary }) {
           ? results.map((kind) => h("li", { key: kind }, t(`import.${kind}`, { count: summary[kind] })))
           : h("li", {}, t("import.nothing-new")),
       ),
+    summary.offersBar && barOffer(),
     passwords ? passwordsResult(passwords) : passwordsFile(),
+    browser && h("p", { class: "import-left", key: "left" }, t("import.left", { browser: NAMES[browser] })),
+    summary.extensions.length > 0 && extensionsOffer(summary.extensions),
     summary.signIn.length > 0 && signIn(browser, summary.signIn),
     footer(
       button(t("import.undo"), () => ask("undo", { id: summary.id }), {

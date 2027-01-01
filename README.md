@@ -28,7 +28,9 @@
 
 <img src="docs/images/readme/filters-en.png" width="100%" alt="More than 140,000 filters against ads and trackers. A stroke strikes out an ad. Picture of the settings of Brume, with the number of filters.">
 
-A site does not work well? Turn the blocker off for it, in the address bar.
+It also hides most banners about cookies, without answering for you. On an article, the open book of the address bar shows
+only its words and its pictures. A site does not work well? Turn the blocker off for
+it, in the address bar.
 
 <img src="docs/images/readme/typed-en.png" width="100%" alt="What you type stays in the page. A scribble hides an e-mail address. Picture: Brume kept another site from receiving the e-mail address typed in a form.">
 
@@ -41,7 +43,13 @@ You see where it comes from and whether it is signed. You decide.
 
 <img src="docs/images/readme/erased-en.png" width="100%" alt="Close it, and it is all erased. A stroke rubs out a page. Picture of the settings: cookies, cache and history go away when Brume closes.">
 
-A site can stay signed in on Windows, not yet on Linux.
+A site can stay signed in. On Linux, this needs the keyring of your desktop.
+
+**Your extensions, on Windows.** In the settings, choose the file of an extension, `.crx` or `.zip`, that its author gives. Before it is
+added, Brume tells you in plain words what it will be able to do. It does not ask the stores of Chrome and Edge for anything, and does not
+update an extension by itself. On Linux, this is only a trial.
+
+**Keep a page.** `Ctrl+Shift+S` takes what you see, a part of it or the whole page, to copy or to save.
 
 ![A blue stroke of mist](docs/images/readme/strip.png)
 
@@ -128,16 +136,17 @@ If Brume does not open, type `brume --check`.
 
 ## What Brume does not do yet
 
-- **Missing:** extensions, synchronisation and a version for phones. On Linux, the vault for passwords too, and Brume does not
+- **Missing:** synchronisation and a version for phones. On Linux, the vault for passwords too, and Brume does not
   install its updates itself.
+- **Some extensions do not work.** Tampermonkey runs no script, for example. Firefox extensions cannot be added.
 - **On Linux, wait until the search of `Ctrl+K` is shown before you type.** If not, letters can be lost.
 - **On Ubuntu 22.04, a video does not fill the whole screen**: the engine of this system stops when a page does it. The other
   systems that we tried do not have this defect.
 - **"Fast bars" is only a trial**, off at first in the settings, and only for the Simple style.
 - **Look at the address before you type a password.** When you go to another site, the former page can stay on the screen for
   about a second, sometimes longer.
-- **Two sudden stops in a row can leave traces.** On Windows, the data of the session before can then stay on the disk until Brume
-  starts again.
+- **A sudden stop leaves traces until the next start.** On Windows, Brume then erases the data of the sites before it opens
+  anything, and offers to open your tabs again.
 - **An update can take more than a minute to start again** on Windows. Wait until Brume comes back by itself.
 - **A few trackers still get through**, and a determined site can get what you type out.
 - **Brume does not make you invisible.** A site sees your address on the Internet, except behind a VPN. A site for video calls can
@@ -159,7 +168,7 @@ Rust. The rest is the buttons and the menus, in both styles.
 **Which engine shows the pages?** Not ours. On Windows, the one of Edge, which belongs to Microsoft and is not free software. On
 Linux, WebKitGTK, a free engine of the same family as the one of Safari.
 
-**Which data leave?** Nothing comes to us: no account, no statistics. A search goes to DuckDuckGo when you press Enter. Once a
+**Which data leave?** Nothing comes to us: no account, no statistics. A search goes to DuckDuckGo, or to the engine that you chose, when you press Enter. Once a
 day, Brume takes its lists of filters. At each start, then once a day, it asks GitHub for a new version: the settings turn
 this off. On Windows, the engine of Microsoft also talks to Microsoft. [All the details](docs/network.md).
 

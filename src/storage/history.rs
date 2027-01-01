@@ -95,14 +95,19 @@ impl History {
         if words.is_empty() {
             return Vec::new();
         }
-        let mut found: Vec<_> = self
-            .pages
-            .iter()
-            .filter(|page| {
-                let page = format!("{} {}", page.url, page.title).to_lowercase();
-                words.iter().all(|word| page.contains(word))
-            })
-            .collect();
+        // Asked at each key, for thousands of pages: they share one piece of memory.
+        let mut line = String::new();
+        let has_words = |page: &&Page| {
+            line.clear();
+            line.extend([&page.url, " ", &page.title]);
+            if line.is_ascii() {
+                line.make_ascii_lowercase();
+            } else {
+                line = line.to_lowercase();
+            }
+            words.iter().all(|word| line.contains(word))
+        };
+        let mut found: Vec<_> = self.pages.iter().filter(has_words).collect();
         found.sort_by_key(|page| std::cmp::Reverse((page.count, page.last)));
         found
             .into_iter()

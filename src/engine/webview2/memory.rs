@@ -8,9 +8,9 @@ use webview2_com::{
 };
 use windows::core::{Interface, PCWSTR, Result};
 
-use super::{fill::call, view::View};
+use super::{protocol::call, view::View};
 use crate::{
-    engine::view::{SCROLL_SCRIPT, STORAGE_SCRIPT, Visits},
+    engine::view::{SCROLL_SCRIPT, STORAGE_SCRIPT, Visit, Visits},
     platform::text::wide,
 };
 
@@ -61,18 +61,38 @@ impl View {
             &json!({}),
             |history| {
                 let current = history["currentIndex"].as_u64();
-                done(
-                    history["entries"]
-                        .as_array()
-                        .zip(current)
-                        .map(|(entries, current)| Visits {
-                            addresses: entries
-                                .iter()
-                                .map(|entry| entry["url"].as_str().unwrap_or_default().to_owned())
-                                .collect(),
-                            current: current as usize,
-                        }),
-                );
+                let entries = history["entries"].as_array();
+                let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+                done(entries.zip(current).map(|(entries, current)| {
+                    Visits {
+                        pages: entries
+                            .iter()
+                            .map(|entry| Visit {
+                                address: text(&entry["url"]),
+                                title: text(&entry["title"]),
+                            })
+                            .collect(),
+                        current: current as usize,
+                    }
+                }));
+            },
+        );
+    }
+
+    /// Goes to a page that the view knows, `step` pages away from the current one.
+    pub fn go(&self, step: isize) {
+        let page = self.raw().clone();
+        call(
+            self.raw(),
+            "Page.getNavigationHistory",
+            &json!({}),
+            move |history| {
+                let current = history["currentIndex"].as_u64().unwrap_or_default() as usize;
+                let wanted = current.checked_add_signed(step);
+                if let Some(entry) = wanted.and_then(|wanted| history["entries"].get(wanted)) {
+                    let entry = json!({ "entryId": entry["id"] });
+                    call(&page, "Page.navigateToHistoryEntry", &entry, |_| {});
+                }
             },
         );
     }

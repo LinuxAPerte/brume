@@ -1,0 +1,247 @@
+/* The new tab: the logo, a field of glass, the bookmarks as tiles, and the hills behind. */
+
+:root[data-style="simple"] {
+  .new-tab-content {
+    --between: clamp(28px, 4.7vh, 40px);
+
+    gap: var(--between);
+    /* What is in the middle does not move when there is more to scroll. */
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-gutter: stable both-edges;
+    scrollbar-width: thin;
+  }
+
+  .new-tab-logo {
+    margin-bottom: calc(24px - var(--between));
+  }
+
+  .new-tab-logo img {
+    filter: drop-shadow(0 10px 15px color-mix(in srgb, var(--lamp-fill) 26%, transparent));
+  }
+
+  .search,
+  .favourites,
+  .no-bookmarks {
+    width: min(920px, 100%);
+  }
+
+  .search-box {
+    height: 60px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--glass);
+    box-shadow: var(--float);
+  }
+
+  .search-box .field-text {
+    font-size: 17px;
+  }
+
+  /* Only read aloud: the tiles say what they are. */
+  .favourites:not(.is-kept) h2 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .favourites ul {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 20px 0;
+  }
+
+  .favourites a {
+    position: relative;
+    grid-template: 68px auto / minmax(0, 1fr);
+    gap: 10px;
+    align-content: start;
+    height: auto;
+    padding: 0 4px;
+    border-radius: 18px;
+    background: none;
+    box-shadow: none;
+    font-size: 14px;
+    font-weight: 550;
+    transition: none;
+  }
+
+  .favourites a:hover {
+    background: none;
+  }
+
+  .favourites a::before {
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+    background: var(--glass);
+    box-shadow: var(--float);
+    content: "";
+    grid-area: 1 / 1;
+  }
+
+  .favourites a:hover::before {
+    background: linear-gradient(var(--hover), var(--hover)), var(--glass);
+  }
+
+  .favourites .site-icon {
+    z-index: 1;
+    align-self: center;
+    width: 38px;
+    height: 38px;
+    line-height: 38px;
+    grid-area: 1 / 1;
+  }
+
+  .favourites.is-kept ul {
+    gap: 18px;
+  }
+
+  .is-kept button {
+    align-content: start;
+    height: 100%;
+    padding: 16px 18px;
+    border-radius: 24px;
+    background: var(--glass);
+    box-shadow: var(--float);
+  }
+
+  .is-kept button:hover {
+    background: linear-gradient(var(--hover), var(--hover)), var(--glass);
+  }
+
+  /* The group first, then its pages. */
+  .is-kept button > span:last-child {
+    order: -1;
+    justify-content: space-between;
+  }
+
+  .kept-titles {
+    gap: 14px;
+    font-size: 14px;
+  }
+
+  .no-bookmarks {
+    flex-wrap: nowrap;
+    align-items: center;
+    padding: 16px 22px;
+    border: 0;
+    border-radius: 24px;
+    background: var(--glass);
+    box-shadow: var(--float);
+  }
+
+  .no-bookmarks > div {
+    flex: 1;
+    gap: 12px 20px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  /* One mist for the whole window: the bars, the column and the page lie on it, without an edge between them. */
+  .frame:has(main .coast) {
+    .toolbar,
+    .tab-strip,
+    .sidebar,
+    main {
+      background: none;
+    }
+
+    main::before,
+    main::after {
+      content: none;
+    }
+  }
+
+  .coast {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    height: auto;
+    border-radius: 0;
+    background: var(--sky);
+    image-rendering: auto;
+    opacity: 1;
+  }
+
+  /* The far mist, then the near one. Their pictures begin again every 2560 pixels: each layer has one more than the window. They
+     are painted once, then only moved. The parts, from 0 to 1, come from `drift`. */
+  .coast::before,
+  .coast::after {
+    position: absolute;
+    inset: auto -2560px 0 0;
+    height: 420px;
+    mask: 0 100% / 2560px 420px repeat-x;
+    content: "";
+    transform-origin: 50% 100%;
+    will-change: transform, opacity;
+  }
+
+  .coast::before {
+    background: linear-gradient(
+      light-dark(color-mix(in srgb, var(--lamp-fill) 30%, #ffffff), oklch(from var(--lamp-fill) 0.45 calc(c * 1.7) h)),
+      light-dark(color-mix(in srgb, var(--lamp-fill) 38%, #ffffff), oklch(from var(--lamp-fill) 0.35 calc(c * 1.45) h))
+    );
+    mask-image: url("../../art/mist-far.webp");
+    transform: translateX(calc(var(--far, 0) * -2560px)) scaleY(calc(1 + var(--swell, 0) * 0.22));
+    opacity: calc(0.62 + var(--breath, 0) * 0.2);
+  }
+
+  .coast::after {
+    background: linear-gradient(
+      light-dark(color-mix(in srgb, var(--lamp-fill) 58%, #ffffff), oklch(from var(--lamp-fill) 0.74 calc(c * 1.05) h)) 30%,
+      light-dark(color-mix(in srgb, var(--lamp-fill) 48%, #ffffff), oklch(from var(--lamp-fill) 0.53 calc(c * 1.65) h))
+    );
+    mask-image: url("../../art/mist-near.webp");
+    transform: translateX(calc(var(--near, 0) * -2560px)) scaleY(calc(1.18 - var(--swell, 0) * 0.2));
+    opacity: calc(0.5 + var(--breath, 0) * 0.16);
+  }
+
+  .new-tab-image {
+    border-radius: inherit;
+  }
+
+  .new-tab-image + .new-tab-content .favourites {
+    padding: 18px 14px;
+    border-radius: 24px;
+  }
+
+  .problem-content .symbol img {
+    border-radius: 12px;
+  }
+}
+
+@media (max-width: 1100px) {
+  :root[data-style="simple"] .favourites:not(.is-kept) ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  :root[data-style="simple"] :is(.favourites.is-kept ul, .no-bookmarks > div) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root[data-style="simple"] .no-bookmarks {
+    gap: 10px;
+    padding: 14px;
+
+    .symbol .icon {
+      width: 44px;
+      height: 44px;
+    }
+  }
+}
+
+/* In a low window, the text goes down to the hills. */
+@media (max-height: 820px) {
+  :root[data-style="simple"] .problem-content {
+    --ink-soft: light-dark(#4b5162, #ccd2de);
+    --lamp: var(--lamp-on-glass);
+
+    width: min(600px, 100% - 24px);
+    margin-block: 12px;
+    padding-block: 28px;
+    border-radius: 24px;
+    background: var(--sheet);
+    box-shadow: var(--sheet-float);
+  }
+}

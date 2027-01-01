@@ -209,19 +209,21 @@ fn history<'a>(
 }
 
 /// What the text itself means. A text that holds a password is refused.
-pub fn itself(typing: &Typing, text: &str, texts: Texts) -> Found<'static> {
+pub fn itself(typing: &Typing, text: &str, engine: &str, texts: Texts) -> Found<'static> {
     let (icon, key) = if typing.is_refused {
         (&icons::WARNING, "suggest.refused")
     } else if typing.address.is_some() {
         (&icons::GLOBE, "suggest.open")
-    } else {
+    } else if matches!(engine, "" | "DuckDuckGo") {
         (&icons::MAGNIFYING_GLASS, "suggest.search")
+    } else {
+        (&icons::MAGNIFYING_GLASS, "suggest.search-with")
     };
     let address = typing.address.as_deref().map(short);
     Found {
         sign: Sign::Icon(icon),
         title: address.unwrap_or(text).to_owned(),
-        detail: texts.get(key),
+        detail: texts.get(key).replace("{engine}", engine),
         hint: String::new(),
         run: Run::Open(text.to_owned()),
     }
@@ -236,7 +238,7 @@ pub fn results<'a>(state: &'a State, typing: &'a Typing, texts: Texts) -> Vec<Fo
     else {
         return Vec::new();
     };
-    let mut all = vec![itself(typing, text, texts)];
+    let mut all = vec![itself(typing, text, &state.settings.search_name, texts)];
     all.extend(best(tabs(state, texts), text, 3));
     all.extend(best(bookmarks(state, texts), text, 5));
     all.extend(best(history(state, typing, texts), text, 4));

@@ -2,7 +2,7 @@
 
 export const FR_DATA = {
   "settings.passwords": "Mots de passe",
-  "settings.moving": "Import",
+  "settings.moving": "Importer",
   "action.passwords": "Mots de passe",
   "action.moving": "Importer depuis un autre navigateur",
   "suggest.history": "Historique",
@@ -100,10 +100,9 @@ export const FR_DATA = {
   "toast.fill-no-form": "Aucun formulaire de connexion visible sur cette page",
   "toast.fill-unsafe": "Rien n’a été rempli : ce formulaire envoie ses données sans chiffrement",
   "toast.fill-other-site": "Rien n’a été rempli : la page a changé de site",
-  "settings.analysis": "VirusTotal",
+  "settings.analysis": "Vérifier un fichier avec VirusTotal",
   "analysis.look": "Analyser",
-  "analysis.text":
-    "Quand vous cliquez sur « Analyser », Brume demande à VirusTotal, un service de Google, ce que des dizaines d’antivirus pensent d’un fichier. Seule son empreinte part. Le fichier lui-même ne part que si vous l’acceptez, à chaque fois.",
+  "analysis.text": "Quand vous cliquez sur « Analyser », Brume demande à VirusTotal, un service de Google, ce que des dizaines d’antivirus pensent d’un fichier.",
   "analysis.key": "Votre clé personnelle",
   "analysis.key-detail": "Chiffrée par Windows sur ce PC. VirusTotal voit votre compte et votre adresse IP.",
   "analysis.key-kept": "Enregistrée et chiffrée sur ce PC.",
@@ -166,4 +165,18 @@ export const FR_DATA = {
   "update.address": "Brume a refusé une version qui venait d’un autre site que GitHub.",
   "update.content": "Le fichier reçu n’est pas celui qui a été signé. Brume l’a effacé.",
   "update.storage": "Le fichier n’a pas pu être écrit. Vérifiez la place qui reste sur le disque.",
+  "offer.reopen": ["Rouvrir votre onglet ?", "Rouvrir vos {count} onglets ?"],
+  "offer.reopen-detail": "Brume s’est arrêté d’un coup la dernière fois.",
+  "offer.reopen-accept": "Rouvrir",
+  "offer.reopen-refuse": "Non merci",
+  "offer.stay": "Rester connecté à {site} ?",
+  "offer.stay-detail": "Sinon, Brume oublie ce site quand vous le fermez.",
+  "offer.stay-accept": "Rester connecté",
+  "offer.stay-refuse": "Oublier à la fermeture",
+  "offer.engine": "Le moteur a une correction",
+  "offer.engine-detail":
+    "Relancez-le quand vous voulez. Vos onglets reviennent, sauf les pages voilées et la bulle. Enregistrez d’abord ce que vous écrivez. Certains sites demanderont de vous reconnecter.",
+  "offer.engine-busy": "Un téléchargement est en cours. Vous pourrez relancer le moteur quand il sera fini.",
+  "offer.engine-accept": "Relancer",
+  "offer.engine-refuse": "Plus tard",
 };

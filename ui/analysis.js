@@ -4,8 +4,9 @@ import { stroke } from "./art.js";
 import { change, send, state, view } from "./bridge.js";
 import { h } from "./dom.js";
 import { date, isLinux, t } from "./i18n.js";
-import { button, option, toggle } from "./parts.js";
+import { button, icon, option, toggle } from "./parts.js";
 import { openSection } from "./settings.js";
+import { rest } from "./settings/rows.js";
 import { open } from "./suggest.js";
 
 const KEY_PAGE = "https://www.virustotal.com/gui/my-apikey";
@@ -109,6 +110,7 @@ function keyForm() {
         field.value = "";
       },
     },
+    icon("key"),
     h(
       "div",
       { class: "option-text" },
@@ -136,7 +138,7 @@ export function analysisSection() {
   if (isLinux()) return h("p", { class: "vault-help" }, t("analysis.unavailable"));
   const { hasKey, isOn } = state.analysis;
   return [
-    h("p", { class: "vault-help", key: "text" }, t("analysis.text")),
+    h("div", { class: "vault-help", key: "text" }, h("p", {}, t("analysis.text")), rest("VirusTotal", t("analysis.more"))),
     hasKey
       ? [
           option(
@@ -144,10 +146,12 @@ export function analysisSection() {
             t("analysis.on"),
             t("analysis.on-detail"),
             toggle("analysis-on", isOn, (value) => ask("turn", { on: value })),
+            "file-magnifying-glass",
           ),
           h(
             "div",
             { class: "option", key: "forget" },
+            icon("key"),
             h("div", { class: "option-text" }, h("span", {}, t("analysis.key")), h("p", {}, t("analysis.key-kept"))),
             button(t("analysis.forget"), () => ask("forget-key")),
           ),
@@ -157,6 +161,7 @@ export function analysisSection() {
           h(
             "div",
             { class: "option", key: "get" },
+            icon("question"),
             h("div", { class: "option-text" }, h("span", {}, t("analysis.get")), h("p", {}, t("analysis.get-detail"))),
             button(t("analysis.open-site"), (event) => visit(KEY_PAGE, event)),
           ),

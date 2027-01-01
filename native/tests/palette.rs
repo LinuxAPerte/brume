@@ -86,7 +86,7 @@ fn the_keyboard_goes_through_every_line_and_back_to_the_first() {
     let mut screen = open((1280.0, 500.0), 1.0, "");
     let count = lines(&screen).len();
     // Five tabs, and all the actions of Windows on a page.
-    assert_eq!(count, 5 + 16);
+    assert_eq!(count, 5 + 17);
     for step in 0..=count {
         let lines = lines(&screen);
         let chosen: Vec<_> = lines.iter().filter(|line| line.3).collect();

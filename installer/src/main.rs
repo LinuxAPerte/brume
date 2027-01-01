@@ -8,6 +8,8 @@ mod entry;
 mod failure;
 mod install;
 mod installed;
+#[cfg(windows)]
+mod links;
 mod names;
 mod options;
 mod package;

@@ -148,6 +148,8 @@ impl Attempt<'_> {
         reach(Step::Registration);
         // The last step: the new version is known once everything is there.
         self.register(package.version, size)?;
+        #[cfg(windows)]
+        crate::links::declare(self.places);
         remove_empty_folders(folder, obsolete.into_iter());
         Ok(())
     }

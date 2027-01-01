@@ -51,6 +51,18 @@ pub const LISTS: &[List] = &[
     },
 ];
 
+/// The banners about cookies. Only for who wants it.
+pub const BANNERS: List = List {
+    name: "cookie-banners",
+    address: "https://ublockorigin.github.io/uAssets/thirdparties/easylist-cookies.txt",
+};
+
+/// Fake sites. It makes no rule for the engine: see `privacy::phishing`.
+pub const PHISHING: List = List {
+    name: "phishing",
+    address: "https://hole.cert.pl/domains/v2/domains_adblock.txt",
+};
+
 const UPDATE_INTERVAL: Duration = Duration::from_secs(24 * 3600);
 
 fn folder(blocker: &Path) -> PathBuf {
@@ -78,31 +90,40 @@ pub fn store(blocker: &Path, received: HashMap<String, String>) -> io::Result<()
     Ok(())
 }
 
-/// Reads the stored lists, always in the same order, and the time of the oldest one.
-pub fn load(blocker: &Path) -> (Vec<String>, Option<u64>) {
-    let mut paths: Vec<_> = fs::read_dir(folder(blocker))
+pub fn has(blocker: &Path, list: &List) -> bool {
+    folder(blocker).join(list.name).exists()
+}
+
+pub fn remove(blocker: &Path, list: &List) -> io::Result<()> {
+    fs::remove_file(folder(blocker).join(list.name))
+}
+
+/// The files of the stored lists, always in the same order.
+pub fn files(blocker: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<_> = fs::read_dir(folder(blocker))
         .into_iter()
         .flatten()
         .filter_map(|entry| Some(entry.ok()?.path()))
         // A list that was being written when everything stopped.
         .filter(|path| path.extension().is_none_or(|end| end != "new"))
         .collect();
-    paths.sort();
+    files.sort();
+    files
+}
+
+/// The time of the newest one, in seconds since 1970.
+pub fn updated(files: &[PathBuf]) -> Option<u64> {
     let time = |path: &PathBuf| {
         let modified = fs::metadata(path).and_then(|data| data.modified()).ok()?;
-        modified
-            .duration_since(UNIX_EPOCH)
-            .ok()
-            .map(|time| time.as_secs())
+        let time = modified.duration_since(UNIX_EPOCH).ok()?;
+        Some(time.as_secs())
     };
-    let updated = paths.iter().filter_map(time).max();
-    (
-        paths
-            .iter()
-            .filter_map(|path| fs::read_to_string(path).ok())
-            .collect(),
-        updated,
-    )
+    files.iter().filter_map(time).max()
+}
+
+pub fn read(files: &[PathBuf]) -> Vec<String> {
+    let texts = files.iter().map(fs::read_to_string);
+    texts.filter_map(Result::ok).collect()
 }
 
 /// Hosts that the lists block as a whole, for every page: they only exist for ads and tracking.
@@ -121,6 +142,11 @@ pub fn tracker_hosts(texts: &[String]) -> HashSet<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn load(blocker: &Path) -> (Vec<String>, Option<u64>) {
+        let files = files(blocker);
+        (read(&files), updated(&files))
+    }
 
     #[test]
     fn a_tracker_is_blocked_on_every_page() {

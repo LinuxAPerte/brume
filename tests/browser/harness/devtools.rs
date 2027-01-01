@@ -323,6 +323,16 @@ impl Page<'_> {
     }
 
     #[track_caller]
+    /// The button on the side of the mouse.
+    pub fn go_with_the_mouse(&self, selector: &str, is_back: bool) {
+        let (button, buttons) = if is_back {
+            ("back", 8)
+        } else {
+            ("forward", 16)
+        };
+        self.press_mouse(selector, button, buttons, 0);
+    }
+
     fn press_mouse(&self, selector: &str, button: &str, buttons: u8, modifiers: u8) {
         let middle = self.middle_of(selector);
         for (kind, buttons) in [

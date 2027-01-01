@@ -2,11 +2,17 @@
 
 import { mayMove, wake } from "./art.js";
 import { focusAddress, hasSuggestions, setGuess, setHistory } from "./address.js";
+import { addingCard } from "./adding.js";
 import { bookmarkPanel } from "./bookmark.js";
 import { refresh, send, showsPage, start, state, view } from "./bridge.js";
 import { h, render } from "./dom.js";
 import { downloadsPanel } from "./downloads.js";
 import { afterTabs, beforeTabs } from "./drag.js";
+import { watchDrops } from "./drop.js";
+import { extensionMenu } from "./extension-menu.js";
+import { captureCard, followCapture, forgetCapture } from "./capture.js";
+import { extensionsPanel, extensionWindow, followExtension, forgetExtension } from "./extensions.js";
+import { favouritesBar, folderMenu, measureBar, openFolderPanel, restMenu } from "./favourites.js";
 import { closeFind, findBar, openFind } from "./find.js";
 import { fullscreenNotice, reportNotice } from "./fullscreen.js";
 import { answer } from "./gestures.js";
@@ -22,6 +28,7 @@ import { palette } from "./palette.js";
 import { lastPicture, pagePicture } from "./picture.js";
 import { closePanel, openPanel } from "./panels.js";
 import { loadingPage, problemPage } from "./problem.js";
+import { readingPage } from "./reading.js";
 import { prompt } from "./prompts.js";
 import { fadeGone, remember } from "./leave.js";
 import { goToWantedSection, openSection, settingsPage, travel } from "./settings.js";
@@ -31,9 +38,11 @@ import { groupEdit, groupList } from "./groups.js";
 import { tabLook } from "./look-at.js";
 import { overview } from "./overview.js";
 import { tabMenu } from "./tab-menu.js";
+import { visitsMenu } from "./visits.js";
 import { sitePanel } from "./site.js";
 import { followActiveTab } from "./tabs.js";
 import { tabStrip, toolbar } from "./toolbar.js";
+import { offerCard } from "./offers.js";
 import { updateCard } from "./updates.js";
 import { loginsHere, loginsPanel, showPassword } from "./vault.js";
 import { welcome } from "./welcome.js";
@@ -51,12 +60,21 @@ const PANELS = {
   menu: mainMenu,
   palette,
   "tab-menu": tabMenu,
+  visits: visitsMenu,
   "group-list": groupList,
   "tab-look": tabLook,
   "group-edit": groupEdit,
   overview,
   bookmarks: bookmarksPanel,
   "bookmark-menu": bookmarkMenu,
+  "bar-folder": folderMenu,
+  "bar-rest": restMenu,
+  "open-folder": openFolderPanel,
+  capture: captureCard,
+  "add-extension": addingCard,
+  extension: extensionWindow,
+  extensions: extensionsPanel,
+  "extension-menu": extensionMenu,
 };
 
 /** Panels that describe the page and make no sense without it. */
@@ -67,6 +85,7 @@ function content() {
   if (!page || showsPage()) return null;
   if (page.kind === "new-tab") return newTabPage();
   if (page.kind === "settings") return settingsPage();
+  if (page.reading) return state.reading && readingPage();
   if (page.problem) return page.picture && page.problem.kind === "load" ? lastPicture() : problemPage();
   if (page.picture) return pagePicture();
   return state.question?.kind !== "sign-in" && loadingPage();
@@ -92,7 +111,8 @@ function draw() {
   const isBare = state.window.fullscreen;
   beforeTabs();
   remember(document.querySelectorAll(".menu, .popover, .toast"));
-  document.documentElement.lang = language();
+  // Written again, even the same one makes the engine look at the style of every element.
+  if (document.documentElement.lang !== language()) document.documentElement.lang = language();
   render(app, [
     h(
       "div",
@@ -113,12 +133,13 @@ function draw() {
         "div",
         { class: "column", key: "column" },
         !isVertical && toolbar(false),
+        favouritesBar(),
         view.find && findBar(),
         bubbleBar(),
         blockedWindow(),
         sealedNotice(),
         toast(),
-        updateCard(),
+        offerCard() ?? updateCard(),
         h("main", { id: "content", class: showsPage() ? "is-page" : "", key: "content" }, content()),
       ),
       !state.window.maximized && h("div", { class: "top-edge", "data-drag": "resize-top", key: "edge" }),
@@ -129,6 +150,7 @@ function draw() {
   keepKeyboard();
   placeEarly();
   goToWantedSection();
+  measureBar();
   followActiveTab();
   afterTabs();
   fadeGone();
@@ -137,6 +159,8 @@ function draw() {
   watchToast();
   reportNotice();
   report();
+  followExtension();
+  followCapture();
   watchGivingButtons();
   if (isEmpty) refresh();
 }
@@ -166,6 +190,8 @@ function forgetOldState() {
   if (state.page?.kind !== "page" && PAGE_PANELS.includes(view.panel?.name) && !view.panel.bookmark) {
     view.panel = null;
   }
+  forgetExtension();
+  forgetCapture();
   // Its button is only there with an account of this site.
   if (view.panel?.name === "logins" && !loginsHere().length) view.panel = null;
 }
@@ -290,6 +316,7 @@ document.addEventListener("contextmenu", (event) => {
   if (event.target.dataset?.drag === "") send("window", { action: "menu" });
 });
 
+watchDrops();
 send("ready");
 new PerformanceObserver((list, observer) => {
   if (!list.getEntriesByName("first-contentful-paint").length) return;

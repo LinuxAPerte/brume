@@ -14,6 +14,9 @@ pub enum WindowEvent {
     Moved,
     FocusChanged(bool),
     CloseRequested,
+    /// Maybe not by the user.
+    #[cfg(windows)]
+    CloseSuggested,
     Timer(usize),
     /// Another start of the browser sent something, see `instance`.
     Incoming,

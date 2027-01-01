@@ -25,7 +25,7 @@ fn a_text_stays_without_the_blocker() {
     browser.set("blocker", json!(true));
     browser.set("holdTyped", json!(false));
     assert_eq!(browser.get("S.settings.blocker"), json!(true));
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]
@@ -41,7 +41,7 @@ fn the_switch_counts_at_once_and_stays() {
     browser.set("holdTyped", json!(false));
     view.call("Input.insertText", json!({ "text": "x" }));
     wait_until("the text leaves", || other.count("/raw") > 0);
-    browser.close();
+    browser.close_with_a_text();
 
     let browser = profile.start();
     assert_eq!(browser.get("S.settings.holdTyped"), json!(false));
@@ -56,5 +56,5 @@ fn the_switch_counts_at_once_and_stays() {
     type_in(&browser.open(&address), "#field", EMAIL);
     stopped(&browser);
     assert_eq!(received(&other), [""; 0]);
-    browser.close();
+    browser.close_with_a_text();
 }

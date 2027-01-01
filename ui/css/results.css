@@ -16,8 +16,13 @@
   inset: var(--top) 0 0 var(--start);
 }
 
-.backdrop.is-dim {
-  background: light-dark(rgb(34 40 47 / 34%), rgb(0 0 0 / 55%));
+/* The page goes dark behind what is in the middle, and the tabs stay clear. */
+.backdrop.is-dim::before {
+  position: absolute;
+  inset: var(--page);
+  border-radius: var(--page-corner, var(--radius));
+  background: rgb(8 10 18 / 42%);
+  content: "";
 }
 
 .results {
@@ -92,7 +97,7 @@
   margin-top: 4px;
   padding: 4px;
   border: var(--border-strong);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-sheet);
   background: var(--raised);
   box-shadow: var(--shadow);
   animation: appear var(--fast) var(--ease);
@@ -113,7 +118,7 @@
   padding-bottom: 6px;
   overflow: hidden;
   border: var(--border-strong);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-sheet);
   background: var(--raised);
   box-shadow: var(--shadow);
   animation: appear var(--calm) var(--ease);

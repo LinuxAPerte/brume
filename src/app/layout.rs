@@ -19,8 +19,10 @@ use crate::{
 /// line around the page.
 const UNKNOWN_BARS: f64 = 50.0;
 
-/// Of the page in the simple style, in logical pixels: `--radius-large` of `ui/css/simple/theme.css` without the line.
-const PAGE_RADIUS: f64 = 11.0;
+/// Of the page in the simple style, in logical pixels: `--page-corner` of `ui/css/simple/glass.css`.
+const PAGE_CORNER: f64 = 20.0;
+/// The same when Brume draws the bars itself, without the line around the page.
+const DRAWN_CORNER: f64 = 11.0;
 /// How much larger the interface is with large cells. The same number is in `ui/look.js`.
 const LARGE: f64 = 1.2;
 
@@ -137,6 +139,8 @@ impl App {
                 }
             }
             WindowEvent::CloseRequested => self.request_exit(),
+            #[cfg(windows)]
+            WindowEvent::CloseSuggested => self.suggest_exit(),
             WindowEvent::Timer(NOTICE_TIMER) => self.end_notice(),
             WindowEvent::Timer(id) => self.timer(id),
             WindowEvent::Incoming => self.open_incoming(),
@@ -152,6 +156,7 @@ impl App {
             self.layout.left_typing = active.filter(|_| self.layout.is_typing);
             return;
         }
+        self.look_for_the_default_browser();
         let left = self.layout.left_typing.take();
         match &self.interface {
             Some(_) if left.is_some() && left == active && self.draws_as_a_page() => {
@@ -188,7 +193,8 @@ impl App {
             height: (height - y - physical(insets.bottom)).max(0),
             corners: match self.settings.style {
                 _ if self.is_fullscreen() => Corners::Whole,
-                Style::Simple => Corners::Round(physical(PAGE_RADIUS)),
+                Style::Simple if self.native.is_some() => Corners::Round(physical(DRAWN_CORNER)),
+                Style::Simple => Corners::Round(physical(PAGE_CORNER)),
                 // The same lines are in `ui/look.js`.
                 Style::Cells => Corners::Notched(physical(match self.settings.cell_size {
                     CellSize::Fine => 1.0,
@@ -284,6 +290,9 @@ impl App {
         if let Some(view) = above {
             view.raise();
         }
+        if let Some(view) = self.extensions.window_view() {
+            view.raise();
+        }
         if let Some(native) = &self.native {
             native.bars.raise_panel();
         }
@@ -372,6 +381,9 @@ impl App {
                 native.bars.focus();
             }
             return;
+        }
+        if let Some(view) = self.extensions.window_view() {
+            return view.focus();
         }
         // The page of the interface can listen without being on the screen yet.
         let is_shown = self.draws_as_a_page();

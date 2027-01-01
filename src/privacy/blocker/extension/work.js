@@ -12,6 +12,8 @@
   let hasLostKeys = false;
   /** Something was dropped or pasted. The page can take it itself, and then no field changes. */
   let hasGiven = false;
+  /** The page took a text that was pasted outside of a field: nobody can tell whether it still has it. */
+  let hasTaken = false;
   let hasSentFiles = false;
   let hasUsedKeys = false;
   /** One press or one key is enough: what it changed can be in the scripts only. */
@@ -80,11 +82,28 @@
   const contentOf = (field) => field.value ?? field.textContent;
   const editedField = (field) => [...edited].find(([known]) => known.deref() === field)?.[1];
 
-  /** The page may have changed the field since the last key. */
+  /** A press can be on a paragraph of a text: the field is around it. */
+  function fieldAt(event) {
+    let field = event.composedPath()[0];
+    if (typeof field.value === "string") return field;
+    while (field.parentElement?.isContentEditable) field = field.parentElement;
+    return field.isContentEditable ? field : null;
+  }
+
+  /**
+   * The page may have changed the field since the last key. It can also write what comes now by itself, as many editors do:
+   * no change of the field is then announced.
+   */
   function compare(event) {
-    const field = event.composedPath()[0];
-    const past = editedField(field);
-    if (past) past.isManaged ||= contentOf(field) !== past.content;
+    const field = event.isTrusted && fieldAt(event);
+    if (!field) return;
+    let past = editedField(field);
+    if (!past) {
+      past = { wasFilled: false, isManaged: false, isSearch: isSearch(field), content: contentOf(field) };
+      edited.set(new WeakRef(field), past);
+    }
+    past.isManaged ||= contentOf(field) !== past.content;
+    if (!past.isSearch) tell(true);
   }
 
   /** The words of a search only matter to the page that has them. */
@@ -177,6 +196,9 @@
     hasGiven = true;
     hasSentFiles ||= (event.dataTransfer ?? event.clipboardData).types.includes("Files");
     if (!isSearch(event.composedPath()[0])) tell(true);
+    compare(event);
+    // The page has its turn first.
+    if (event.type === "paste" && !fieldAt(event)) setTimeout(() => (hasTaken ||= event.defaultPrevented));
   }
 
   // The answers to a question of the page, such as the name and the password, were sent with it.
@@ -202,6 +224,7 @@
   /** What the user typed or gave, and is still there. Read by the browser before it stops the page. */
   globalThis.hasTyped = () =>
     hasSentFiles ||
+    hasTaken ||
     [...edited].some(([known, { wasFilled, isSent, isSearch }]) => {
       if (isSent || isSearch) return false;
       const field = known.deref();

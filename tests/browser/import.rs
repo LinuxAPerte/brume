@@ -208,6 +208,35 @@ fn chosen_sites_arrive_from_chrome_which_is_not_touched() {
 
 /// The icon tells which site was visited.
 #[test]
+fn the_bar_of_the_other_browser_is_proposed_once() {
+    for settings in in_each_style(json!({ "language": "english" })) {
+        let profile = Profile::new("", settings);
+        chrome(&profile, "https://kept.test/");
+        let browser = profile.start_with(&["--web"]);
+        let interface = open_settings(&browser, "Import");
+        let bring = || {
+            preview(&browser);
+            confirm(&browser, &["kept.test", "boat-example.com"])
+        };
+        assert_eq!(bring()["offersBar"], true);
+        let bar = "document.querySelector('.favourites-bar')";
+        assert_eq!(interface.eval(&format!("{bar} === null")), true);
+        interface.until("document.querySelector('.import-left')");
+        interface.click("#import-bar");
+        interface.until(&format!("{bar}?.textContent.includes('Kept')"));
+        // The row stays, and takes the bar away again.
+        interface.click("#import-bar");
+        interface.until(&format!("{bar} === null"));
+        browser.send("import", json!({ "step": "close" }));
+        assert_eq!(bring()["offersBar"], false);
+        interface.until(
+            "document.querySelector('.import-left') && !document.querySelector('#import-bar')",
+        );
+        browser.close();
+    }
+}
+
+#[test]
 fn an_import_that_is_undone_takes_its_icons_with_it() {
     let site = Site::start(&[
         (

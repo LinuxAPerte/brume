@@ -59,6 +59,35 @@ fn tabs_move_close_and_come_back() {
     browser.close();
 }
 
+/// The interface is only told what changed: a tab that did not change is named by its number.
+#[test]
+fn the_interface_knows_every_tab_after_each_change() {
+    let site = site();
+    let profile = Profile::new("", json!({}));
+    let browser = profile.start();
+    browser.open(&site.url("/a"));
+    browser.open_tab(&site.url("/b"));
+    browser.open_tab(&site.url("/c"));
+    let ids = browser.get("S.tabs.list.map((tab) => tab.id)");
+    let interface = browser.interface();
+    let shows = |titles: &str| {
+        browser.until(&format!("{TITLES} === '{titles}'"));
+        interface.until(&format!(
+            "[...document.querySelectorAll('[data-tab] .tab-title')].map((one) => one.textContent).join() === '{titles}'"
+        ));
+    };
+    shows("A,B,C");
+    browser.send("move-tab", json!({ "id": ids[2], "index": 0 }));
+    shows("C,A,B");
+    browser.page(&site.url("/c")).eval("document.title = 'New'");
+    shows("New,A,B");
+    browser.send("close-tab", json!({ "id": ids[0] }));
+    shows("New,B");
+    browser.open_tab(&site.url("/a"));
+    shows("New,A,B");
+    browser.close();
+}
+
 #[test]
 fn a_new_tab_is_ready_for_typing() {
     let site = site();

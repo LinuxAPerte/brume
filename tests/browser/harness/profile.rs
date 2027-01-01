@@ -50,6 +50,7 @@ impl Profile {
         fs::create_dir_all(profile.lists()).unwrap();
         let list = format!("[Adblock Plus 2.0]\n/never-requested/\n{filters}\n");
         fs::write(profile.lists().join(LIST), list).unwrap();
+        profile.set_fake_sites("");
         let file = profile.data().join("settings.json");
         // The browser asks GitHub for its new versions when it starts: only `updates.rs` gives it an answer.
         let mut stored = json!({
@@ -64,6 +65,12 @@ impl Profile {
         }
         fs::write(file, used::changed(stored, &settings).to_string()).unwrap();
         profile
+    }
+
+    /// The list of the pages that pretend to be another one. Without this file, the browser downloads it.
+    pub fn set_fake_sites(&self, addresses: &str) {
+        let file = self.data().join("blocker").join("phishing.txt");
+        fs::write(file, format!("! Title: test\n{addresses}\n")).unwrap();
     }
 
     /// A whole start with a page, before the one of the test.
@@ -92,7 +99,7 @@ impl Profile {
         if installed.exists() {
             installed.display().to_string()
         } else {
-            process::program()
+            process::EXE.clone()
         }
     }
 

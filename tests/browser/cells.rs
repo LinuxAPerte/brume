@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use crate::{
     harness::{Browser, profile::Profile},
     server::{Answer, Site},
-    settings_pages::{in_each_style, open_settings},
+    settings_pages::{PAGES, in_each_style, open_settings, pick, show},
 };
 
 const CELLS: [&str; 2] = ["--style", "pixel"];
@@ -169,7 +169,7 @@ fn a_forgotten_tab_closes_only_when_the_user_asked_for_it() {
     assert_eq!(opened, 0);
 
     open_settings(&browser, "Tabs");
-    choose(&browser, "forgotten", "week");
+    pick(&browser.interface(), "forgotten", "week");
     browser.until("S.settings.closeForgotten === 'week'");
     browser.until("S.tabs.closedToday.some((tab) => tab.url.endsWith('/b'))");
     assert_eq!(browser.get(&format!("{paths}.includes('a')")), true);
@@ -233,19 +233,13 @@ fn no_page_of_the_settings_is_wider_than_its_place() {
         {
             browser.set("cellSize", json!(size));
             browser.set("letters", json!(letters));
-            for index in 0..12 {
-                interface.until("document.querySelectorAll('.home-card').length === 12");
-                interface.eval(&format!(
-                    "document.querySelectorAll('.home-card')[{index}].click()"
-                ));
-                interface.until("document.querySelector('.settings-head h1 button')");
+            for page in PAGES {
+                show(&interface, page);
                 let wide = interface.eval(
                     "[document.documentElement, document.querySelector('.settings-page')]
                        .filter((part) => part.scrollWidth > part.clientWidth + 1).length",
                 );
-                let page = interface.eval("document.querySelector('.settings-head').innerText");
                 assert_eq!(wide, 0, "{page} {size} {letters} {scale}");
-                interface.eval("document.querySelector('.settings-head h1 button').click()");
             }
         }
         browser.close();

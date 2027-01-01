@@ -83,6 +83,11 @@ fn remove_program(places: &Places) -> Result<(), Fault> {
     }
     install::remove_leftovers(folder);
     install::remove_empty_folders(folder, names.iter().map(String::as_str));
+    #[cfg(windows)]
+    crate::links::forget(&places.registry).map_err(|reason| Fault {
+        place: places.registry.place("Software"),
+        reason,
+    })?;
     // At the end: until then, the uninstallation can be started again.
     (places.registry.delete(entry::KEY)).map_err(|reason| Fault {
         place: places.registry.place(entry::KEY),

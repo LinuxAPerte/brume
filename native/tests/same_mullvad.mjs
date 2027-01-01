@@ -9,6 +9,7 @@ let sent = [];
 const box = { left: 0, top: 0, right: 0, bottom: 0, width: 0 };
 const element = { getBoundingClientRect: () => box, getClientRects: () => [box], closest: () => element };
 globalThis.window = globalThis;
+globalThis.innerHeight = 800;
 globalThis.chrome = {
   webview: { postMessage: (message) => sent.push(message), addEventListener() {} },
 };

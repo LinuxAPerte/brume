@@ -3,10 +3,10 @@
 use serde_json::json;
 
 use crate::{
-    harness::{devtools::Page, profile::Profile},
+    harness::profile::Profile,
     proxy::Proxy,
     server::{Answer, Site},
-    settings_pages::{in_each_style, open_settings},
+    settings_pages::{in_each_style, open_settings, reach},
 };
 
 const LINK: &str = "<title>A</title><a id=file href=/slow.bin>x</a>";
@@ -18,12 +18,6 @@ const FRENCH: &str = "[aria-labelledby=language-label] label:nth-child(2)";
 /// What the interface shows of the Mullvad mode: the switch and the toolbar.
 const SHOWS_MULLVAD: &str = "[document.querySelector('#mullvad-switch').checked,
     !document.querySelector('#mullvad-button').classList.contains('is-off')]";
-
-fn scroll_to(interface: &Page, selector: &str) {
-    interface.eval(&format!(
-        "document.querySelector('{selector}').scrollIntoView({{ behavior: 'instant', block: 'center' }}); 0"
-    ));
-}
 
 #[test]
 fn a_refused_setting_does_not_change() {
@@ -56,7 +50,7 @@ fn a_refused_setting_does_not_change() {
 
         // The mode never looks on while it is not.
         open_settings(&browser, "Mullvad");
-        scroll_to(&interface, "#mullvad-switch");
+        reach(&interface, "#mullvad-switch");
         interface.click("#mullvad-switch");
         browser.until("S.question?.mullvadStaysOff");
         assert_eq!(interface.eval(SHOWS_MULLVAD), json!([false, false]));
@@ -67,7 +61,7 @@ fn a_refused_setting_does_not_change() {
         assert_eq!(browser.get("S.downloads[0].state"), "running");
 
         open_settings(&browser, LANGUAGE);
-        scroll_to(&interface, FRENCH);
+        reach(&interface, FRENCH);
         interface.click(FRENCH);
         browser.until("S.question");
         browser.post("answer-restarting", json!({ "accept": true }));
@@ -114,7 +108,7 @@ fn a_setting_is_applied_once_nothing_is_interrupted() {
         // The field comes back to the port in use.
         let port = browser.get("S.settings.proxyPort");
         interface.eval("document.querySelector('[name=port]').value = 9; 0");
-        scroll_to(&interface, ".proxy-fields");
+        reach(&interface, ".proxy-fields");
         interface.click(".proxy-fields [type=submit]");
         browser.until("S.question?.kind === 'restarting'");
         interface.click(".prompt .is-primary");
@@ -123,7 +117,7 @@ fn a_setting_is_applied_once_nothing_is_interrupted() {
         let field = interface.eval("Number(document.querySelector('[name=port]').value)");
         assert_eq!(field, port);
 
-        scroll_to(&interface, "#mullvad-switch");
+        reach(&interface, "#mullvad-switch");
         interface.click("#mullvad-switch");
         browser.until("S.question?.kind === 'restarting'");
         assert_eq!(browser.get("S.settings.mullvad"), true);

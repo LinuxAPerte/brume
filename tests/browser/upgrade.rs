@@ -1,12 +1,12 @@
 //! What a user keeps doing after an update, with the installers that people have.
 
-use std::{env, fs, path::PathBuf, process::Command, time::Duration};
+use std::{env, fs, path::PathBuf, process::Command};
 
 use serde_json::json;
 
 use crate::{
     harness::{Browser, devtools, profile::Profile},
-    settings_pages::is_simple,
+    settings_pages::{PAGES, is_simple, reach},
 };
 
 fn install(profile: &Profile, setup: &str) {
@@ -17,16 +17,14 @@ fn install(profile: &Profile, setup: &str) {
     assert!(done.unwrap().success(), "{setup}");
 }
 
-/// Goes to a card of the settings, down the page if it has to, and presses it.
-fn open_card(interface: &devtools::Page, index: usize) {
-    interface.until("document.querySelectorAll('.home-card').length === 12");
-    if index > 6 {
-        let wheel = json!({ "type": "mouseWheel", "x": 700, "y": 500, "deltaX": 0, "deltaY": 900 });
-        interface.call("Input.dispatchMouseEvent", wheel);
-        std::thread::sleep(Duration::from_millis(400));
-    }
-    interface.click(&format!(":nth-child({index} of .home-card)"));
-    interface.until("document.querySelector('.settings-head h1 button')");
+/// Goes to a card of the settings, wherever it is, and presses it.
+fn open_card(interface: &devtools::Page, part: &str) {
+    let card = format!(".home-card[data-part={part}]");
+    reach(interface, &card);
+    interface.click(&card);
+    interface.until(&format!(
+        "document.querySelector('.settings-page.is-{part}')"
+    ));
 }
 
 fn use_every_page(browser: &Browser) {
@@ -35,11 +33,12 @@ fn use_every_page(browser: &Browser) {
         browser.run("settings");
     }
     let interface = browser.interface();
-    for index in 1..=12 {
-        open_card(&interface, index);
+    let is_line = |page: &&str| ["home", "sites", "moving"].contains(page);
+    for part in PAGES.into_iter().filter(|page| !is_line(page)) {
+        open_card(&interface, part);
         interface.click(".settings-head h1 button");
     }
-    open_card(&interface, 1);
+    open_card(&interface, "look");
     let former = browser.get("S.settings.style");
     // The order in which they are offered.
     let choose = |name: &str, place: usize| {
@@ -61,7 +60,7 @@ fn use_every_page(browser: &Browser) {
     // The page stays open, and the styles before 0.4.2 did not have the same.
     browser.set("style", former);
     interface.click(".settings-head h1 button");
-    open_card(&interface, 2);
+    open_card(&interface, "tabs");
 }
 
 /// `BRUME_SETUPS` has the paths of the installers, from the oldest one, separated by `;`. The last one is tried.
@@ -107,6 +106,6 @@ fn the_published_version_is_found_and_installed() {
     assert!(fs::read(profile.installed()).unwrap() != former);
     println!("{version} is installed and open");
     browser.run("settings");
-    browser.until("document.querySelectorAll('.home-card').length === 12");
+    browser.until("document.querySelector('.settings-page.is-home .home-card')");
     browser.close();
 }

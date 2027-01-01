@@ -5,8 +5,13 @@ use std::{fs, io, path::Path};
 
 use serde::Deserialize;
 
-use super::{Bookmark, Found, ReadError, Shelf, Visit, keep_visit, snapshot::Snapshot, visit};
-use crate::storage::limits::{self, Budget};
+use super::{
+    Bookmark, Found, ReadError, Shelf, Visit, extensions, keep_visit, snapshot::Snapshot, visit,
+};
+use crate::{
+    extensions::links::ARE_ASKED,
+    storage::limits::{self, Budget},
+};
 
 /// Seconds between 1601, where these browsers start, and 1970.
 const EPOCH: i64 = 11_644_473_600;
@@ -15,10 +20,18 @@ const MAX_BOOKMARKS: u64 = 16 << 20;
 
 pub fn read(profile: &Path, copies: &Snapshot) -> Result<Found, ReadError> {
     let mut budget = Budget::default();
+    let (bookmarks, has_bar) = bookmarks(&profile.join("Bookmarks"), copies, &mut budget)?;
     Ok(Found {
-        bookmarks: bookmarks(&profile.join("Bookmarks"), copies, &mut budget)?,
+        bookmarks,
+        has_bar,
         visits: visits(&profile.join("History"), copies, &mut budget)?,
         cookies: None,
+        // They are only offered with the link of their store.
+        extensions: if ARE_ASKED {
+            extensions::read(profile)
+        } else {
+            Vec::new()
+        },
     })
 }
 
@@ -49,9 +62,9 @@ fn bookmarks(
     file: &Path,
     copies: &Snapshot,
     budget: &mut Budget,
-) -> Result<Vec<Bookmark>, ReadError> {
+) -> Result<(Vec<Bookmark>, bool), ReadError> {
     let Some(copy) = copies.copy(file, &[])? else {
-        return Ok(Vec::new());
+        return Ok(Default::default());
     };
     if fs::metadata(&copy)?.len() > MAX_BOOKMARKS {
         return Err(ReadError::Damaged);
@@ -62,10 +75,12 @@ fn bookmarks(
         budget,
     };
     // The bar holds what the user sees first.
-    for root in [tree.roots.bookmark_bar, tree.roots.other, tree.roots.synced] {
+    add_children(&tree.roots.bookmark_bar, "", &mut shelf)?;
+    let has_bar = !shelf.found.is_empty();
+    for root in [tree.roots.other, tree.roots.synced] {
         add_children(&root, "", &mut shelf)?;
     }
-    Ok(shelf.found)
+    Ok((shelf.found, has_bar))
 }
 
 /// The JSON reader limits the depth.

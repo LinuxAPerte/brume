@@ -2,7 +2,11 @@
 
 use serde_json::json;
 
-use crate::{harness::profile::Profile, motion::IS_QUIET, settings_pages::in_each_style};
+use crate::{
+    harness::profile::Profile,
+    motion::IS_QUIET,
+    settings_pages::{in_each_style, reach},
+};
 
 const NAMES: [(&str, &str); 4] = [
     ("block", "blocker"),
@@ -40,17 +44,20 @@ fn each_protection_has_its_own_switch() {
             interface.until(&format!("{summary} === {all_on}"));
         }
         // The quick ones of the first page, then those of the page about privacy.
-        for parts in [vec![0, 1, 3], vec![0, 1, 2, 3]] {
+        for parts in [vec![0, 3], vec![0, 1, 2, 3]] {
             if parts.len() == 4 {
                 interface.eval("FILES['settings.js'].openSection('privacy'); 0");
                 interface.until("document.querySelector('.guards')");
             }
+            reach(&interface, ".settings-page [data-part=forget]");
             interface
                 .until("document.querySelector('.settings-page [data-part=forget] [role=switch]')");
             interface.until(IS_QUIET);
             for (part, setting) in parts.iter().map(|index| NAMES[*index]) {
+                let switch = format!(".settings-page [data-part={part}] [role=switch]");
+                reach(&interface, &switch);
                 for is_on in [false, true] {
-                    interface.click(&format!(".settings-page [data-part={part}] [role=switch]"));
+                    interface.click(&switch);
                     browser.until(&format!("S.settings.{setting} === {is_on}"));
                     interface.until(&format!("{} === '{is_on},{}'", card(part), !is_on));
                     // It is the only one that changed.

@@ -117,5 +117,5 @@ fn a_window_opened_by_a_page_is_protected_like_a_tab() {
     sealed::type_in(&window, "#field", EMAIL);
     browser.until("S.page.sealed.length");
     assert_eq!(sealed::received(&other), [""; 0]);
-    browser.close();
+    browser.close_with_a_text();
 }

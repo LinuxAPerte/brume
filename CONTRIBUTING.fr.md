@@ -83,8 +83,11 @@ Sous Windows :
 ```powershell
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --no-fail-fast
+cargo test --test browser downloads::
 ```
+
+La dernière ligne lance les essais qui touchent à ton changement : mets leur nom à la place de `downloads::`. La série complète passe
+une fois, avant de publier une version.
 
 Quelques essais échouent de temps en temps, et c'est connu : ils sont dans [la liste de ce qui reste à
 faire](docs/roadmap.md#to-help). Tout autre essai rouge vient du changement.

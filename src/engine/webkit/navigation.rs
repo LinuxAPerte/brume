@@ -19,7 +19,7 @@ use webkit::prelude::*;
 use super::{
     blocker::Blocker,
     dialogs::ScriptDialog,
-    errors,
+    errors, extensions,
     filters::Filters,
     sign_in::{self, SignInRequest},
     views::Page,
@@ -234,7 +234,9 @@ impl Journey {
             return decision.ignore();
         }
         let scheme = address.split(':').next().unwrap_or_default();
-        if !SHOWN.iter().any(|shown| scheme.eq_ignore_ascii_case(shown)) {
+        if !SHOWN.iter().any(|shown| scheme.eq_ignore_ascii_case(shown))
+            && !extensions::stays(&self.page, &address)
+        {
             decision.ignore();
             return self.page.client.event(ViewEvent::OutsideLink(OutsideLink {
                 from: self.page.address(),
@@ -381,6 +383,7 @@ impl Journey {
                 self.ask_again();
                 if let Some(contents) = self.page.contents() {
                     contents.remove_all_style_sheets();
+                    extensions::dress(&self.page, &contents);
                 }
                 self.is_awaited.set(false);
                 if self.cover.get() == Cover::Asked {

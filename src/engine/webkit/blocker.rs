@@ -16,7 +16,7 @@ use super::{
     downloads::{self, Answer},
     environment::Environment,
     filters::{Choices, Filters},
-    look,
+    look, reading,
     requests::stays_behind,
     view::WORLD,
     views::Page,
@@ -46,6 +46,8 @@ const LINKS: &str = include_str!("../../privacy/blocker/extension/links.js");
 const WORK: &str = include_str!("../../privacy/blocker/extension/work.js");
 /// Tells which site was pressed: the engine does not say from which frame a link or a menu comes.
 const PRESSES: &str = include_str!("presses.js");
+/// Tells that a password was sent.
+const SIGNING: &str = include_str!("signing.js");
 const MAX_LIST_SIZE: usize = 20_000_000;
 
 pub(super) struct Blocker {
@@ -120,6 +122,14 @@ impl Blocker {
                     look::look(&page, turn, move |seen| blocker.send(&seen));
                 }
             }
+            Some("read") => {
+                if let Some(page) = message["tab"].as_i64().and_then(Page::with_id) {
+                    let blocker = self.clone();
+                    reading::read(&page, message["turn"].clone(), move |answer| {
+                        blocker.send(answer);
+                    });
+                }
+            }
             Some("update") => {
                 let lists = serde_json::from_value(message["lists"].clone()).unwrap_or_default();
                 self.update(lists);
@@ -145,7 +155,7 @@ impl Blocker {
             return;
         };
         contents.add_script(&webkit::UserScript::for_world(
-            &format!("{BRIDGE}\n{CONTENT}\n{LINKS}\n{WORK}\n{PRESSES}"),
+            &format!("{BRIDGE}\n{CONTENT}\n{LINKS}\n{WORK}\n{PRESSES}\n{SIGNING}"),
             webkit::UserContentInjectedFrames::AllFrames,
             webkit::UserScriptInjectionTime::Start,
             WORLD,
@@ -169,8 +179,9 @@ impl Blocker {
                 page.press(None);
                 return filters.send(&found);
             }
-            if found["event"] == "worked" {
-                // `look.rs` follows the frames itself.
+            if found["event"] == "worked" || found["event"] == "sent" {
+                // `look.rs` follows the frames itself, and `signing.js` only speaks for the page.
+                found["isSignIn"] = true.into();
                 found["frame"] = 0.into();
                 return filters.send(&found);
             }

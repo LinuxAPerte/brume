@@ -1,0 +1,228 @@
+/* The settings: the parts on the left, which stay there, and the page of one of them. */
+
+:root[data-style="simple"] {
+  .settings-page {
+    display: grid;
+    grid-template-columns: 288px minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-items: start;
+    padding: 0;
+    container-type: size;
+  }
+
+  .settings-side {
+    position: sticky;
+    top: 0;
+    height: 100cqh;
+    padding: 24px 14px 20px;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+    background: color-mix(in srgb, var(--mist) 55%, transparent);
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-width: thin;
+
+    .settings-head {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .settings-head h1 {
+      padding: 0 10px;
+    }
+
+    .home-cards,
+    .home-results {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+    }
+
+    .home-card {
+      gap: 12px;
+      min-height: 52px;
+      padding: 7px 10px;
+      border-radius: 14px;
+      background: none;
+      box-shadow: none;
+      font-size: 14.5px;
+      line-height: 19px;
+    }
+
+    .home-card:hover {
+      background: var(--hover);
+    }
+
+    .home-card[aria-current="page"] {
+      background: var(--lifted);
+      box-shadow: var(--lift);
+    }
+
+    .home-card[aria-current="page"] b {
+      font-weight: 700;
+    }
+  }
+
+  .part-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--field);
+    color: var(--ink-soft);
+
+    .icon {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  [aria-current="page"] > .part-icon {
+    background: var(--lamp-fill);
+    color: var(--on-lamp);
+  }
+
+  .small-search {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 99px;
+  }
+
+  .settings-body {
+    width: 100%;
+    max-width: 824px;
+    margin: 0 auto;
+    padding: 24px 32px 60px;
+
+    > h2,
+    .look-page h2 {
+      margin: 28px 20px 10px;
+      font: 640 15px / 20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    }
+
+    /* The parts beside it already lead to the first page. */
+    h1 button:first-child {
+      display: none;
+    }
+  }
+
+  .settings-page.is-passwords .settings-body {
+    max-width: 1120px;
+  }
+
+  :is(.home-brume, .home-news, .settings-page .rows, .logins-side, .login-card, .login-guard) {
+    border-radius: 20px;
+  }
+
+  .settings-page .rows > .option {
+    gap: 8px 14px;
+    min-height: 58px;
+    padding: 10px 18px;
+
+    .option-text > :first-child {
+      font-size: 14.5px;
+    }
+
+    > .icon {
+      width: 22px;
+      height: 22px;
+    }
+  }
+
+  .pick select {
+    border-radius: 99px;
+  }
+
+  /* A white icon on the colour of what it is about. */
+  .badge {
+    display: grid;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(color-mix(in srgb, var(--badge) 84%, #ffffff), var(--badge));
+    color: #ffffff;
+    place-items: center;
+
+    .icon {
+      width: 19px;
+      height: 19px;
+      color: inherit;
+    }
+  }
+}
+
+/* No place for two columns: the parts are on the first page, above its choices. */
+@container (max-width: 860px) {
+  :root[data-style="simple"] {
+    .settings-page:not(.is-home) .settings-side {
+      display: none;
+    }
+
+    .settings-side {
+      position: static;
+      height: auto;
+      padding: 20px 16px 0;
+      overflow: visible;
+      border: 0;
+      background: none;
+      grid-column: 1 / -1;
+
+      .settings-head {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+      }
+
+      .home-cards {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .home-cards .home-card {
+        width: auto;
+        min-height: 38px;
+        padding: 0 14px 0 10px;
+        gap: 7px;
+        border-radius: 99px;
+        background: var(--field);
+        font-size: 14px;
+      }
+
+      .home-cards :is(small, [data-part="home"]) {
+        display: none;
+      }
+
+      .home-cards .part-icon {
+        width: auto;
+        height: auto;
+        background: none;
+      }
+    }
+
+    .settings-body {
+      padding: 20px 16px 48px;
+      grid-column: 1 / -1;
+
+      h1 button:first-child {
+        display: flex;
+      }
+    }
+  }
+}
+
+@container (max-width: 560px) {
+  :root[data-style="simple"] {
+    .settings-page .rows > .option {
+      flex-wrap: wrap;
+    }
+
+    .settings-page .rows > .option > .icon + .option-text {
+      flex-basis: 160px;
+    }
+
+    :is(.proxy-fields, .key-fields, .choice) {
+      flex-shrink: 1;
+      flex-wrap: wrap;
+    }
+  }
+}

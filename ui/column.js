@@ -3,7 +3,7 @@
 import { send, state, view } from "./bridge.js";
 import { h } from "./dom.js";
 import { t } from "./i18n.js";
-import { hasButton, isColumnNarrow } from "./look.js";
+import { hasButton, isColumnNarrow, isSimple } from "./look.js";
 import { bookmarkIcon, button, icon, iconButton, tabIcon } from "./parts.js";
 import { closePanel, openPanel, togglePanel } from "./panels.js";
 import { isAsleep, tabRow } from "./tabs.js";
@@ -33,15 +33,17 @@ function finder(isCollapsed) {
       icon("magnifying-glass"),
       !isCollapsed && [h("span", {}, search), h("kbd", {}, "Ctrl K")],
     ),
-    !isCollapsed &&
-      hasButton("overview") &&
-      iconButton("grid", t("overview.title"), () => togglePanel("overview"), {
-        id: "overview-button",
-        class: "find-all",
-        "aria-expanded": view.panel?.name === "overview",
-      }),
+    !isCollapsed && !isSimple() && hasButton("overview") && overviewButton(),
   );
 }
+
+export const overviewButton = () =>
+  iconButton("grid", t("overview.title"), () => togglePanel("overview"), {
+    id: "overview-button",
+    class: "find-all",
+    "aria-expanded": view.panel?.name === "overview",
+    key: "overview",
+  });
 
 function pinTile(pin) {
   const tab = state.tabs.list.find((known) => known.pin === pin.id);
@@ -176,6 +178,34 @@ export function groupsAndTabs(isCollapsed) {
   return [state.tabs.groups.map((group) => groupSection(group, isCollapsed)), others.map(tabRow)];
 }
 
+/** The capsule at the bottom of the column, in the simple style. */
+function dock(asleep) {
+  const place = (name, symbol, label, onclick, props) =>
+    h("button", { type: "button", title: label, onclick, key: name, ...props }, icon(symbol), h("span", {}, t(`dock.${name}`)));
+  const opens = (panel, id) => ({ id, "aria-expanded": view.panel?.name === panel });
+  const isHere = state.page?.kind === "settings";
+  return h(
+    "nav",
+    { class: "dock", "aria-label": t("dock.title"), key: "dock" },
+    hasButton("overview") &&
+      place(
+        "tabs",
+        "grid",
+        [t("overview.title"), asleep > 0 && t("tab.asleep", { count: asleep })].filter(Boolean).join("\n"),
+        () => togglePanel("overview"),
+        { ...opens("overview", "overview-button"), class: "find-all" },
+      ),
+    place("bookmarks", "star", t("newtab.bookmarks"), () => openPanel("bookmarks", { anchor: "dock-bookmarks" }), {
+      ...opens("bookmarks", "dock-bookmarks"),
+    }),
+    place("reopen", "reopen", t("action.reopen-tab"), run("reopen-tab"), { disabled: !state.tabs.canReopen }),
+    place("settings", isHere ? "gear-fill" : "gear", t("settings.title"), run("settings"), {
+      "data-news": Boolean(state.update?.version),
+      "aria-current": isHere && "page",
+    }),
+  );
+}
+
 function footer(isCollapsed) {
   const count = state.tabs.list.filter(isAsleep).length;
   const settings = iconButton("gear", t("settings.title"), run("settings"), {
@@ -183,11 +213,12 @@ function footer(isCollapsed) {
     "aria-current": state.page?.kind === "settings" && "page",
   });
   if (isCollapsed) return h("div", { class: "column-foot", key: "foot" }, settings);
+  if (isSimple()) return dock(count);
   return h(
     "div",
     { class: "column-foot", key: "foot" },
     h("p", {}, count > 0 && [icon("moon"), h("span", {}, t("tab.asleep", { count }))]),
-    iconButton("clock", t("action.reopen-tab"), run("reopen-tab"), { disabled: !state.tabs.canReopen }),
+    iconButton("reopen", t("action.reopen-tab"), run("reopen-tab"), { disabled: !state.tabs.canReopen }),
     settings,
   );
 }

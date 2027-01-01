@@ -59,7 +59,7 @@ impl Helper {
 
 /// Whether the interface shows something else than its bars for this tab.
 fn needs_page(tab: &Tab) -> bool {
-    tab.kind == Kind::Settings || tab.problem.is_some()
+    tab.kind == Kind::Settings || tab.problem.is_some() || tab.reader.is_shown()
 }
 
 impl App {
@@ -93,6 +93,7 @@ impl App {
             || self.menu.as_ref().is_some_and(|menu| !menu.in_page)
             || self.needs_page_for_question()
             || self.shows_update()
+            || !self.offer_state().is_null()
             || self.tabs.active().is_some_and(needs_page)
     }
 

@@ -5,6 +5,7 @@ use url::Url;
 
 use super::{
     App, address,
+    early::{LATE, LATE_TIMER},
     opening::{Pending, Problem, Target},
     queue::Stop,
     tab::{Kind, Tab, TabId},
@@ -38,10 +39,12 @@ impl App {
 
     /// Opens or searches what the user typed.
     pub(super) fn open_typed(&mut self, input: &str, new_tab: bool, background: bool) {
-        if let Some(url) = address::resolve(input) {
+        if let Some(url) = address::resolve(input, self.settings.search_address()) {
             let open = self.where_it_is_open(&url);
             // The page opens as the user asked. The message then leads to the tab where it already was.
             self.go(&url, new_tab, background);
+            #[cfg(windows)]
+            self.offer_extension(&url);
             if let Some(tab) = open {
                 self.send(&json!({ "type": "toast", "code": "already-open", "tab": tab }));
             }
@@ -117,7 +120,11 @@ impl App {
                 }
                 // Same for the part of the page that it already shows.
                 let is_shown = url.contains('#') && view.url().as_ref() == Some(&url);
-                if is_shown {
+                if !self.blocker.is_ready() {
+                    // An extension has just destroyed it: the address waits, as in a tab without a view.
+                    tab.pending = Some(Pending::Open);
+                    self.window.set_timer(LATE_TIMER, LATE);
+                } else if is_shown {
                     view.reload();
                 } else if view.open(&url, is_foreign).is_err() {
                     self.policy.give_up(id);
@@ -175,6 +182,7 @@ impl App {
                 self.load(id, target);
             }
             Stop::Unavailable => self.propose_http(id, navigation.url),
+            Stop::Phishing => self.warn_of_phishing(id, navigation.url),
             Stop::Outside => {
                 // Typed by the user: no page comes, and the one on the screen stays.
                 self.policy.give_up(id);
@@ -192,14 +200,25 @@ impl App {
 
     /// Asks before opening a page without encryption.
     pub(super) fn propose_http(&mut self, id: TabId, address: String) {
+        self.ask_before(id, Problem::Unencrypted { address });
+    }
+
+    /// Asks before opening a page that pretends to be another one.
+    pub(super) fn warn_of_phishing(&mut self, id: TabId, address: String) {
+        self.ask_before(id, Problem::Phishing { address });
+    }
+
+    fn ask_before(&mut self, id: TabId, problem: Problem) {
         if let Some(tab) = self.tabs.get_mut(id) {
             if let Some(view) = &tab.view {
                 view.stop();
             }
             tab.loading = false;
             tab.target = None;
-            tab.url.clone_from(&address);
-            tab.problem = Some(Problem::Unencrypted { address });
+            if let Problem::Unencrypted { address } | Problem::Phishing { address } = &problem {
+                tab.url.clone_from(address);
+            }
+            tab.problem = Some(problem);
         }
         self.show_active_page();
         if self.tabs.active_id() == Some(id) && !self.layout.is_typing {
@@ -288,8 +307,8 @@ impl App {
             return;
         };
         match &tab.view {
-            Some(view) if tab.problem.is_none() => view.reload(),
-            // After an error the page of the engine is empty: open the address again.
+            Some(view) if tab.problem.is_none() && self.blocker.is_ready() => view.reload(),
+            // After an error the page of the engine is empty: open the address again. Without the blocker, it waits.
             _ => {
                 let target = Target::chosen(tab.shown_url().to_owned());
                 self.policy.forget(id);
@@ -339,7 +358,9 @@ impl App {
                 .is_some_and(|target| target.asked.is_some());
         match tab.problem {
             _ if tab.kind != Kind::Page => return "local",
-            Some(Problem::Load { .. } | Problem::Blocked { .. }) => return "none",
+            Some(Problem::Load { .. } | Problem::Blocked { .. } | Problem::Phishing { .. }) => {
+                return "none";
+            }
             None if is_waiting => return "none",
             _ => {}
         }

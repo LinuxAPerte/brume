@@ -84,7 +84,6 @@
     height: 42px;
     padding: 0 2px 0 10px;
     border: var(--border-strong);
-    border-radius: var(--radius);
     background: var(--raised);
     font-size: 15px;
   }
@@ -97,7 +96,6 @@
   .site-button,
   .chip {
     height: 34px;
-    border-radius: var(--radius);
     font-size: 15px;
   }
 
@@ -144,7 +142,6 @@
 
   .find-tab {
     height: 42px;
-    border-radius: var(--radius);
   }
 
   .pin,
@@ -153,7 +150,6 @@
     width: 48px;
     height: 42px;
     padding: 0;
-    border-radius: var(--radius);
     justify-content: center;
   }
 
@@ -180,7 +176,6 @@
     height: 48px;
     padding: 4px;
     border: var(--cell) solid var(--group);
-    border-radius: var(--radius);
     background: var(--surface);
   }
 

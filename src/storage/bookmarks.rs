@@ -162,6 +162,28 @@ impl Bookmarks {
         }
     }
 
+    /// Puts bookmarks before another one, or at the end, in the order that they already have. With `folder`,
+    /// they also go in there.
+    pub fn place(&mut self, ids: &[u32], before: Option<u32>, folder: Option<&str>) {
+        if before.is_some_and(|id| ids.contains(&id)) {
+            return;
+        }
+        let is_moved = |bookmark: &mut Bookmark| ids.contains(&bookmark.id);
+        let mut moved: Vec<_> = self.items.extract_if(.., is_moved).collect();
+        if let Some(folder) = folder.map(clean_folder) {
+            for bookmark in &mut moved {
+                bookmark.folder.clone_from(&folder);
+            }
+        }
+        let place = self
+            .items
+            .iter()
+            .position(|bookmark| Some(bookmark.id) == before)
+            .unwrap_or(self.items.len());
+        self.items.splice(place..place, moved);
+        self.revision += 1;
+    }
+
     /// Adds the bookmarks that are not already there and returns them.
     pub fn merge(&mut self, imported: Vec<Bookmark>) -> &[Bookmark] {
         let key = |url: &str, folder: &str| (url.to_owned(), clean_folder(folder));
@@ -210,6 +232,36 @@ fn clean_folder(folder: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bookmarks_are_placed_together_and_keep_their_order() {
+        let mut bookmarks = Bookmarks::default();
+        for (name, folder) in [
+            ("a", ""),
+            ("b", "Trip"),
+            ("c", ""),
+            ("d", "Trip"),
+            ("e", ""),
+        ] {
+            bookmarks.add(name, &format!("https://{name}.test/"), folder);
+        }
+        let order = |bookmarks: &Bookmarks| -> String {
+            let titles = bookmarks.items().iter().map(|one| one.title.as_str());
+            titles.collect()
+        };
+        bookmarks.place(&[4, 2], Some(1), None);
+        assert_eq!(order(&bookmarks), "bdace");
+        bookmarks.place(&[2, 4], None, None);
+        assert_eq!(order(&bookmarks), "acebd");
+        // On itself, and before one that is gone.
+        bookmarks.place(&[1, 3], Some(3), None);
+        assert_eq!(order(&bookmarks), "acebd");
+        bookmarks.place(&[1], Some(99), None);
+        assert_eq!(order(&bookmarks), "cebda");
+        bookmarks.place(&[5], Some(3), Some(" Trip / Far "));
+        assert_eq!(order(&bookmarks), "ecbda");
+        assert_eq!(bookmarks.items()[0].folder, "Trip/Far");
+    }
 
     #[test]
     fn a_pinned_site_follows_its_bookmark() {

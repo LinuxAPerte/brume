@@ -3,9 +3,10 @@
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use url::{Host, Url};
 
-use crate::privacy::{https::is_local, site::has_known_ending};
-
-const SEARCH: &str = "https://duckduckgo.com/";
+use crate::{
+    privacy::{https::is_local, site::has_known_ending},
+    storage::searching::search,
+};
 
 /// Schemes a user may open by typing them.
 const SCHEMES: &[&str] = &["http", "https", "file"];
@@ -13,8 +14,9 @@ const SCHEMES: &[&str] = &["http", "https", "file"];
 /// What is already encoded in a name or a password stays as it is.
 const IN_IDENTITY: &AsciiSet = &NON_ALPHANUMERIC.remove(b'%');
 
-/// Returns `None` when there is nothing to open, or when a password would be searched.
-pub fn resolve(input: &str) -> Option<Url> {
+/// Address of a text, or its search at the address `engine`. Returns `None` when there is nothing to open, or when a
+/// password would be searched.
+pub fn resolve(input: &str, engine: &str) -> Option<Url> {
     let input = input.trim();
     if input.is_empty() {
         return None;
@@ -22,11 +24,11 @@ pub fn resolve(input: &str) -> Option<Url> {
     if input == "about:blank" {
         return Url::parse(input).ok();
     }
-    as_address(input).or_else(|| (!holds_password(input)).then(|| search(input)))
-}
-
-pub fn search(text: &str) -> Url {
-    Url::parse_with_params(SEARCH, [("q", text)]).expect("the search address is valid")
+    as_address(input).or_else(|| {
+        (!holds_password(input))
+            .then(|| search(input, engine))
+            .flatten()
+    })
 }
 
 /// Site named in a list of the settings, typed as an address or as a name.
@@ -189,6 +191,10 @@ fn looks_like_host(typed: &str, url: &Url) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn resolve(input: &str) -> Option<Url> {
+        super::resolve(input, "https://duckduckgo.com/?q=%s")
+    }
 
     fn open(input: &str) -> String {
         resolve(input).unwrap().into()

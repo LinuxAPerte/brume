@@ -18,7 +18,7 @@ use windows::{
 };
 
 use super::{
-    content, environment::Environment, fill::call, find::Finder, forms::Forms, keys, listeners,
+    content, environment::Environment, find::Finder, forms::Forms, keys, listeners, protocol::call,
 };
 use crate::{
     engine::{
@@ -97,7 +97,7 @@ impl View {
             settings.SetIsBuiltInErrorPageEnabled(false)?;
             settings.SetAreHostObjectsAllowed(false)?;
             settings.SetAreDefaultScriptDialogsEnabled(false)?;
-            settings.SetIsWebMessageEnabled(!is_page)?;
+            settings.SetIsWebMessageEnabled(!is_page && !matches!(role, Role::Extension))?;
             settings.SetAreBrowserAcceleratorKeysEnabled(false)?;
             settings.SetIsPasswordAutosaveEnabled(false)?;
             settings.SetIsGeneralAutofillEnabled(false)?;
@@ -143,7 +143,7 @@ impl View {
                     super::outgoing::listen(environment, &view, client, &forms)?;
                     finder = Finder::new(environment, &view, client).ok();
                 }
-                Role::Blocker => {}
+                Role::Blocker | Role::Extension => {}
             }
             Ok(Self {
                 controller,

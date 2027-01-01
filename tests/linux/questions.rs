@@ -160,14 +160,16 @@ onkeydown = ({ key }) => fetch('/key?' + key);
     desk.signal("STOP", next.unwrap());
     thread::sleep(GESTURE);
     desk.key("ctrl+l");
-    desk.write("whale");
+    let address = site.url("/typed");
+    let (early, late) = address.split_at("http://127".len());
+    desk.write(early);
     thread::sleep(GESTURE);
     assert_eq!(site.count("/key?h"), 0, "the page has read the address");
 
-    // Once it answers, the address is ready.
+    // Once it answers, the address has what Brume kept, and takes the rest.
     desk.signal("CONT", next.unwrap());
     thread::sleep(GESTURE * 8);
-    desk.write(&site.url("/typed"));
+    desk.write(late);
     thread::sleep(GESTURE);
     assert_eq!(site.count("/key?y"), 0, "the page has read the address");
     desk.key("Return");

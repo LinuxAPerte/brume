@@ -5,9 +5,13 @@ use serde::Deserialize;
 use super::{App, address};
 use crate::{
     platform::dialogs,
-    storage::settings::{
-        BarButton, CellSize, CloseForgotten, Language, Letters, MemorySaver, SiteIcons, Style,
-        TabLayout, Theme, is_accent, is_proxy_host,
+    storage::{
+        searching,
+        settings::{
+            BarButton, BookmarksBar, CellSize, CloseForgotten, Language, Letters, MemorySaver,
+            ReaderSize, ReaderTone, SearchEngine, SiteIcons, Style, TabLayout, Theme, is_accent,
+            is_proxy_host,
+        },
     },
 };
 
@@ -33,6 +37,9 @@ pub(super) enum Change {
     AddStyle(Style),
     Accent(String),
     TabHeight(u8),
+    Glass(u8),
+    ReaderSize(ReaderSize),
+    ReaderTone(ReaderTone),
     BarButton {
         button: BarButton,
         shown: bool,
@@ -41,16 +48,25 @@ pub(super) enum Change {
     Letters(Letters),
     SiteIcons(SiteIcons),
     KeepGroups(bool),
+    OfferReopen(bool),
+    ReopenTabs(bool),
     OfferGroups(bool),
     OfferOpenTab(bool),
     HoverPreview(bool),
     FastBars(bool),
     TabLayout(TabLayout),
     SidebarCollapsed(bool),
+    BookmarksBar(BookmarksBar),
+    BookmarkNames(bool),
     Welcomed(bool),
     Theme(Theme),
     Language(Language),
+    SearchEngine(SearchEngine),
+    /// The address of the user, which is then the one in use.
+    SearchAddress(String),
     Blocker(bool),
+    HideBanners(bool),
+    RefuseTracking(bool),
     HoldTyped(bool),
     IsolateFiles(bool),
     ForgetSites(bool),
@@ -60,6 +76,7 @@ pub(super) enum Change {
     CloseForgotten(CloseForgotten),
     AskDownloadFolder(bool),
     UpdateCheck(bool),
+    ExtensionUpdates(bool),
     Mullvad(bool),
     Proxy {
         host: String,
@@ -91,6 +108,11 @@ impl App {
             && (!is_proxy_host(host) || *port == 0)
         {
             return self.toast("proxy-refused");
+        }
+        if let Change::SearchAddress(address) = &change
+            && !searching::is_address(address)
+        {
+            return self.toast("search-refused");
         }
         if let Change::Accent(colour) = &change
             && !is_accent(colour)
@@ -141,6 +163,9 @@ impl App {
             }
             Change::Accent(colour) => self.settings.accent = colour,
             Change::TabHeight(height) => self.settings.set_tab_height(height),
+            Change::Glass(tint) => self.settings.set_glass(tint),
+            Change::ReaderSize(size) => self.settings.reader_size = size,
+            Change::ReaderTone(tone) => self.settings.reader_tone = tone,
             Change::BarButton { button, shown } => {
                 if shown {
                     self.settings.bar_buttons.insert(button);
@@ -167,7 +192,17 @@ impl App {
                     self.forget_groups();
                 }
             }
+            Change::OfferReopen(offers) => {
+                self.settings.offer_reopen = offers;
+                self.forget_unwanted_session();
+            }
+            Change::ReopenTabs(is_on) => {
+                self.settings.reopen_tabs = is_on;
+                self.forget_unwanted_session();
+            }
             Change::TabLayout(layout) => self.settings.tab_layout = layout,
+            Change::BookmarksBar(place) => self.settings.bookmarks_bar = place,
+            Change::BookmarkNames(shown) => self.settings.bookmark_names = shown,
             Change::SidebarCollapsed(collapsed) => self.settings.sidebar_collapsed = collapsed,
             Change::Welcomed(is_done) => {
                 self.settings.welcomed = is_done;
@@ -181,10 +216,23 @@ impl App {
             Change::HoldTyped(is_on) => self.settings.hold_typed = is_on,
             Change::IsolateFiles(is_on) => self.settings.isolate_files = is_on,
             Change::ForgetSites(is_on) => self.settings.forget_sites = is_on,
+            Change::SearchEngine(engine) => self.settings.search_engine = engine,
+            Change::SearchAddress(address) => {
+                self.settings.search_address = address;
+                self.settings.search_engine = SearchEngine::Own;
+            }
             Change::Blocker(on) => {
                 self.settings.blocker = on;
                 self.configure_blocker();
                 self.update_filters_if_due();
+            }
+            Change::HideBanners(on) => {
+                self.settings.hide_banners = on;
+                self.update_filters_if_due();
+            }
+            Change::RefuseTracking(on) => {
+                self.settings.refuse_tracking = on;
+                self.configure_blocker();
             }
             Change::HttpsOnly(on) => {
                 self.settings.https_only = on;
@@ -202,6 +250,11 @@ impl App {
             Change::UpdateCheck(on) => {
                 self.settings.update_check = on;
                 self.look_for_version_if_due();
+            }
+            Change::ExtensionUpdates(on) => {
+                self.settings.extension_updates = on;
+                #[cfg(windows)]
+                self.update_extensions_if_due();
             }
             Change::Mullvad(on) => self.settings.mullvad = on,
             Change::Proxy { host, port } => {

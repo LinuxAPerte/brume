@@ -62,6 +62,10 @@ impl Tab {
     /// The page on screen has another address. Once its bubble is cut, it could write there what the user
     /// typed, and the address would leave with a copy of the tab or a new bubble.
     pub fn follow(&mut self, url: String) {
+        let page = |url: &str| url.split('#').next().unwrap_or_default().to_owned();
+        if page(&url) != page(&self.url) {
+            self.reader.leave();
+        }
         if !self.is_cut() {
             self.url = url;
         }

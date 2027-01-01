@@ -171,7 +171,7 @@ Avec un fichier `.run`, tape `sh brume-0.4.6-linux.run --check`.
 | « Votre système interdit à Brume d'isoler les pages » | Ubuntu protège son système et ne connaît pas l'AppImage ni le `.run` | Tape la commande affichée, ou prends le `.deb`, qui s'en occupe |
 | Sous Ubuntu 22.04, une vidéo ne remplit pas l'écran | Le moteur de ce système s'arrête quand une page le fait, donc Brume l'empêche | `F11`, ou un Ubuntu plus récent |
 | Spotify, Netflix ou Apple Music ne marche pas | Le moteur ne sait pas lire les vidéos et la musique protégées | Rien pour l'instant |
-| Tu es déconnecté de tes sites à chaque fois | Brume oublie tout quand il se ferme, et ne sait pas encore garder un site sous Linux | Rien pour l'instant |
+| Tu es déconnecté de tes sites à chaque fois | Brume oublie tout quand il se ferme, sauf les sites que tu choisis | Dis oui quand Brume le demande, ou clique sur le bouclier de l'adresse, puis « Rester connecté à ce site ». Ce n'est pas là ? Voir [Rester connecté](#rester-connecté) |
 
 Si rien n'y fait, [ouvre un ticket](https://github.com/LinuxAPerte/brume/issues/new/choose) avec le résultat de :
 
@@ -192,6 +192,27 @@ Le moteur est différent : WebKitGTK, un logiciel libre de la même famille que 
   pas ce qu'il bloque.
 - Un téléchargement ne peut pas être mis en pause.
 - Un serveur proxy qui demande un mot de passe ne marche pas.
+- Sans carte graphique, la brume d'un nouvel onglet ne bouge pas : le processeur y passerait tout son temps.
+
+### Rester connecté
+
+Quand tu te connectes à un site, Brume te demande si tu veux y rester connecté. C'est la même question et le même réglage que sous
+Windows, mais il s'y prend autrement :
+
+- Le moteur n'écrit rien sur le disque, pour aucun site. Brume écrit seulement les **cookies des sites que tu as choisis**, chiffrés, à
+  chaque fois qu'ils changent. Il les rend au moteur au démarrage suivant.
+- **Un site qui se souvient de toi autrement que par ses cookies n'est pas gardé.** Il faudra t'y reconnecter.
+- Retire un site de la liste, et ses cookies quittent le disque tout de suite.
+- Une bulle ne garde rien, un site voilé non plus.
+
+Après un arrêt brutal, Brume propose aussi de rouvrir tes onglets. Leurs adresses sont chiffrées de la même façon, et effacées à chaque
+fois que tu fermes Brume.
+
+Les deux ont besoin d'un endroit sûr pour la clé : le **trousseau** de ton bureau (trousseau GNOME, KWallet), qui s'ouvre en général
+avec ta session. Brume ne te demande jamais de l'ouvrir. S'il n'y en a pas, ou s'il est fermé, par exemple parce que ta session s'ouvre
+sans mot de passe, rien n'est écrit et Brume ne propose pas ces deux choses. Le Flatpak n'atteint pas le trousseau : elles n'y sont pas.
+
+Le trousseau te protège d'un disque perdu ou volé, pas d'un autre programme que tu lances toi-même : il peut demander la clé lui aussi.
 
 ## 8. Ce qui a été essayé
 
@@ -206,7 +227,7 @@ page a été ouverte, et une photo de l'écran a prouvé qu'elle s'affichait.
 | Debian 13 | Le `.deb`, avec mise à jour et désinstallation, et la fenêtre d'installation |
 | Fedora 45 | Le `.rpm`, avec mise à jour et désinstallation, le `.run`, l'AppImage et la fenêtre d'installation |
 | Arch | Le paquet, avec mise à jour et désinstallation, et le `.run` |
-| openSUSE Tumbleweed | Le `.rpm` : installation et une page. La mise à jour et la désinstallation ont seulement été essayées avec la version de la veille |
+| openSUSE Tumbleweed | Le `.rpm`, avec mise à jour et désinstallation |
 | Gentoo | Les commandes de cette page, avec le moteur reçu déjà construit, puis le `.run` installé dans le menu. La page a été ouverte avec le paquet Gentoo |
 
 **Pas essayé** : un vrai PC, une vraie carte graphique, un bureau complet (GNOME, KDE, Cinnamon), les versions plus

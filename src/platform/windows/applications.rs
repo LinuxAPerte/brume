@@ -3,8 +3,8 @@
 use windows::{
     Win32::UI::{
         Shell::{
-            ASSOCF_IS_PROTOCOL, ASSOCSTR, ASSOCSTR_EXECUTABLE, ASSOCSTR_FRIENDLYAPPNAME,
-            AssocQueryStringW, ShellExecuteW,
+            ASSOCF, ASSOCF_IS_PROTOCOL, ASSOCF_NONE, ASSOCSTR, ASSOCSTR_EXECUTABLE,
+            ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW, ShellExecuteW,
         },
         WindowsAndMessaging::SW_SHOWNORMAL,
     },
@@ -57,16 +57,38 @@ pub fn name_for(address: &str) -> Option<String> {
     query(address, ASSOCSTR_FRIENDLYAPPNAME)
 }
 
+/// What `links.rs` of the installer writes.
+const KIND: &str = "BrumeLink";
+
+/// Tells whether the links of the other programs open in Brume. `None` when Windows does not know this copy.
+pub fn is_default_browser() -> Option<bool> {
+    let own = std::env::current_exe().and_then(std::fs::canonicalize).ok();
+    let opens = |kind, flags| {
+        let program = ask(kind, flags, ASSOCSTR_EXECUTABLE);
+        program.is_some_and(|path| std::fs::canonicalize(path).ok() == own)
+    };
+    let is_known = own.is_some() && opens(KIND, ASSOCF_NONE);
+    is_known.then(|| opens("https", ASSOCF_IS_PROTOCOL))
+}
+
+/// Opens the page of Windows where the person chooses.
+pub fn choose_browser() -> bool {
+    start("ms-settings:defaultapps?registeredAppUser=Brume")
+}
+
 fn query(address: &str, what: ASSOCSTR) -> Option<String> {
-    let scheme = scheme_of(address)?;
+    ask(&scheme_of(address)?, ASSOCF_IS_PROTOCOL, what)
+}
+
+fn ask(kind: &str, flags: ASSOCF, what: ASSOCSTR) -> Option<String> {
     let mut text = [0u16; 1024];
     let mut length = text.len() as u32;
-    // SAFETY: the buffer and its length match, and the scheme is zero-terminated.
+    // SAFETY: the buffer and its length match, and the name is zero-terminated.
     let result = unsafe {
         AssocQueryStringW(
-            ASSOCF_IS_PROTOCOL,
+            flags,
             what,
-            &HSTRING::from(scheme),
+            &HSTRING::from(kind),
             PCWSTR::null(),
             Some(PWSTR(text.as_mut_ptr())),
             &mut length,
@@ -80,15 +102,16 @@ fn query(address: &str, what: ASSOCSTR) -> Option<String> {
 
 /// Gives an address to its application.
 pub fn open(address: &str) -> bool {
-    if scheme_of(address).is_none() {
-        return false;
-    }
+    scheme_of(address).is_some() && start(&escape(address))
+}
+
+fn start(address: &str) -> bool {
     // SAFETY: both strings are zero-terminated and outlive the call.
     let result = unsafe {
         ShellExecuteW(
             None,
             w!("open"),
-            &HSTRING::from(escape(address)),
+            &HSTRING::from(address),
             None,
             None,
             SW_SHOWNORMAL,
@@ -145,6 +168,14 @@ mod tests {
         }
         assert_eq!(scheme_of(&format!("mailto:{}", "a".repeat(3000))), None);
         assert_eq!(scheme_of("MailTo:a@example.com").as_deref(), Some("mailto"));
+    }
+
+    #[test]
+    fn windows_names_the_program_of_a_kind_of_file() {
+        let program = ask("regfile", ASSOCF_NONE, ASSOCSTR_EXECUTABLE).unwrap();
+        assert!(program.to_ascii_lowercase().ends_with(".exe"), "{program}");
+        // The tests are never what the installer declared.
+        assert_eq!(is_default_browser(), None);
     }
 
     #[test]

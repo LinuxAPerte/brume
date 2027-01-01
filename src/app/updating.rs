@@ -5,8 +5,11 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use url::Url;
 
-use super::{App, tab::Kind};
-use crate::updates::{Fetch, Fetched};
+use super::{App, session::Offer, tab::Kind};
+use crate::{
+    engine::environment::Environment,
+    updates::{Fetch, Fetched},
+};
 
 #[derive(Deserialize)]
 #[serde(tag = "cmd", rename_all = "kebab-case")]
@@ -16,6 +19,7 @@ pub enum UpdateCommand {
     PostponeUpdate,
     RestartToUpdate,
     OpenUpdatePage,
+    AnswerOffer { offer: Offer, accepts: bool },
 }
 
 impl App {
@@ -42,7 +46,19 @@ impl App {
                 self.request_exit();
             }
             UpdateCommand::RestartToUpdate => {}
+            UpdateCommand::AnswerOffer { offer, accepts } => self.answer_offer(offer, accepts),
         }
+    }
+
+    /// Windows corrects the engine by itself, but this one stays the former one until it starts again.
+    pub(super) fn listen_to_newer_engines(&mut self, environment: &Environment) {
+        self.updates.engine_waits = false;
+        let queue = self.queue.clone();
+        environment.on_newer_version(move || queue.then(App::find_newer_engine));
+    }
+
+    pub(super) fn find_newer_engine(&mut self) {
+        self.updates.engine_waits = true;
     }
 
     pub(super) fn look_for_version_if_due(&mut self) {

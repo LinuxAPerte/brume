@@ -2,10 +2,11 @@
 #![allow(unsafe_code)]
 
 use std::{
-    env,
+    env, fs,
     io::Write,
     path::Path,
     process::{Command, Stdio},
+    sync::OnceLock,
 };
 
 use gtk::glib;
@@ -16,6 +17,19 @@ const SOFTWARE: &str = "BRUME_SOFTWARE";
 /// Whether the user asked to do without the graphics card.
 pub fn is_software() -> bool {
     env::var_os(SOFTWARE).is_some_and(|value| value == "1")
+}
+
+/// Whether a graphics card draws the window. Without one, the processor does all of its work.
+pub fn has_graphics_card() -> bool {
+    static FOUND: OnceLock<bool> = OnceLock::new();
+    *FOUND.get_or_init(|| !is_software() && holds_card(Path::new("/dev/dri")))
+}
+
+/// Each card that can compute a picture has a file with this name. A card that only shows one has none.
+fn holds_card(folder: &Path) -> bool {
+    let files = fs::read_dir(folder).into_iter().flatten().flatten();
+    let mut names = files.map(|file| file.file_name());
+    names.any(|name| name.to_string_lossy().starts_with("renderD"))
 }
 
 /// Whether the system lets this program make the boxes where the engine closes the pages.
@@ -111,3 +125,20 @@ pub fn give_memory_back() {
 
 /// The engine has no process of its own to end: the ones of the pages stop with their views.
 pub fn terminate(_id: u32) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_card_that_computes_counts() {
+        let folder = env::temp_dir().join(format!("brume-cards-{}", std::process::id()));
+        assert!(!holds_card(&folder), "there is no folder");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("card0"), "").unwrap();
+        assert!(!holds_card(&folder), "it only shows the screen");
+        fs::write(folder.join("renderD128"), "").unwrap();
+        assert!(holds_card(&folder));
+        fs::remove_dir_all(&folder).unwrap();
+    }
+}

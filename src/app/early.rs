@@ -25,7 +25,7 @@ pub(super) const EARLY_TIMER: usize = 13;
 const EARLY: u32 = 10_000;
 pub(super) const LATE_TIMER: usize = 16;
 /// A usual start takes ten times less.
-const LATE: u32 = 5_000;
+pub(super) const LATE: u32 = 5_000;
 
 /// The view that a tab has before it opens anything.
 #[derive(Default)]
@@ -79,14 +79,21 @@ impl App {
         let Some(tab) = self.tabs.get_mut(id) else {
             return;
         };
-        if tab.kind != Kind::Page || tab.view.is_some() || tab.pending.is_none() {
+        if tab.kind != Kind::Page || tab.pending.is_none() {
             return;
         }
         if !self.blocker.is_ready() {
             // The first requests of a page must already be filtered. Its view can be made meanwhile.
-            if is_active {
+            if is_active && tab.view.is_none() {
                 self.ask_view(id);
                 self.window.set_timer(LATE_TIMER, LATE);
+            }
+            return;
+        }
+        if tab.view.is_some() {
+            tab.pending = None;
+            if let Some(target) = tab.target.take() {
+                self.load(id, target);
             }
             return;
         }
@@ -102,7 +109,7 @@ impl App {
 
     /// Tells why the page does not come, for as long as it waits for the blocker.
     pub(super) fn explain_wait(&self) {
-        let waits = |tab: &Tab| tab.view.is_none() && tab.pending.is_some();
+        let waits = |tab: &Tab| tab.pending.is_some();
         if self.blocker.is_ready() || !self.tabs.active().is_some_and(waits) {
             return self.window.stop_timer(LATE_TIMER);
         }

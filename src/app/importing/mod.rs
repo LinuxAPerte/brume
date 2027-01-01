@@ -13,10 +13,11 @@ use crate::{
     clock,
     import::{
         self, Browser, Preview, ReadError, Source,
+        extensions::Extension,
         journal::{AddedBookmark, CookieKey, Record},
     },
     privacy::blocker,
-    storage::bookmarks::Bookmark,
+    storage::{bookmarks::Bookmark, settings::BookmarksBar},
 };
 
 #[derive(Deserialize)]
@@ -72,9 +73,13 @@ struct Summary {
     /// Bookmarks, pages and cookies that Brume already had.
     known: usize,
     kept: usize,
+    /// The other browser had a bar, and Brume did not propose its own yet.
+    offers_bar: bool,
     /// Sites whose cookies the other browser protects.
     sign_in: Vec<String>,
     passwords: Option<PasswordSummary>,
+    /// Those of the other browser that Brume can add.
+    extensions: Vec<Extension>,
 }
 
 #[derive(Default)]
@@ -220,6 +225,10 @@ impl App {
         let found = preview.choose(&sites);
         let offered = found.bookmarks.len() + found.visits.len();
 
+        let offers_bar = found.has_bar
+            && !self.settings.bar_offered
+            && self.settings.bookmarks_bar == BookmarksBar::Never;
+        self.settings.bar_offered |= offers_bar;
         let bookmarks = found.bookmarks.into_iter().map(|bookmark| Bookmark {
             id: 0,
             title: bookmark.title,
@@ -272,7 +281,9 @@ impl App {
             pages,
             known: offered + cookies.len() - record.bookmarks.len() - pages,
             kept: record.sites.len(),
+            offers_bar,
             sign_in,
+            extensions: found.extensions,
             ..Summary::default()
         };
         self.importing

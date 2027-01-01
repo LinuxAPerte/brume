@@ -27,7 +27,7 @@ fn count_questions(browser: &Browser) {
     browser.interface().eval(
         "window.questions = new Set();
          chrome.webview.addEventListener('message', ({ data }) => {
-           if (data.part === 'question' && data.value) questions.add(data.value.id);
+           if (data.parts?.question) questions.add(data.parts.question.id);
          })",
     );
 }

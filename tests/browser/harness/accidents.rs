@@ -6,21 +6,47 @@ use std::{
     fs::{self, File},
     os::windows::{fs::OpenOptionsExt, io::AsRawHandle},
     path::Path,
+    thread,
+    time::Duration,
 };
 
 use serde_json::json;
 use windows::Win32::{
-    Foundation::{ERROR_IO_PENDING, HANDLE},
+    Foundation::{ERROR_IO_PENDING, HANDLE, LPARAM, WPARAM},
     Storage::FileSystem::FILE_FLAG_OVERLAPPED,
     System::{
         IO::{DeviceIoControl, OVERLAPPED},
         Ioctl::FSCTL_REQUEST_BATCH_OPLOCK,
+    },
+    UI::WindowsAndMessaging::{
+        FindWindowExW, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, PBT_APMSUSPEND, PostMessageW,
+        WM_POWERBROADCAST,
     },
 };
 
 use super::{Browser, wait_until};
 
 impl Browser<'_> {
+    /// Tells Brume and its engine what Windows says when the computer goes to sleep, then when it wakes up. The engine closes
+    /// its connections, and the one of the test with them.
+    pub fn sleep_and_wake(&mut self) {
+        self.desktop.run(|| {
+            for step in [PBT_APMSUSPEND, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND] {
+                let mut last = None;
+                // SAFETY: plain calls; a window that disappears meanwhile only gives an error.
+                unsafe {
+                    while let Ok(window) = FindWindowExW(None, last, None, None) {
+                        let step = WPARAM(step as usize);
+                        let _ = PostMessageW(Some(window), WM_POWERBROADCAST, step, LPARAM(0));
+                        last = Some(window);
+                    }
+                }
+                thread::sleep(Duration::from_secs(1));
+            }
+        });
+        self.wait_for_new_engine();
+    }
+
     /// Stops the engine with all its pages, as a defect would do.
     pub fn crash_engine(&self) {
         // There is nobody left to answer.

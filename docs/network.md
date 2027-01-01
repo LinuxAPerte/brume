@@ -12,6 +12,7 @@ a proxy, and for seven minutes through a local SOCKS5 proxy that wrote down ever
 | When | Where | Why | How to turn it off |
 | --- | --- | --- | --- |
 | First start, then once a day while the browser is open or when it starts | `easylist.to`, `raw.githubusercontent.com`, `ublockorigin.github.io` | Download the filter lists | Turn off the blocker in the settings |
+| First start, then twice a day in the same way | `hole.cert.pl`, in Poland | Download the list of fake sites. No address that you visit is sent: they are compared on your machine | Turn off the blocker in the settings |
 | At each start, then once a day at a random hour | `api.github.com`, `github.com`, `release-assets.githubusercontent.com` | Look for a new version of Brume, and read what signs it. The installer is only downloaded after your click | Settings, "About", "Look for new versions" |
 | Every 10 seconds in Mullvad mode, and when the settings of this mode are open | The address of the proxy, `10.64.0.1:1080` by default | Show whether the proxy answers. Nothing goes through it | Turn off the Mullvad mode |
 | When you click "Analyze" next to a file, after you gave your key | `www.virustotal.com` | Know what the antiviruses think of the file | It is off until you give a key. Settings, "VirusTotal" |
@@ -19,7 +20,10 @@ a proxy, and for seven minutes through a local SOCKS5 proxy that wrote down ever
 A download of a list tells its server your IP address and the version of the engine. No identifier
 is added. In Mullvad mode the downloads go through the proxy.
 
-Searches go to `duckduckgo.com` when you press Enter. Nothing is sent while you type: suggestions
+An extension is added from a file that you have: no store is asked for anything, neither for the file nor for a newer version. An
+extension that is added can make its own connections: they are not listed here.
+
+Searches go to `duckduckgo.com`, or to the engine chosen in the settings, when you press Enter. Nothing is sent while you type: suggestions
 come from your tabs, your bookmarks and the history that you imported, on your machine.
 
 The import from another browser, the saved passwords and Windows Hello make no connection.
@@ -67,6 +71,31 @@ binary.
 | [EasyList](https://easylist.to/easylist/easylist.txt) and [EasyPrivacy](https://easylist.to/easylist/easyprivacy.txt) | GPL 3.0 or later, or CC BY-SA 3.0 or later |
 | [Liste FR](https://raw.githubusercontent.com/easylist/listefr/master/liste_fr.txt) | CC BY-SA 3.0 |
 | [uBlock Origin lists](https://github.com/uBlockOrigin/uAssets): filters, badware, privacy, quick fixes, unbreak | GPL 3.0 |
+| [EasyList – Cookie Notices](https://ublockorigin.github.io/uAssets/thirdparties/easylist-cookies.txt), only while « Hide the banners about cookies » is on | GPL 3.0 or later, or CC BY-SA 3.0 or later |
+| [Warning List](https://cert.pl/en/posts/2020/03/malicious_domains/) of CERT Polska, the team that answers incidents on the Polish internet | "May be used by any user for any purpose, including commercial purposes", without any warranty. It names its sites itself, from what people report to it |
+
+The Warning List is made by CERT Polska alone, which has no link with Brume and answers for nothing in it. Until 2027-01-01, a trial of
+Brume used the list of malware-filter. One of its sources, OpenPhish, is free of charge for personal use only.
+
+Easy reading finds the article on your machine, and takes its pictures from what the engine already shows. The engine may ask
+the site for the styles of the page once more, as the page itself would.
+
+The list of fake sites makes one rule for the engine, and Brume also compares the address of each page with it before the page opens. On
+2027-01-01 it had 129,394 whole sites, in 3.6 MB (1.6 MB to download). It takes about 26 MB more than the former list, which had
+14,208 sites and 23,774 pages, and the opening was about 0.1 s longer (three starts of each, in turn, on a busy computer). The list is made for the people of Poland: it knows
+the false shops, parcels and investments that are also seen elsewhere, but fewer of the pages that imitate a French or an American
+service. Of the 14,208 sites of the former list, it had 672. It names whole sites only, and no page of a shared service. Brume leaves out an
+entry that would stop everything under a name that people share, such as `docs.google.com` or `github.io`. Not covered: the frames
+inside a page, a site that is too new for the list, and the pages opened in the first seconds of the very first start, until the
+list is there. When it arrives, the pages that are open are compared too. Turning off the blocker everywhere turns this off;
+turning it off for one site does not.
+
+### The refusal of tracking
+
+When it is on, under Windows, every request of a page carries `Sec-GPC: 1`, and the page can read
+`navigator.globalPrivacyControl`. It says that the user does not want to be tracked, nor their data to be sold. Some laws oblige
+sites to follow it, others do not: it is a demand, not a wall. The sites can also use it to tell this browser from those that do not
+send it.
 
 ## Made by WebView2
 
@@ -123,13 +152,14 @@ On Linux, the filters of WebKitGTK stopped the 28 ways that the same page took w
 | `HttpsUpgrades`, `HttpsFirstBalancedModeAutoEnable` | The engine no longer goes back to HTTP without asking. Brume has its own HTTPS rule |
 | SmartScreen setting and `msSmartScreenProtection` | Addresses and downloads are not sent to Microsoft for checking. `*.smartscreen.microsoft.com` is no longer contacted at start |
 | `FedCm` | A page cannot ask the engine to question a sign-in service without a click. A site that asks is refused at once, and can know it before it asks (tried with Chromium 159 on Linux: twice, 0 to 14 ms). What the sites of the large sign-in services then show, such as the small window of Google or its button, has not been tried |
+| `SkiaGraphite` | The engine draws with Ganesh, which has less to prepare at each start. It changes nothing on the network. |
 | `PreloadingConfig` | `<link rel=prerender>` loads nothing. The engine otherwise loads this page of another site around the blocker, even when nothing else is prepared in advance |
 | `networkPredictionEnabled`, set by the internal extension | Pages prepare nothing in advance: no connection (`preconnect`), no name looked for, no page of another site loaded before a click (`speculationrules`). None of this follows the rules of the blocker, and a connection alone gives an address to a tracker. Known limit: Brume waits two seconds for this setting at its start. After that it opens the pages without it, and nothing says so |
 | The header `Reporting-Endpoints`, removed by the internal extension | A site cannot name, with this header, a third address that receives reports on its pages. The rules of the blocker do not see these reports. The header stays when the blocker is off, for every site or for this one |
 | Tracking prevention of the engine | Replaced by our blocker, so that turning it off for a site is enough |
 | Password and form filling | Nothing is saved or suggested by the engine |
 
-SmartScreen warned about dangerous sites and downloads. The uBlock Origin "badware" list replaces a
+SmartScreen warned about dangerous sites and downloads. The uBlock Origin "badware" list and the list of fake sites replace a
 part of this protection, not all of it.
 
 `--host-resolver-rules` keeps two names away from the network: `brume.invalid`, the internal address of

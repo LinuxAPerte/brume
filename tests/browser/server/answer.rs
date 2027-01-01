@@ -40,6 +40,12 @@ pub enum Answer {
         expect(dead_code, reason = "only Windows replaces its own program")
     )]
     Bytes(&'static [u8]),
+    /// The next one for each request, then the last one again.
+    #[cfg_attr(
+        not(feature = "update-tests"),
+        expect(dead_code, reason = "only a store of the tests gives it")
+    )]
+    Successive(&'static [&'static [u8]]),
     /// The size of these bytes and the first half of them. Then the connection is lost, or stays open.
     #[cfg_attr(
         not(feature = "update-tests"),

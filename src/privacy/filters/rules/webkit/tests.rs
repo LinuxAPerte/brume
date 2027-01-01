@@ -1,3 +1,5 @@
+use serde_json::{Value, json};
+
 use super::*;
 use crate::privacy::filters::{
     parse::{self, Line},
@@ -74,4 +76,17 @@ fn expressions_that_webkit_cannot_read_are_left_out() {
     }
     let accepted = from_regex(r"^https:\/\/[a-z]+\d(?:x)*?\.js$");
     assert_eq!(accepted.as_deref(), Some(r"^https://[a-z]+[0-9](x)*\.js$"));
+}
+
+#[test]
+fn the_first_rules_go_when_there_are_too_many() {
+    for (count, expected) in [(0, "[1,22,3]"), (1, "[22,3]"), (2, "[3]"), (3, "[]")] {
+        let mut list = List {
+            json: b"[1,22,3,".to_vec(),
+            starts: vec![1, 3, 6],
+        };
+        list.forget(count);
+        assert_eq!(list.end(), expected);
+    }
+    assert_eq!(to_json(&[]), ("[]".to_owned(), 0));
 }

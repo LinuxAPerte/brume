@@ -4,14 +4,22 @@ import { addressBar } from "./address.js";
 import { send, setting, state, view } from "./bridge.js";
 import { h } from "./dom.js";
 import { hasNewFailure, overallProgress } from "./downloads.js";
+import { extensionButtons } from "./extensions.js";
 import { t } from "./i18n.js";
-import { hasButton } from "./look.js";
+import { hasButton, isSimple } from "./look.js";
 import { mullvadButton } from "./mullvad.js";
 import { icon, iconButton, progress } from "./parts.js";
 import { togglePanel } from "./panels.js";
+import { overviewButton } from "./column.js";
 import { newTabButton, tabList } from "./tabs.js";
 
 const run = (action) => () => send("run", { action });
+
+/** Asks for the menu of `visits.js`. */
+const listVisits = (isBack) => (event) => {
+  event.preventDefault();
+  send("list-visits", { isBack });
+};
 
 function navigation() {
   const { page } = state;
@@ -20,10 +28,16 @@ function navigation() {
   return h(
     "div",
     { class: "toolbar-group", key: "navigation" },
-    iconButton("arrow-left", t("nav.back"), run("back"), { disabled: !page?.canGoBack }),
+    iconButton("arrow-left", t("nav.back"), run("back"), {
+      disabled: !page?.canGoBack,
+      id: "back-button",
+      oncontextmenu: listVisits(true),
+    }),
     iconButton("arrow-right", t("nav.forward"), run("forward"), {
       disabled: !page?.canGoForward,
       class: "forward-button",
+      id: "forward-button",
+      oncontextmenu: listVisits(false),
     }),
     iconButton(
       canStop ? "x" : "arrow-clockwise",
@@ -62,7 +76,7 @@ function downloadsButton() {
 function wantedButtons() {
   return [
     hasButton("reopen") &&
-      iconButton("clock", t("action.reopen-tab"), run("reopen-tab"), {
+      iconButton("reopen", t("action.reopen-tab"), run("reopen-tab"), {
         class: "wanted-button",
         disabled: !state.tabs.canReopen,
         key: "reopen",
@@ -140,8 +154,10 @@ export function toolbar(hasWindowControls) {
       "div",
       { class: "toolbar-group", key: "tools" },
       veilButton(),
+      !hasWindowControls && isSimple() && hasButton("overview") && overviewButton(),
       (hasButton("mullvad") || state.settings.mullvad) && mullvadButton(),
       wantedButtons(),
+      extensionButtons(),
       downloadsButton(),
       iconButton("dots-three", t("menu.title"), () => togglePanel("menu"), {
         id: "menu-button",
@@ -159,6 +175,7 @@ export function tabStrip() {
   return h(
     "div",
     { class: "tab-strip", "data-drag": "", key: "strip" },
+    isSimple() && h("img", { class: "strip-logo", src: "art/logo.png", alt: "", key: "logo" }),
     tabList(),
     newTabButton(),
     h("span", { class: "spacer" }),

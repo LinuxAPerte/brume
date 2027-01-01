@@ -153,7 +153,7 @@ fn a_library_next_to_the_program_is_not_loaded() {
     let folder = profile.output().with_file_name("program");
     fs::create_dir(&folder).unwrap();
     let program = folder.join("brume.exe");
-    fs::copy(EXE, &program).unwrap();
+    fs::copy(&*EXE, &program).unwrap();
     // Windows refuses to start a program with a library that it cannot read.
     for library in ["bcrypt", "crypt32", "dwmapi", "uxtheme", "wintrust"] {
         fs::write(folder.join(format!("{library}.dll")), "not a library").unwrap();

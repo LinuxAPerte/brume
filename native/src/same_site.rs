@@ -138,7 +138,8 @@ fn pages() -> Vec<Value> {
 #[ignore = "needs Node: cargo test -p brume-native -- --include-ignored"]
 fn the_panel_of_the_site_is_the_same() {
     let mut cases = Vec::new();
-    for system in ["windows", "linux"] {
+    // Only Linux can lack a safe place for the key.
+    for (system, can_keep) in [("windows", true), ("linux", true), ("linux", false)] {
         for language in ["french", "english"] {
             for (blocker, https_only) in BOTH.map(|on| BOTH.map(|other| (on, other))).concat() {
                 for (page, forgets) in pages()
@@ -147,7 +148,7 @@ fn the_panel_of_the_site_is_the_same() {
                 {
                     let settings = json!({
                         "system": system, "language": language, "blocker": blocker, "httpsOnly": https_only,
-                        "forgetSites": forgets,
+                        "forgetSites": forgets, "canKeep": can_keep,
                     });
                     cases.push(json!({ "page": page, "settings": settings }));
                 }

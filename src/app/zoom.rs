@@ -9,6 +9,9 @@ const ZOOM_LEVELS: &[f64] = &[
 
 impl App {
     pub(super) fn zoom(&mut self, action: Action) {
+        if self.sized_reading(action) {
+            return;
+        }
         let Some(tab) = self.tabs.active_mut() else {
             return;
         };

@@ -5,12 +5,15 @@ import { EN_DATA } from "./texts/en-data.js";
 import { EN } from "./texts/en.js";
 import { FR_DATA } from "./texts/fr-data.js";
 import { FR } from "./texts/fr.js";
+import { EN_CAPTURE, FR_CAPTURE } from "./texts/capture.js";
+import { EN_EXTENSIONS, FR_EXTENSIONS } from "./texts/extensions.js";
+import { EN_HOME, FR_HOME } from "./texts/home.js";
 import { EN_SETTINGS, FR_SETTINGS } from "./texts/simple-settings.js";
 import { EN_SIMPLE, FR_SIMPLE } from "./texts/simple.js";
 import { EN_LINUX, FR_LINUX } from "./texts/linux.js";
 
-const ENGLISH = { ...EN, ...EN_DATA, ...EN_SIMPLE, ...EN_SETTINGS };
-const FRENCH = { ...FR, ...FR_DATA, ...FR_SIMPLE, ...FR_SETTINGS };
+const ENGLISH = { ...EN, ...EN_DATA, ...EN_SIMPLE, ...EN_SETTINGS, ...EN_HOME, ...EN_CAPTURE, ...EN_EXTENSIONS };
+const FRENCH = { ...FR, ...FR_DATA, ...FR_SIMPLE, ...FR_SETTINGS, ...FR_HOME, ...FR_CAPTURE, ...FR_EXTENSIONS };
 
 export const isLinux = () => state.settings?.system === "linux";
 

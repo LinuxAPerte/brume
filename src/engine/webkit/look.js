@@ -10,6 +10,10 @@
       return "[]";
     }
   };
+  // The blocker is not in the pages of an extension: nobody knows what was typed there, and the tab stays awake.
+  if (!globalThis.hasTyped) {
+    return JSON.stringify({ isTyped: false, isBusy: true, hasOpener: false, x: scrollX, y: scrollY, isUnique: true, storage: readStorage() });
+  }
   const media = [];
   let hasCanvas = false;
   let isMovedInside = false;
@@ -31,6 +35,7 @@
   };
   search(document);
   return JSON.stringify({
+    isTyped: hasTyped(),
     // A call shows a stream instead of a file.
     isBusy: hasTyped() || media.some((one) => (!one.paused && !one.ended) || one.srcObject),
     hasOpener: window.opener !== null,

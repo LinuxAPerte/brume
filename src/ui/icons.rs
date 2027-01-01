@@ -2,7 +2,7 @@
 
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs,
     path::PathBuf,
 };
@@ -18,6 +18,12 @@ pub(super) const CLOSED: &str = "closed";
 pub struct Icons {
     pages: RefCell<HashMap<u32, Vec<u8>>>,
     pub(super) pictures: RefCell<HashMap<u32, Vec<u8>>>,
+    /// The pictures of the articles that are shown, by the number of the article and their place in it.
+    articles: RefCell<HashMap<(u32, usize), Vec<u8>>>,
+    /// The picture of the page that the user is cutting.
+    capture: RefCell<Option<Vec<u8>>>,
+    /// Those of the extensions, by identifier and version.
+    extensions: RefCell<HashMap<String, Vec<u8>>>,
     /// The icons that the style in cells has already shown, by the end of their address.
     pub(super) cells: cells::Drawn,
     version: Cell<u32>,
@@ -39,6 +45,9 @@ impl Icons {
             kept: RefCell::new(kept.map(|name| (name, 0)).collect()),
             pages: RefCell::default(),
             pictures: RefCell::default(),
+            articles: RefCell::default(),
+            capture: RefCell::default(),
+            extensions: RefCell::default(),
             cells: cells::Drawn::default(),
             version: Cell::default(),
             revision: Cell::default(),
@@ -101,9 +110,45 @@ impl Icons {
 
     /// Keeps the picture of the page of a tab, and returns its version.
     pub fn set_picture(&self, tab: u32, picture: Vec<u8>) -> u32 {
-        self.version.set(self.version.get() + 1);
         self.pictures.borrow_mut().insert(tab, picture);
+        self.next_number()
+    }
+
+    /// Never given twice.
+    pub fn next_number(&self) -> u32 {
+        self.version.set(self.version.get() + 1);
         self.version.get()
+    }
+
+    pub fn set_capture(&self, picture: Option<Vec<u8>>) {
+        self.capture.replace(picture);
+    }
+
+    pub fn capture(&self) -> Option<Vec<u8>> {
+        self.capture.borrow().clone()
+    }
+
+    pub fn set_article_picture(&self, article: u32, place: usize, picture: Vec<u8>) {
+        self.articles.borrow_mut().insert((article, place), picture);
+    }
+
+    pub(super) fn article_picture(&self, path: &str) -> Option<Vec<u8>> {
+        let (article, place) = path.split_once('/')?;
+        let name = (article.parse().ok()?, place.parse().ok()?);
+        self.articles.borrow().get(&name).cloned()
+    }
+
+    pub fn keep_extension(&self, name: String, icon: Vec<u8>) {
+        self.extensions.borrow_mut().insert(name, icon);
+    }
+
+    pub(super) fn extension(&self, name: &str) -> Option<Vec<u8>> {
+        self.extensions.borrow().get(name).cloned()
+    }
+
+    pub fn keep_articles(&self, shown: &HashSet<u32>) {
+        let mut articles = self.articles.borrow_mut();
+        articles.retain(|(article, _), _| shown.contains(article));
     }
 
     /// The picture of the page of a tab, as a JPEG file.

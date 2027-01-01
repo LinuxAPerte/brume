@@ -38,6 +38,10 @@ const FILES: &[(&str, &str, &[u8])] = files! {
     "/art/gesture-hold.png" => "image/png",
     "/art/gesture-isolate.png" => "image/png",
     "/art/logo.png" => "image/png",
+    "/art/mist-day.webp" => "image/webp",
+    "/art/mist-far.webp" => "image/webp",
+    "/art/mist-near.webp" => "image/webp",
+    "/art/mist-night.webp" => "image/webp",
     "/art/look/cells-dark.webp" => "image/webp",
     "/art/look/cells-light.webp" => "image/webp",
     "/art/look/cells-narrow-dark.webp" => "image/webp",
@@ -135,6 +139,24 @@ pub fn content(address: &str, icons: &Icons) -> Option<Content> {
         return Some(Content {
             mime: "image/jpeg",
             body: icons.pictures.borrow().get(&tab)?.clone(),
+        });
+    }
+    if let Some(rest) = path.strip_prefix("/articles/") {
+        return Some(Content {
+            mime: "image/jpeg",
+            body: icons.article_picture(rest)?,
+        });
+    }
+    if path.starts_with("/captures/") {
+        return Some(Content {
+            mime: "image/png",
+            body: icons.capture()?,
+        });
+    }
+    if let Some(name) = path.strip_prefix("/extensions/") {
+        return Some(Content {
+            mime: "image/png",
+            body: icons.extension(name)?,
         });
     }
     if path.starts_with("/new-tab/") {

@@ -21,6 +21,7 @@
 
 .find-bar .input {
   width: 280px;
+  border-radius: var(--pill);
 }
 
 .find-bar .input.is-missing {
@@ -30,6 +31,17 @@
 .find-result {
   min-width: 104px;
   color: var(--ink-soft);
+}
+
+/* The field keeps a line for itself. */
+@media (max-width: 560px) {
+  .find-bar {
+    flex-wrap: wrap;
+  }
+
+  .find-bar .input {
+    flex: 1 0 60%;
+  }
 }
 
 .docked-notice .icon,
@@ -59,6 +71,16 @@
   background: var(--raised);
   box-shadow: var(--shadow);
   animation: appear var(--calm) var(--ease);
+}
+
+/* Above the tools of the easy reading. */
+.frame:has(.reading-tools) .toast:not(.is-docked) {
+  bottom: 96px;
+
+  /* The tools take two lines. */
+  @media (max-width: 500px) {
+    bottom: 132px;
+  }
 }
 
 /* The suggestions of a new tab take the place at the bottom. */

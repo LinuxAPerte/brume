@@ -1,6 +1,6 @@
 //! A window that nobody touches does nothing.
 
-use std::{thread, time::Duration};
+use std::{fs, thread, time::Duration};
 
 use serde_json::json;
 
@@ -52,4 +52,26 @@ fn the_drawings_are_still_when_the_desktop_has_no_animations() {
             assert_eq!(is_drawn, !is_still, "{interface}");
         }
     }
+}
+
+/// The mist of the simple style, on a computer without a graphics card like the ones of these tests: its processor would
+/// do nothing else. The caret of the field still blinks above it.
+#[test]
+fn the_mist_is_a_still_picture_without_a_graphics_card() {
+    if fs::read_dir("/dev/dri").is_ok() {
+        return eprintln!("not tried: this computer has a graphics card");
+    }
+    // Without the opening, which is played once. The bars that Brume draws itself have a still picture everywhere.
+    let version = env!("CARGO_PKG_VERSION");
+    let settings = json!({ "style": "simple", "welcomed": true, "arrived": version });
+    let desk = Desk::start_with(&["--web", "--steered"], &settings, "");
+    wait_until("the interface", || {
+        desk.state()["settings"]["hasNoCard"] == true
+    });
+    thread::sleep(Duration::from_secs(4));
+    // A gesture wakes the mist where it can move.
+    desk.point(640, 700);
+    thread::sleep(Duration::from_secs(1));
+    assert!(!desk.moves());
+    assert!(!desk.draws());
 }

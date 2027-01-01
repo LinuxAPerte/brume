@@ -1,0 +1,151 @@
+/* The bar of the bookmarks. */
+
+.favourites-bar {
+  /* What surrounds the page is painted after it. */
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 12px 4px 8px;
+
+  > ul {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 2px;
+    min-width: 0;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+  }
+
+  > p {
+    flex: 1000;
+    margin: 0;
+    color: var(--ink-soft);
+  }
+
+  li {
+    position: relative;
+    max-width: 180px;
+    height: 32px;
+  }
+
+  .is-over {
+    visibility: hidden;
+  }
+
+  li > :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-decoration: none;
+  }
+
+  li > :is(a, button):hover,
+  li > [aria-expanded="true"] {
+    background: var(--hover);
+  }
+
+  li > :is(a, button):focus-visible {
+    outline-offset: -2px;
+  }
+
+  .bookmark-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &.is-icons li:not(.is-group) .bookmark-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .bar-rest {
+    flex: none;
+    width: 32px;
+    height: 32px;
+
+    /* It keeps its room: without it, one more entry would fit, and then not. */
+    &[hidden] {
+      display: flex;
+      visibility: hidden;
+    }
+  }
+
+  [data-drop]::after {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    background: var(--lamp);
+    content: "";
+    pointer-events: none;
+  }
+
+  [data-drop="before"]::after {
+    left: 0;
+  }
+
+  [data-drop="after"]::after {
+    right: 0;
+  }
+
+  [data-drop="into"]::after {
+    inset: 0;
+    width: auto;
+    border: 2px solid var(--lamp);
+    background: transparent;
+  }
+}
+
+.menu-item > .site-icon {
+  flex: none;
+}
+
+.menu-heading {
+  margin: 0;
+  padding: 8px 10px 4px;
+  overflow: hidden;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.open-folder {
+  width: min(420px, 100% - 32px);
+}
+
+:root[data-style="simple"] {
+  .favourites-bar li > :is(a, button) {
+    border-radius: var(--pill);
+  }
+
+  .favourites-bar [data-drop="into"]::after {
+    border-radius: var(--pill);
+  }
+
+  .frame.is-horizontal .favourites-bar {
+    padding-left: 12px;
+  }
+
+  /* The picture around the page also goes behind the bar. */
+  .frame:not(.is-bare) .favourites-bar ~ main::before {
+    --out: 100px;
+  }
+}

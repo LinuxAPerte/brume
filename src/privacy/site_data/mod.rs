@@ -5,6 +5,7 @@
 
 mod allowed;
 mod cookies;
+mod extensions;
 mod indexed_db;
 mod leveldb;
 mod local_storage;
@@ -19,6 +20,8 @@ use std::time::Duration;
 
 use allowed::AllowedSites;
 pub use allowed::EVERY_SITE;
+#[cfg(windows)]
+pub use extensions::is_id as is_extension;
 
 use crate::storage::files::retry;
 
@@ -43,13 +46,20 @@ pub struct Report {
 /// Rebuilds `engine_dir` (the WebView2 user data folder) so that it only holds the data of
 /// `allowed_sites`, as returned by `site::site_of_host`. The engine must have exited.
 ///
+/// `extensions` are the identifiers of those that keep their own settings.
+///
 /// `profile` is the name given to the engine, or `Default` if none was given. All other profiles are
 /// erased. When nothing is kept the folder does not exist any more: the engine creates it again.
 ///
 /// The previous content is gone when this returns `Ok`. After an error, call it again before starting
 /// the engine: the data of the allowed sites can be waiting next to the folder.
-pub fn prune(engine_dir: &Path, allowed_sites: &[String], profile: &str) -> io::Result<Report> {
-    let report = set_aside(engine_dir, allowed_sites, profile);
+pub fn prune(
+    engine_dir: &Path,
+    allowed_sites: &[String],
+    extensions: &[String],
+    profile: &str,
+) -> io::Result<Report> {
+    let report = set_aside(engine_dir, allowed_sites, extensions, profile);
     // What an earlier call left goes away in any case.
     erase_gone(engine_dir).and(report)
 }
@@ -57,7 +67,12 @@ pub fn prune(engine_dir: &Path, allowed_sites: &[String], profile: &str) -> io::
 /// The same as [`prune`], but the previous content is only moved out of the reach of the engine, which can
 /// start: [`erase_gone`] deletes it. Whenever this program stops in between, the next call of `prune`, or of
 /// both, finds what is left by its name.
-pub fn set_aside(engine_dir: &Path, allowed_sites: &[String], profile: &str) -> io::Result<Report> {
+pub fn set_aside(
+    engine_dir: &Path,
+    allowed_sites: &[String],
+    extensions: &[String],
+    profile: &str,
+) -> io::Result<Report> {
     // The next call must be able to finish the work from any point:
     // 1. engine -> old. Windows refuses it while a file inside is open, so after this step the data
     //    is complete, and a read error means that it is unreadable, not that it is still in use.
@@ -76,12 +91,13 @@ pub fn set_aside(engine_dir: &Path, allowed_sites: &[String], profile: &str) -> 
         retry(LOCK_PATIENCE, || fs::rename(engine_dir, &old))?;
     }
     let mut report = Report::default();
-    if !allowed_sites.is_empty() && old.try_exists()? {
+    if !(allowed_sites.is_empty() && extensions.is_empty()) && old.try_exists()? {
         match rebuild(
             &old,
             &new,
             engine_dir,
             &AllowedSites(allowed_sites),
+            extensions,
             profile,
         ) {
             Ok(rebuilt) => report = rebuilt,
@@ -136,6 +152,7 @@ fn rebuild(
     new: &Path,
     engine_dir: &Path,
     allowed: &AllowedSites,
+    extensions: &[String],
     profile: &str,
 ) -> io::Result<Report> {
     let (from, to) = (old.join("EBWebView"), new.join("EBWebView"));
@@ -158,6 +175,7 @@ fn rebuild(
         "IndexedDB",
         indexed_db::copy(&from_profile, &to_profile, allowed)?,
     );
+    extensions::copy(&from_profile, &to_profile, extensions)?;
     // Nothing is written when there is nothing to keep.
     if new.try_exists()? {
         retry(LOCK_PATIENCE, || fs::rename(new, engine_dir))?;

@@ -32,7 +32,7 @@ fn empty_setup() -> &'static [u8] {
         let build = ["build", "--locked", "--quiet", "--package", "brume-setup"];
         let status = Command::new(cargo).args(build).status().unwrap();
         assert!(status.success());
-        fs::read(std::path::Path::new(EXE).with_file_name("brume-setup.exe")).unwrap()
+        fs::read(std::path::Path::new(&*EXE).with_file_name("brume-setup.exe")).unwrap()
     })
 }
 
@@ -44,13 +44,13 @@ fn setup(version: &str, program: &[u8]) -> Vec<u8> {
 /// The installer of the next version.
 fn next_setup() -> &'static [u8] {
     static SETUP: OnceLock<Vec<u8>> = OnceLock::new();
-    SETUP.get_or_init(|| setup(VERSION, &[&fs::read(EXE).unwrap(), NEW].concat()))
+    SETUP.get_or_init(|| setup(VERSION, &[&fs::read(&*EXE).unwrap(), NEW].concat()))
 }
 
 /// Installs the program of this folder where the profile then starts it.
 fn install(profile: &Profile) {
     let setup_file = profile.places().with_file_name("setup.exe");
-    fs::write(&setup_file, setup("0.0.1", &fs::read(EXE).unwrap())).unwrap();
+    fs::write(&setup_file, setup("0.0.1", &fs::read(&*EXE).unwrap())).unwrap();
     let mut setup = Command::new(setup_file);
     let status = setup
         .arg("--quiet")
@@ -63,7 +63,7 @@ fn install(profile: &Profile) {
 
 fn is_replaced(profile: &Profile) -> bool {
     let program = fs::read(profile.installed()).unwrap();
-    let former = fs::read(EXE).unwrap();
+    let former = fs::read(&*EXE).unwrap();
     assert!(program.starts_with(&former));
     match &program[former.len()..] {
         b"" => false,
@@ -120,7 +120,7 @@ fn a_new_version_is_announced_and_can_wait() {
     assert!(!downloaded(&profile).exists());
     browser
         .interface()
-        .click(".update-actions .button:last-child");
+        .click(".update-actions .button:first-child");
     browser.until("!document.querySelector('.update-card')");
     let dot = "Boolean(document.querySelector('#menu-button[data-news]'))";
     assert_eq!(browser.get(dot), true);
@@ -171,7 +171,7 @@ fn a_file_changed_before_the_installation_is_refused() {
     // Another installer that works, which nobody signed.
     let other = setup(
         VERSION,
-        &[&fs::read(EXE).unwrap(), &b"another"[..]].concat(),
+        &[&fs::read(&*EXE).unwrap(), &b"another"[..]].concat(),
     );
     fs::write(downloaded(&profile).join(SETUP), other).unwrap();
 

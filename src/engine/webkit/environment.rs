@@ -8,7 +8,7 @@ use std::{
 
 use gtk::{gio, glib, prelude::*};
 
-use super::{downloads, filters::Filters};
+use super::{downloads, extensions, filters::Filters};
 use crate::{
     engine::environment::{Options, Proxy},
     platform::{Error, Result, process, shell},
@@ -22,6 +22,7 @@ struct Shared {
     session: webkit::NetworkSession,
     filters: Rc<Filters>,
     is_proxied: bool,
+    is_bubble: bool,
     exited: Rc<dyn Fn()>,
     /// Kept by the views: the engine has stopped once the last one is gone.
     alive: RefCell<Weak<Alive>>,
@@ -55,17 +56,22 @@ impl Environment {
         let context = webkit::WebContext::new();
         let language = options.language.clone().unwrap_or_else(shell::language);
         context.set_preferred_languages(&[&language]);
+        extensions::share(&context);
         let session = open_session(options.proxy.as_ref());
         created(Ok(Self(Rc::new(Shared {
             context,
             session,
             filters: Rc::default(),
             is_proxied: options.proxy.is_some(),
+            is_bubble: false,
             exited: Rc::new(exited),
             alive: RefCell::default(),
         }))));
         Ok(())
     }
+
+    /// The system replaces the engine together with its other programs, and tells nobody.
+    pub fn on_newer_version(&self, _found: impl Fn() + 'static) {}
 
     /// The same engine for one tab, which shares nothing with the other ones and only knows `proxy`.
     pub fn bubble(&self, proxy: &Proxy) -> Result<Environment> {
@@ -78,6 +84,7 @@ impl Environment {
             session: open_session(Some(proxy)),
             filters: self.0.filters.clone(),
             is_proxied: true,
+            is_bubble: true,
             exited: Rc::new(|| {}),
             alive: RefCell::default(),
         })))
@@ -101,6 +108,11 @@ impl Environment {
 
     pub(super) fn is_proxied(&self) -> bool {
         self.0.is_proxied
+    }
+
+    /// Made by [`Self::bubble`].
+    pub(super) fn is_bubble(&self) -> bool {
+        self.0.is_bubble
     }
 
     pub(super) fn alive(&self) -> Rc<Alive> {

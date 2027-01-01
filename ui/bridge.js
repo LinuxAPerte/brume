@@ -2,7 +2,7 @@
 
 const host = window.chrome.webview;
 
-/** Sent by the browser, part by part. */
+/** Sent by the browser: the parts that changed, together. */
 export const state = {
   window: { maximized: false, fullscreen: false, focused: true },
   tabs: { list: [], active: null, canReopen: false },
@@ -18,6 +18,9 @@ export const state = {
   menu: null,
   blocker: null,
   proxy: "off",
+  offer: null,
+  extension: {},
+  extensions: [],
 };
 
 /** What only the interface knows: the open panel and what is being typed. */
@@ -32,8 +35,7 @@ export function refresh() {
   isScheduled = true;
   queueMicrotask(() => {
     isScheduled = false;
-    // At the start, the parts of the state arrive one after the other.
-    if (state.settings && state.blocker) draw();
+    if (state.settings) draw();
   });
 }
 
@@ -51,12 +53,21 @@ export function setting(name, value) {
   send("set", { change: { [name]: value } });
 }
 
+/** What did not change in the tabs is left out, and a tab that did not change is only named: see `state/tabs.rs`. */
+function completeTabs(news) {
+  const known = new Map(state.tabs.list.map((tab) => [tab.id, tab]));
+  const list = news.list?.map((tab) => known.get(tab) ?? tab) ?? state.tabs.list;
+  return { ...state.tabs, ...news, list };
+}
+
 /** `handlers` receives the messages that are not a part of the state. */
 export function start(drawing, handlers) {
   draw = drawing;
   host.addEventListener("message", ({ data }) => {
     if (data.type === "state") {
-      state[data.part] = data.value;
+      const { tabs, ...parts } = data.parts;
+      if (tabs) parts.tabs = completeTabs(tabs);
+      Object.assign(state, parts);
       refresh();
     } else handlers[data.type](data);
   });
@@ -69,5 +80,5 @@ export function activeTab() {
 /** The page itself is visible, under the interface. */
 export function showsPage() {
   const { page } = state;
-  return page?.kind === "page" && page.painted && !page.problem;
+  return page?.kind === "page" && page.painted && !page.problem && !page.reading;
 }

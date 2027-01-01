@@ -11,7 +11,7 @@ use super::{
     view::{View, WORLD},
 };
 use crate::{
-    engine::view::{SCROLL_SCRIPT, STORAGE_SCRIPT, Visits},
+    engine::view::{SCROLL_SCRIPT, STORAGE_SCRIPT, Visit, Visits},
     platform::{Error, Result},
 };
 
@@ -41,16 +41,17 @@ impl View {
     pub fn visits(&self, done: impl FnOnce(Option<Visits>) + 'static) {
         done(self.web().and_then(|web| {
             let list = web.back_forward_list()?;
-            let address = |page: &webkit::BackForwardListItem| {
-                page.original_uri().map(String::from).unwrap_or_default()
+            let visit = |page: &webkit::BackForwardListItem| Visit {
+                address: page.original_uri().map(String::from).unwrap_or_default(),
+                title: page.title().map(String::from).unwrap_or_default(),
             };
             // The nearest page comes first.
-            let mut addresses: Vec<_> = list.back_list().iter().map(address).collect();
-            addresses.reverse();
-            let current = addresses.len();
-            addresses.push(address(&list.current_item()?));
-            addresses.extend(list.forward_list().iter().map(address));
-            Some(Visits { addresses, current })
+            let mut pages: Vec<_> = list.back_list().iter().map(visit).collect();
+            pages.reverse();
+            let current = pages.len();
+            pages.push(visit(&list.current_item()?));
+            pages.extend(list.forward_list().iter().map(visit));
+            Some(Visits { pages, current })
         }));
     }
 

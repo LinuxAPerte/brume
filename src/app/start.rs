@@ -106,6 +106,10 @@ pub fn start(mut options: StartOptions) -> Result<Ended, String> {
         sandbox: data_dir.join("sandbox"),
         import: data_dir.join("import"),
         groups: data_dir.join("groups.bin"),
+        extensions: data_dir.join("extensions"),
+        session: data_dir.join("session.bin"),
+        #[cfg(not(windows))]
+        cookies: data_dir.join("cookies.bin"),
         private: PrivatePaths {
             vault: data_dir.join("vault.bin"),
             history: data_dir.join("history.bin"),
@@ -160,14 +164,22 @@ pub fn start(mut options: StartOptions) -> Result<Ended, String> {
         interface: None,
         native: None,
         blocker: Blocker::new(data_dir.join("blocker")),
+        extensions: Default::default(),
         proxy: ProxyState::Off,
         tabs: Tabs::default(),
         downloads: Downloads::default(),
+        capture: None,
+        captures: 0,
         is_sandbox_open: false,
         questions: Questions::default(),
         private: None,
         private_failed: false,
         kept_groups: None,
+        session: None,
+        staying: super::staying::Staying::default(),
+        #[cfg(not(windows))]
+        cookies: Default::default(),
+        default_browser: super::default_browser::DefaultBrowser::default(),
         loose_refused: 0,
         vault_revision: 0,
         account: Account::load(data_dir.join("virustotal.bin")),
@@ -241,6 +253,7 @@ pub fn start(mut options: StartOptions) -> Result<Ended, String> {
     if !app.options.is_demo {
         app.load_private_data();
     }
+    app.learn_extensions();
     if app.options.is_steered {
         app.listen_to_tests();
     }
@@ -300,11 +313,10 @@ impl App {
         if self.options.is_demo {
             return self.open_demo();
         }
-        let address = self
-            .options
-            .address
-            .as_deref()
-            .and_then(super::address::resolve);
+        let address =
+            self.options.address.as_deref().and_then(|address| {
+                super::address::resolve(address, self.settings.search_address())
+            });
         let id = self.tabs.add(Kind::NewTab, None).id;
         self.tabs.select(id);
         if let Some(url) = address {
@@ -319,6 +331,9 @@ impl App {
         let engine = self.paths.engine.clone();
         let blocker = self.blocker.folder().clone();
         let kept = self.settings.sites_to_keep();
+        let extensions = self.settings.extensions_to_keep();
+        #[cfg(not(windows))]
+        let cookies = self.paths.cookies.clone();
         let (remote, blocker_remote) = (self.queue.remote(), self.queue.remote());
         thread::spawn(move || {
             let prepared = panic::catch_unwind(|| blocker::prepare(&blocker));
@@ -326,14 +341,18 @@ impl App {
             blocker_remote.run(move |app| app.rules_written(prepared.ok().and_then(Result::ok)));
         });
         thread::spawn(move || {
-            let cleaned = site_data::set_aside(&engine, &kept, PAGE_PROFILE);
-            mark("the last session is set aside");
-            let is_ready = cleaned.is_ok();
+            // The engine waits until nothing is left: a second sudden stop then finds one session to erase, not two.
+            let cleaned = site_data::prune(&engine, &kept, &extensions, PAGE_PROFILE);
+            mark("the last session is erased");
+            #[cfg(not(windows))]
+            let cookies = super::kept_cookies::read(&cookies);
             let fatal = |app: &App, error: std::io::Error| {
                 Fatal::LastSession(app.paths.engine.clone(), error.to_string())
             };
             remote.run(move |app| {
                 app.engine.is_preparing = false;
+                #[cfg(not(windows))]
+                app.cookies_are_read(cookies);
                 if app.engine.phase == Phase::Leaving {
                     // Not before everything is erased.
                     return app.erase_and_quit();
@@ -346,15 +365,6 @@ impl App {
                 }
                 app.start_engine();
             });
-            // The engine does not wait for this. The end of the program does, and does it again.
-            if let (true, Err(error)) = (is_ready, site_data::erase_gone(&engine)) {
-                remote.run(move |app| {
-                    if app.engine.phase != Phase::Leaving {
-                        app.fail(fatal(app, error));
-                    }
-                });
-            }
-            mark("the last session is erased");
         });
     }
 }

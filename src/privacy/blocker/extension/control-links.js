@@ -3,6 +3,7 @@
 
 chrome.runtime.onConnect.addListener((port) => {
   port.onMessage.addListener((link) => {
+    loseClick();
     post("link", { ...link, tab: port.sender.tab.id });
     port.disconnect();
   });

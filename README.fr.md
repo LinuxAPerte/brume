@@ -28,7 +28,9 @@
 
 <img src="docs/images/readme/filters-fr.png" width="100%" alt="Plus de 140 000 filtres contre les pubs et les pisteurs. Un trait barre une pub. Capture des réglages de Brume, avec le nombre de filtres.">
 
-Un site marche mal ? Tu coupes le bloqueur pour lui, dans la barre d'adresse.
+Il cache aussi la plupart des bandeaux de cookies, sans répondre à ta place. Sur un article, le livre ouvert de la barre
+d'adresse ne montre que ses mots et ses images. Un site marche mal ? Tu coupes le bloqueur
+pour lui, dans la barre d'adresse.
 
 <img src="docs/images/readme/typed-fr.png" width="100%" alt="Ce que tu tapes reste dans la page. Un gribouillage cache une adresse e-mail. Capture : Brume a empêché un autre site de recevoir l'adresse e-mail tapée dans un formulaire.">
 
@@ -41,7 +43,13 @@ Tu vois d'où il vient et s'il est signé. C'est toi qui décides.
 
 <img src="docs/images/readme/erased-fr.png" width="100%" alt="Tu fermes, tout s'efface. Un trait gomme une page. Capture des réglages : cookies, cache et historique partent à la fermeture.">
 
-Garder un site connecté, c'est possible sous Windows, pas encore sous Linux.
+Tu peux rester connecté à un site. Sous Linux, il faut pour cela le trousseau de ton bureau.
+
+**Tes extensions, sous Windows.** Dans les réglages, choisis le fichier d'une extension, `.crx` ou `.zip`, donné par son auteur. Avant
+de l'ajouter, Brume te dit en mots simples ce qu'elle pourra faire. Il ne demande rien aux magasins de Chrome et d'Edge, et ne met pas
+une extension à jour tout seul. Sous Linux, ce n'est qu'un essai.
+
+**Garder une page.** `Ctrl+Maj+S` prend ce que tu vois, une partie ou toute la page, à copier ou à enregistrer.
 
 ![Un trait de brume bleu](docs/images/readme/strip.png)
 
@@ -128,16 +136,16 @@ Vérifier le fichier, mettre à jour, désinstaller, réparer, et la liste de ce
 
 ## Ce que Brume ne fait pas encore
 
-- **Il manque** les extensions, la synchronisation et une version pour téléphone. Sous Linux, il manque aussi le coffre à mots de
-  passe, et Brume n'installe pas lui-même ses mises à jour.
+- **Il manque** la synchronisation et une version pour téléphone. Sous Linux, il manque aussi le coffre à mots de passe, et Brume n'installe pas lui-même ses mises à jour.
+- **Certaines extensions ne marchent pas.** Tampermonkey ne lance aucun script, par exemple. Celles de Firefox ne s'ajoutent pas.
 - **Sous Linux, attends que la recherche `Ctrl+K` soit affichée avant de taper.** Sinon, des lettres peuvent se perdre.
 - **Sous Ubuntu 22.04, une vidéo ne remplit pas tout l'écran** : le moteur de ce système s'arrête quand une page le fait. Les
   autres systèmes que nous avons essayés n'ont pas ce défaut.
 - **« Barres rapides » n'est qu'un essai**, éteint au départ dans les réglages, et seulement pour le style Simple.
 - **Regarde l'adresse avant de taper un mot de passe.** Quand tu changes de site, l'ancienne page peut rester à l'écran
   environ une seconde, parfois plus.
-- **Deux arrêts brutaux de suite peuvent laisser des traces.** Sous Windows, les données de la session d'avant peuvent alors rester sur
-  le disque jusqu'au prochain démarrage de Brume.
+- **Un arrêt brutal laisse des traces jusqu'au prochain démarrage.** Sous Windows, Brume efface alors les données des sites avant
+  d'ouvrir quoi que ce soit, et propose de rouvrir vos onglets.
 - **Une mise à jour peut mettre plus d'une minute à redémarrer** sous Windows. Attends que Brume revienne tout seul.
 - **Quelques pisteurs passent encore**, et un site décidé peut faire sortir ce que tu tapes.
 - **Brume ne te rend pas invisible.** Un site voit ton adresse sur Internet, sauf derrière un VPN. Un site d'appel vidéo peut la
@@ -159,10 +167,10 @@ existe. Environ 82 % de Brume est en Rust. Le reste, ce sont les boutons et les 
 **Quel moteur affiche les pages ?** Pas le nôtre. Sous Windows, celui d'Edge, qui est à Microsoft et n'est pas libre. Sous
 Linux, WebKitGTK, un moteur libre, de la même famille que celui de Safari.
 
-**Quelles données partent ?** Rien ne vient chez nous : pas de compte, pas de statistiques. Une recherche va à DuckDuckGo quand
-tu appuies sur Entrée. Une fois par jour, Brume prend ses listes de filtres. À chaque démarrage, puis une fois par jour, il
-demande à GitHub s'il y a une nouvelle version : ça s'éteint dans les réglages. Sous Windows, le moteur de Microsoft parle
-aussi à Microsoft. [Tout le détail](docs/network.md), en anglais.
+**Quelles données partent ?** Rien ne vient chez nous : pas de compte, pas de statistiques. Une recherche va à
+DuckDuckGo, ou au moteur que tu as choisi, quand tu appuies sur Entrée. Une fois par jour, Brume prend ses listes de
+filtres. À chaque démarrage, puis une fois par jour, il demande à GitHub s'il y a une nouvelle version : ça s'éteint dans
+les réglages. Sous Windows, le moteur de Microsoft parle aussi à Microsoft. [Tout le détail](docs/network.md), en anglais.
 
 **C'est gratuit ?** Oui, et le code est libre.
 

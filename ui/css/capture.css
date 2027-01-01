@@ -1,0 +1,81 @@
+/* The picture of the page, and the frame that the user draws on it */
+
+.capture-card.popover {
+  --card: min(920px, 100vw - 48px);
+
+  top: round(max(16px, 7vh), 2px);
+  left: round(clamp(24px, var(--middle) - var(--card) / 2, 100vw - 24px - var(--card)), 2px);
+  width: var(--card);
+  align-items: center;
+
+  h2,
+  .form-actions {
+    align-self: stretch;
+  }
+}
+
+.capture-frame {
+  --tallest: max(120px, 86vh - 260px);
+
+  /* In a low window, the card scrolls instead. */
+  flex-shrink: 0;
+  max-width: 100%;
+  max-height: var(--tallest);
+  border: var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+
+  &.is-whole {
+    width: min(100%, 640px);
+    overflow-y: auto;
+  }
+
+  &.is-waiting {
+    display: grid;
+    align-content: center;
+    width: 100%;
+    height: min(320px, var(--tallest));
+    padding: 0 25%;
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+    max-height: var(--tallest);
+  }
+
+  &.is-whole img {
+    width: 100%;
+    max-height: none;
+  }
+}
+
+.capture-picture {
+  position: relative;
+  overflow: hidden;
+  cursor: crosshair;
+  user-select: none;
+  touch-action: none;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.capture-area {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  width: var(--width);
+  height: var(--height);
+  outline: 2px solid var(--lamp);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 50%);
+  pointer-events: none;
+}
+
+.capture-hint {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  text-align: center;
+}

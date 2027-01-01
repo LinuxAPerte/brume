@@ -38,7 +38,7 @@ impl Engine {
     }
 
     fn prune(&self) -> Report {
-        prune(&self.dir, &["example.com".to_owned()], "web").unwrap()
+        prune(&self.dir, &["example.com".to_owned()], &[], "web").unwrap()
     }
 
     /// Names of what comes from the engine folder.
@@ -259,19 +259,25 @@ fn keeps_only_the_allowed_sites() {
 #[test]
 fn deletes_the_folder_when_nothing_is_kept() {
     let engine = Engine::new();
-    assert_eq!(prune(&engine.dir, &[], "web").unwrap(), Report::default());
+    assert_eq!(
+        prune(&engine.dir, &[], &[], "web").unwrap(),
+        Report::default()
+    );
     assert!(!engine.dir.exists());
-    assert_eq!(prune(&engine.dir, &[], "web").unwrap(), Report::default());
+    assert_eq!(
+        prune(&engine.dir, &[], &[], "web").unwrap(),
+        Report::default()
+    );
 
     fill(&engine.dir);
     let unknown = ["elsewhere.org".to_owned()];
-    let report = prune(&engine.dir, &unknown, "web").unwrap();
+    let report = prune(&engine.dir, &unknown, &[], "web").unwrap();
     assert_eq!(report, Report::default());
     assert!(!engine.dir.exists());
     assert_eq!(engine.prune(), Report::default());
 
     fill(&engine.dir);
-    let default_profile = prune(&engine.dir, &["example.com".to_owned()], "Default").unwrap();
+    let default_profile = prune(&engine.dir, &["example.com".to_owned()], &[], "Default").unwrap();
     assert_eq!(default_profile, Report::default());
     assert!(!engine.dir.exists());
 }
@@ -295,7 +301,10 @@ fn finishes_an_interrupted_work() {
     // Leftovers of every step, with nothing allowed any more.
     fill(&old);
     fill(&new);
-    assert_eq!(prune(&engine.dir, &[], "web").unwrap(), Report::default());
+    assert_eq!(
+        prune(&engine.dir, &[], &[], "web").unwrap(),
+        Report::default()
+    );
     assert_eq!(fs::read_dir(&engine.root).unwrap().count(), 0);
 }
 
@@ -317,7 +326,7 @@ fn waits_for_locked_files_then_gives_up() {
     fill(&engine.dir);
     let file = File::open(&history).unwrap();
     let start = std::time::Instant::now();
-    prune(&engine.dir, &["example.com".to_owned()], "web").unwrap_err();
+    prune(&engine.dir, &["example.com".to_owned()], &[], "web").unwrap_err();
     assert!(start.elapsed() >= LOCK_PATIENCE);
     assert!(history.exists());
     drop(file);
@@ -335,7 +344,10 @@ fn handles_read_only_files() {
     }
     assert_eq!(engine.prune(), everything());
     engine.assert_clean();
-    assert_eq!(prune(&engine.dir, &[], "web").unwrap(), Report::default());
+    assert_eq!(
+        prune(&engine.dir, &[], &[], "web").unwrap(),
+        Report::default()
+    );
     assert!(!engine.dir.exists());
 }
 
@@ -360,7 +372,7 @@ fn does_not_follow_links() {
 
     // The data behind such a link could not be erased.
     junction(&engine.root.join("link"), &outside);
-    prune(&engine.root.join("link"), &[], "web").unwrap_err();
+    prune(&engine.root.join("link"), &[], &[], "web").unwrap_err();
 }
 
 /// Such a database passes the quick check of SQLite.

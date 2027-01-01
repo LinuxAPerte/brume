@@ -2,6 +2,7 @@
 
 mod appearance;
 mod blocker;
+mod capture;
 pub mod content;
 mod cookies;
 mod create;
@@ -9,17 +10,20 @@ pub mod dialogs;
 pub mod downloads;
 pub mod environment;
 mod errors;
+pub mod extensions;
 mod fill;
 mod filters;
 pub mod find;
 mod graphics;
 mod https_only;
 pub mod input;
+pub mod kept;
 mod listeners;
 mod look;
 mod memory;
 mod navigation;
 pub mod outgoing;
+mod reading;
 pub mod requests;
 pub mod sign_in;
 pub mod view;

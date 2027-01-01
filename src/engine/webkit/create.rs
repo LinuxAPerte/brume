@@ -81,6 +81,19 @@ pub(super) fn page(environment: &Environment, opener: Option<&webkit::WebView>) 
     .build()
 }
 
+/// The hidden view of the background code of an extension, for the trial of `extensions`.
+pub(super) fn background(
+    environment: &Environment,
+    context: &webkit::WebContext,
+) -> webkit::WebView {
+    webkit::WebView::builder()
+        .user_content_manager(&webkit::UserContentManager::new())
+        .settings(&settings(environment.is_proxied()))
+        .web_context(context)
+        .network_session(environment.session())
+        .build()
+}
+
 /// `is_closed` removes what could reach the network beside the proxy.
 fn settings(is_closed: bool) -> webkit::Settings {
     let settings = webkit::Settings::new();

@@ -26,6 +26,8 @@ pub enum Action {
     ZoomReset,
     Fullscreen,
     Veil,
+    Quit,
+    Read,
     Bookmark,
     Bubble,
     Group,
@@ -33,6 +35,7 @@ pub enum Action {
     Downloads,
     Settings,
     Print,
+    Capture,
     DevTools,
 }
 
@@ -83,7 +86,9 @@ pub fn action(press: KeyPress) -> Option<Action> {
         (true, _, _, Key::Minus) => Action::ZoomOut,
         (true, false, _, Key::Digit(0)) => Action::ZoomReset,
         (false, false, false, Key::Function(11)) => Action::Fullscreen,
+        (false, false, false, Key::Function(8)) => Action::Read,
         (false, false, false, Key::Function(9)) => Action::Veil,
+        (false, false, true, Key::Function(4)) => Action::Quit,
         (true, false, _, Key::Letter('D')) => Action::Bookmark,
         // There is no bubble elsewhere.
         (true, true, _, Key::Letter('B')) if cfg!(target_os = "linux") => Action::Bubble,
@@ -91,6 +96,7 @@ pub fn action(press: KeyPress) -> Option<Action> {
         (true, false, _, Key::Letter('J')) => Action::Downloads,
         (true, false, _, Key::Comma) => Action::Settings,
         (true, false, _, Key::Letter('P')) => Action::Print,
+        (true, true, _, Key::Letter('S')) => Action::Capture,
         (false, false, false, Key::Function(12)) | (true, true, _, Key::Letter('I')) => {
             Action::DevTools
         }

@@ -16,6 +16,7 @@ use windows::{
         },
         System::{
             Com::CoTaskMemFree,
+            Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS},
             Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW},
             SystemServices::LANG_FRENCH,
         },
@@ -127,6 +128,14 @@ pub fn prefers_stillness() -> bool {
     // SAFETY: this question is answered in a BOOL, which outlives the call.
     let known = unsafe { SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, answer, flags) };
     known.is_ok() && !is_animated.as_bool()
+}
+
+/// Tells whether Windows saves the battery.
+pub fn saves_energy() -> bool {
+    let mut power = SYSTEM_POWER_STATUS::default();
+    // SAFETY: the answer is written in this structure, which outlives the call.
+    let known = unsafe { GetSystemPowerStatus(&raw mut power) };
+    known.is_ok() && power.SystemStatusFlag == 1
 }
 
 /// The colours of the contrast theme of Windows, when the user has one.

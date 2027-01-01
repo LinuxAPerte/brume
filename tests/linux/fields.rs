@@ -94,27 +94,33 @@ fn every_field_takes_what_is_typed() {
 
     desk.key("ctrl+comma");
     thread::sleep(GESTURE);
-    // The first page of the settings, from their title, then the card of a part, which gives it the keyboard.
-    let part = |x: u32, y: u32, controls: u32| {
-        desk.click(425, 115);
-        thread::sleep(GESTURE);
-        desk.click(x, y);
-        thread::sleep(GESTURE);
-        (0..controls).for_each(|_| desk.key("Tab"));
-    };
     let fill = |value: &str, last: &str| {
         desk.write(value);
         desk.key(last);
     };
-    part(480, 643, 2);
+    // The card "Advanced", then the address of the proxy.
+    desk.click(556, 420);
+    thread::sleep(GESTURE);
+    desk.click(949, 667);
+    desk.key("ctrl+a");
+    fill("10.0.0.1", "Tab");
+    desk.key("ctrl+a");
+    fill("1081", "Return");
+    // The sites that never sleep: a site that is added pushes what is under it.
+    desk.click(602, 387);
+    fill("example.com", "Return");
+    // The first page again, the card "Privacy", then at its end the button of the exceptions.
+    desk.key("alt+Left");
+    thread::sleep(GESTURE);
+    desk.click(556, 268);
+    thread::sleep(GESTURE);
+    desk.turn_wheel(30);
+    desk.click(1149, 684);
+    thread::sleep(GESTURE);
+    desk.click(568, 357);
     fill("example.org", "Return");
     desk.key("Tab");
     fill("example.net", "Return");
-    part(480, 735, 3);
-    fill("example.com", "Return");
-    part(775, 735, 3);
-    fill("10.0.0.1", "Tab");
-    fill("1081", "Return");
     let settings = desk.settings();
     let found = [
         "unblockedSites",

@@ -1,4 +1,4 @@
-//! The settings of the simple style: a first page with cards, then one page for each subject.
+//! The settings: a first page with what nearly everybody looks for, then one page for each part.
 
 use serde_json::{Value, json};
 
@@ -29,17 +29,78 @@ pub fn is_simple(browser: &Browser) -> bool {
     browser.get("S.settings.style") == "simple"
 }
 
-/// Opens the settings where the choices of `card` are.
+/// Every page of the settings, by its name in `ui/settings.js`.
+pub const PAGES: [&str; 11] = [
+    "home",
+    "look",
+    "tabs",
+    "privacy",
+    "sites",
+    "passwords",
+    "downloads",
+    "extensions",
+    "moving",
+    "advanced",
+    "about",
+];
+
+/// Goes to one of `PAGES` like the user: by its card, or by the line that leads to it in the page of another one.
+pub fn show(interface: &Page, page: &str) {
+    interface.until("document.querySelector('.settings-head')");
+    interface.eval("document.querySelector('.settings-head h1 button')?.click()");
+    interface.until("document.querySelector('.settings-page.is-home .home-card')");
+    let press = |selector: &str| {
+        interface.until(&format!("document.querySelector('{selector}')"));
+        interface.eval(&format!("document.querySelector('{selector}').click()"));
+    };
+    let part = match page {
+        "home" => return,
+        "sites" => "privacy",
+        "moving" => "tabs",
+        part => part,
+    };
+    press(&format!(".home-card[data-part={part}]"));
+    if part != page {
+        press(&format!("#way-{page}"));
+    }
+    interface.until(&format!(
+        "document.querySelector('.settings-page.is-{page}')"
+    ));
+}
+
+/// Opens the settings where the choices of `card` are: a name that is read there, or the one of a subject.
 pub fn open_settings<'a>(browser: &'a Browser, card: &str) -> Page<'a> {
     if browser.get("S.page?.kind") != "settings" {
         browser.run("settings");
     }
     let interface = browser.interface();
-    interface.until("document.querySelector('.settings-head')");
-    interface.eval("document.querySelector('.settings-head h1 button')?.click()");
-    press_card(&interface, card);
-    interface.until("document.querySelector('.settings-head h1 button')");
+    match card {
+        "system" | "Language" => show(&interface, "home"),
+        "Import" => show(&interface, "moving"),
+        "Mullvad" => show(&interface, "advanced"),
+        _ => {
+            show(&interface, "home");
+            press_card(&interface, card);
+            interface.until("document.querySelector('.settings-page:not(.is-home)')");
+        }
+    }
     interface
+}
+
+/// Chooses in a list that opens, as the engine tells it after a click or a key.
+pub fn pick(interface: &Page, list: &str, value: &str) {
+    interface.until(&format!("document.querySelector('select#{list}')"));
+    interface.eval(&format!(
+        "{{ const list = document.querySelector('select#{list}'); list.value = '{value}'; list.dispatchEvent(new Event('change')); }}"
+    ));
+}
+
+/// Puts what is far down in its page in the middle of the window, to press it.
+pub fn reach(interface: &Page, selector: &str) {
+    interface.until(&format!("document.querySelector('{selector}')"));
+    interface.eval(&format!(
+        "document.querySelector('{selector}').scrollIntoView({{ behavior: 'instant', block: 'center' }}); 0"
+    ));
 }
 
 fn press_card(interface: &Page, name: &str) {
@@ -56,33 +117,40 @@ fn every_page_of_the_settings_opens_and_the_search_finds_them() {
         let browser = profile.start();
         browser.run("settings");
         let interface = browser.interface();
-        interface.until("document.querySelectorAll('.home-card').length === 12");
-        for index in 0..12 {
-            interface.eval(&format!(
-                "document.querySelectorAll('.home-card')[{index}].click()"
-            ));
-            interface.until("document.querySelector('.settings-head h1 button')");
+        for page in PAGES {
+            show(&interface, page);
             assert_eq!(
                 interface.eval("document.querySelector('.settings-body').children.length > 1"),
                 true
             );
-            interface.click(".settings-head h1 button");
-            interface.until("document.querySelector('.home-card')");
+            if page != "home" {
+                interface.click(".settings-head h1 button");
+                interface.until("document.querySelector('.settings-page.is-home .home-card')");
+            }
         }
+        // No card leads to a page that is not in the list.
+        let cards = interface
+            .eval("[...document.querySelectorAll('.home-card')].map((card) => card.dataset.part)");
+        let known = |card: &Value| PAGES.contains(&card.as_str().unwrap());
+        assert!(cards.as_array().unwrap().iter().all(known), "{cards}");
         interface.eval(
         "{ const field = document.querySelector('.small-search input'); field.value = 'encrypt';
            field.dispatchEvent(new Event('input', { bubbles: true })); }",
     );
         interface.until("document.querySelector('.home-results')");
-        press_card(&interface, "Require encryption");
+        press_card(&interface, "Only open encrypted pages");
         interface.until("document.querySelector('.is-privacy #https')");
+        // What was searched is in the middle, not lower than the window.
+        interface.until(
+            "(({ top, bottom }) => top > 100 && bottom < innerHeight - 100)(document.querySelector('#https').getBoundingClientRect())",
+        );
         interface.click("#https");
         browser.until("S.settings.httpsOnly === false");
 
         // Coming back to the settings starts from the first page.
         browser.run("close-tab");
         browser.run("settings");
-        interface.until("document.querySelector('.home-quick')");
+        interface.until("document.querySelector('.settings-page.is-home .home-card')");
         press_card(&interface, "Passwords");
         let login = json!({ "action": "keep", "site": "lamp.example", "username": "ann", "password": "tide-5093" });
         browser.send("vault", login);
@@ -112,7 +180,7 @@ fn a_refused_restart_changes_nothing_on_the_pages() {
         browser.until("!S.question");
     };
 
-    press_card(&interface, "Language and system");
+    show(&interface, "home");
     interface.until("document.querySelector('[name=language]')");
     let languages = "[...document.querySelectorAll('[name=language]')].map((one) => one.checked)";
     let before = interface.eval(languages);
@@ -122,9 +190,8 @@ fn a_refused_restart_changes_nothing_on_the_pages() {
     refuse();
     assert_eq!(browser.get("S.settings.language"), "english");
     assert_eq!(interface.eval(languages), before);
-    interface.click(".settings-head h1 button");
 
-    press_card(&interface, "Mullvad");
+    show(&interface, "advanced");
     interface.until("document.querySelector('#mullvad-switch')");
     interface.eval("document.querySelector('#mullvad-switch').click()");
     refuse();
@@ -152,7 +219,7 @@ fn the_import_has_its_page() {
     preview(&browser);
     browser.run("settings");
     let interface = browser.interface();
-    press_card(&interface, "Import");
+    show(&interface, "moving");
     interface.until("document.querySelectorAll('li input').length === 4");
     let ticked = "[...document.querySelectorAll('li input')].filter((box) => box.checked).map((box) => box.closest('label').textContent)";
     assert_eq!(
@@ -202,7 +269,7 @@ fn a_click_in_the_index_moves_the_page_and_not_the_window() {
             assert_eq!(sizes[0], sizes[1]);
         };
         is_whole();
-        interface.eval("document.querySelectorAll('.home-card')[2].click()");
+        interface.eval("document.querySelector('.home-card[data-part=privacy]').click()");
         // The click opens a page at its top, so its last choice is what the page has to move for.
         interface.until("document.querySelector('.settings-page.is-privacy .option')");
         interface.eval(

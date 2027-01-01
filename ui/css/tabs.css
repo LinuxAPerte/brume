@@ -46,7 +46,7 @@
   height: 36px;
   padding: 0 4px 0 8px;
   border: var(--cell) solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   color: var(--ink-soft);
   transition:
     background var(--fast) var(--ease),
@@ -115,7 +115,7 @@
   margin-top: 2px;
   padding: 0 10px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   background: transparent;
   color: var(--ink-soft);
   text-align: left;

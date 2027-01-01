@@ -15,7 +15,7 @@
 
   @container page (width < 1000px) {
     .look-page {
-      grid-template-columns: minmax(0, 720px);
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -74,12 +74,6 @@
     content: "";
   }
 
-  .accents h2,
-  .bar-buttons h2 {
-    margin: 0;
-    font: 650 15px/20px "Atkinson Hyperlegible Next", "Segoe UI", sans-serif;
-  }
-
   .accents > div {
     gap: 12px;
 
@@ -113,25 +107,6 @@
       color-scheme: light;
       clip-path: var(--tick);
       content: "";
-    }
-  }
-
-  .bar-buttons > div {
-    button {
-      gap: 6px;
-      padding: 12px 2px 10px;
-      border: var(--border);
-      border-radius: var(--radius);
-      box-shadow: none;
-      font-size: 13.5px;
-      font-weight: 550;
-    }
-
-    button[aria-pressed="true"] {
-      border-color: var(--lamp-fill);
-      background: var(--lamp-soft);
-      box-shadow: none;
-      font-weight: 650;
     }
   }
 

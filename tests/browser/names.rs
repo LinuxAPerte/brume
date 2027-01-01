@@ -233,7 +233,7 @@ pub(crate) fn follow_the_interface(browser: &Browser) {
         for (const kind of ['keydown', 'beforeinput', 'input', 'select'])
             window.addEventListener(kind, ({ key, data, target }) =>
                 note(`${kind} ${key ?? data ?? ''} in ${place()}: ${target.value ?? ''}`), true);
-        chrome.webview.addEventListener('message', ({ data }) => note(`message ${data.type} ${data.part ?? ''}`));
+        chrome.webview.addEventListener('message', ({ data }) => note(`message ${data.type} ${Object.keys(data.parts ?? {})}`));
     })()";
     if !browser.is_native() {
         let _ = browser.interface().try_eval(script);

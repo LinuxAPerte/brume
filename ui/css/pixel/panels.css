@@ -10,11 +10,6 @@
     translate: 0 round(down, min(0px, 100vh - var(--y) - 100% - 8px), var(--cell));
   }
 
-  /* Whole in a small window. Without `--start` this is not valid, and `--end` decides alone. */
-  .popover:not(.is-centred) {
-    left: clamp(8px, var(--start), 100vw - 392px);
-  }
-
   .menu-item,
   .menu-row {
     height: 38px;
@@ -71,22 +66,12 @@
     border: var(--border-strong);
   }
 
-  /* Search: the tabs stay clear, and only the page goes dark. */
-
-  .backdrop.is-dim {
-    background: linear-gradient(rgb(8 10 18 / 45%) 0 0) var(--page) no-repeat;
-  }
+  /* Search */
 
   .palette {
     left: clamp(16px, 50% - 368px, 100% - 864px);
     width: min(848px, 100% - 32px);
     max-height: min(600px, 100vh - var(--place) - 24px);
-    border-radius: var(--radius);
-  }
-
-  .palette-body {
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 14px;
   }
 
   .palette-field {
@@ -109,17 +94,11 @@
   .palette .result {
     height: 46px;
     padding: 0 10px;
-    border-radius: var(--radius);
     font-size: 16px;
   }
 
   .palette-body .result:has(.result-place) {
-    grid-template-columns: 32px minmax(0, 1fr) auto;
     height: 54px;
-  }
-
-  .palette-body .result > .icon:first-child {
-    margin: 0 4px;
   }
 
   .palette .result[aria-selected="true"] {
@@ -148,18 +127,9 @@
 
   /* The list of a group, and a look at a page */
 
-  .tile-page {
-    border: var(--border-strong);
-    border-radius: var(--radius);
-  }
-
   .group-card.is-list {
     left: max(8px, min(var(--x) + 4px, 100% - 692px));
     width: min(676px, 100% - 16px);
-  }
-
-  .group-card .group-body {
-    grid-template-columns: minmax(0, 1fr) 292px;
   }
 
   .group-card header {

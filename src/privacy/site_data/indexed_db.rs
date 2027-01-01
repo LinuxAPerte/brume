@@ -60,7 +60,7 @@ fn allowed_origins(dir: &Path, allowed: &AllowedSites) -> io::Result<Vec<String>
 }
 
 /// Hard links avoid copying large databases at every start and exit. They need NTFS.
-fn link_folder(from: &Path, to: &Path) -> io::Result<()> {
+pub(super) fn link_folder(from: &Path, to: &Path) -> io::Result<()> {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;

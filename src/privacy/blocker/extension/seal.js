@@ -91,7 +91,8 @@
     const isSent = (entry) => !form || !entry.form || entry.form === form;
     for (const entry of former) if (isSent(entry)) former.delete(entry);
     for (const [field, entry] of current) if (isSent(entry)) current.delete(field);
-    say("sent", { at: Date.now() });
+    const passwords = [...(form ?? document).querySelectorAll("input[type='password']")];
+    say("sent", { at: Date.now(), isSignIn: passwords.some(({ value }) => value !== "") });
     tell();
   }
 

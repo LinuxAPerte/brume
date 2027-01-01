@@ -8,9 +8,12 @@ Known, open, and not started: tell in an issue that you take one.
 
 | Where | What is seen |
 | --- | --- |
-| `behind::loading::a_tab_opened_behind_loads_before_it_is_chosen` | This test fails about every other time, in both styles: a page opened behind is sometimes about 50 pixels taller than the one that is shown |
 | `names::a_page_does_not_hold_back_the_one_that_the_user_opens` | This test fails about once in 35, and nobody knows why |
 | `blocker::what_a_page_asked_for_does_not_count_for_the_next_one` | This test fails about once in 60, and nobody knows why |
+| `at_work::writing::a_wrong_word_is_put_right_with_a_right_click` | This test fails about once in five: no word is proposed during the whole test, and nobody knows why |
+| `phishing::a_fake_page_is_stopped_and_its_site_stays_open` | On a very busy computer, this test fails about once in thirty: the engine asks for the page before it hears the refusal. Nothing of the page is shown |
+| `same_menus::the_menu_of_a_page_is_the_same` in `native` | The menu of a right click has a row of buttons since the glass, and the one of the fast bars, which are off by default, does not |
+| `crowd::everything_stays_in_a_small_window`, `simple::bars::the_choice_of_the_fast_bars_counts_from_the_next_start`, `simple::reading::what_is_written_on_the_glass_can_be_read_above_any_page` | Red with `--style pixel` only: they are made for the Simple style, and this option wins over the one that they ask for |
 | `handover::tests::the_keyboard_leaves_an_engine_that_waits` | This test often fails among the others, and never alone. It opens a window on the desktop: another window that takes the keyboard may be the reason |
 | `sleeping::shortage::the_heaviest_tab_goes_first_and_a_text_stays` | This test failed once in a full series on 2026-12-27, then never again: 18 times out of 18 with the same version, alone and under load |
 | Five tests of `browser`, on a busy computer | On 2026-12-28 they failed once, in one of the two full series, while the tests for Linux ran too, then passed 6 times out of 6: `keyboard::the_palette_takes_the_keys…`, `sleeping::a_hidden_tab_comes_back…`, `downloads::a_file_that_ends_before_its_size…`, `tag_menus::the_mouse_reaches_every_group…` and `erasure::a_killed_browser_is_cleaned…`. The last one stops Brume a second time while it erases: see "Two sudden stops in a row". The start after that ends the work |
@@ -19,7 +22,7 @@ Known, open, and not started: tell in an issue that you take one.
 | 4 tests of `tests/linux` on Ubuntu 22.04 | Three need a page in full screen, which is off on this system: two of `keyboard` and `native::the_whole_screen…`. `passwords::the_proxy…` counts requests that this older engine makes in another way. They also fail with 0.4.5 |
 | `a_question_only_takes_the_keyboard_from_a_field_that_the_user_has_left`, in `tests/interface` | Red since 0.4.6, and `cargo test` alone skips it. It imitates only the first half of a press, and the letters are now kept from the second one (`keypress`). In a copy that imitates the whole press, everything in it passes. The test was left as it is |
 | The button that stops a page, in `tests/linux/leaving.rs` | The test that presses it passed since 0.4.0 with a click beside the button: it does not prove that the button works. `withheld::a_page_that_stays…` does, now that it clicks on it |
-| Full screen in the private trials of each system | `scripts/linux/seen.py` misses it now and then: three systems, then two, out of 14 on 2026-12-28. On a very slow computer it clicks before the page is back, and the click goes to the new tab that is still there. Tried 104 times each at the same load: 8 misses with 0.4.6 and 6 with 0.4.5. In the ten that were followed, the page filled the screen a few seconds later or at the next click |
+| Full screen in the private trials of each system | `scripts/linux/seen.py` misses it now and then: three systems, then two, then none, out of 14 on 2026-12-28. On a very slow computer it clicks before the page is back, and the click goes to the new tab that is still there. Tried 104 times each at the same load: 8 misses with 0.4.6 and 6 with 0.4.5. In the ten that were followed, the page filled the screen a few seconds later or at the next click |
 | `questions::an_address_typed_before_the_interface_listens_is_not_for_the_page` | The page still reads nothing. The last step expects the letters typed too early to be lost, and 0.4.6 keeps them: they come before the address |
 | `sleeping::arrivals::a_page_that_nothing_would_give_again_is_never_closed` | This test failed once on a busy computer on 2026-12-27, then never again: 18 times out of 18 alone, and 3 times out of 3 in the same conditions |
 | `names::a_page_does_not_read_an_address_typed_before_the_interface_is_there` | This test fails about once in 50 on a busy computer, in version 0.4.0 too: the Ctrl key that it imitates is lost, so the letters go to the page. With real keys, no letter went to the page in 652 words of version 0.4.0 |
@@ -27,6 +30,25 @@ Known, open, and not started: tell in an issue that you take one.
 | Full screen on Ubuntu 22.04 | The engine of the system (WebKitGTK 2.50.4, with GTK 4.6) stops as soon as a page fills the screen; a window of 15 lines without Brume stops as well. Brume stopped with it until 0.4.5. Since 0.4.6 a page learns there that it cannot, and Brume stays open; F11 still works. The thirteen other systems of the private tests fill the screen. `a_page_fills_the_screen_after_a_click`, `a_page_does_not_fill_the_screen_under_what_is_typed` and the try of `ubuntu-22.04` stay red |
 | Fast bars | Only in the simple style. The card where a group gets its name, the view of every tab, the bookmarks, the settings and the error pages are the page of the interface, opened when they are needed |
 | Memory in the Pixel style | On a new tab, 231 MB instead of 212 in the Simple style (medians of 3 starts, December 27, 2026). The difference is in the process that draws. Readable letters, original icons or large cells give back 6 MB at most |
+
+## Version 0.5
+
+| Subject | What changes | State |
+| --- | --- | --- |
+| Sudden stop | The data of the sites is erased before the engine starts, and Brume offers to open the tabs again | done |
+| Correction of the engine | Brume says when Windows corrected it, and starts it again without closing | done |
+| Fake sites | Known ones are stopped with a list compared on this computer. Frames inside a page are not checked | done |
+| A text that was started | A question comes before it is lost by closing Brume | done |
+| Staying signed in | Brume asks when the user signs in | done |
+| Mouse | The pages of a tab are listed on its two buttons, the side buttons work after a sleep, a link can be dropped on the tabs. The fast bars do not have the list nor the drop | done |
+| Wrong words | A right click on a word underlined in red gives the words of the dictionary of Windows. Nothing leaves the computer. Not under Linux yet | done |
+| Glass style | The Simple style, redrawn | done |
+| Feeling at home | The bookmarks bar, the choice of the search engine, and a fuller import from the other browser | done |
+| Extensions | Added from a file, `.crx` or `.zip`. Nothing is asked of the stores: their terms are for their own browsers. A trial on Linux. The fast bars do not have their button. Tampermonkey runs no script | done |
+| Banners about cookies | Hidden, not answered | done |
+| Easy reading | The words and the pictures of an article, with F8 | done |
+| Refusal of tracking | The signal Global Privacy Control, under Windows | done |
+| Capture | What is on the screen, a part of it or the whole page, to copy or to keep | done |
 
 ## Version 0.4.6
 
@@ -46,6 +68,13 @@ Known, open, and not started: tell in an issue that you take one.
 
 | Step | Content | Status |
 | --- | --- | --- |
+| Two pages side by side | By dropping a tab on the edge of the page. Not in 0.5 | to do |
+| Several windows | Not in 0.5 | to do |
+| Synchronisation | Not in 0.5 | to do |
+| Translation | Not in 0.5 | to do |
+| Tor | Not in 0.5 | to do |
+| AI assistant | Not in 0.5 | to do |
+| Currencies in the search | Not in 0.5 | to do |
 | A sandbox for files | A downloaded file runs locked up, without a window, a sound or the graphics card, and Brume looks at what it does: the files that it writes, what it starts, where it wants to connect. Today, Windows Sandbox opens it with a whole desktop | to do |
 
 ## Version 0.4.5
@@ -92,7 +121,6 @@ Known, open, and not started: tell in an issue that you take one.
 | Movements | The held tab follows the mouse, the pages and choices of the settings move, another theme opens in a circle | done |
 | Logo in the taskbar | After an update, Windows still showed the former one | done on Windows |
 | Letters typed at the opening | On Windows, 21 words out of 652 lost letters on an overloaded computer. None went to the page | done in 0.4.6 |
-| Two sudden stops in a row | The data of the session before stay in `engine.gone-…` when the start that erases them is stopped too | to do |
 | Slow start after an update | Once in 15 trials, Brume took more than a minute to come back | never seen again: see version 0.4.6 |
 
 ## Version 0.4

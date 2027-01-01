@@ -115,6 +115,9 @@ pub(super) fn decide(
         return false;
     };
     let answer = response.response();
+    if let Some(address) = answer.as_ref().and_then(|answer| answer.uri()) {
+        journey.receives(address.into());
+    }
     let is_empty = answer
         .as_ref()
         .is_some_and(|answer| matches!(answer.status_code(), 204 | 205));

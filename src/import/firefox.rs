@@ -14,13 +14,9 @@ use crate::storage::{
     sqlite::Database,
 };
 
+const BAR: &str = "toolbar_____";
 /// The folders that Firefox makes itself. Their names are not shown.
-const ROOTS: [&str; 4] = [
-    "toolbar_____",
-    "menu________",
-    "unfiled_____",
-    "mobile______",
-];
+const ROOTS: [&str; 4] = [BAR, "menu________", "unfiled_____", "mobile______"];
 /// Folders inside of folders. Nobody has more, but a damaged file can go round in circles.
 const MAX_DEPTH: u32 = 32;
 /// The expiry of the cookies was in seconds, and is in milliseconds in recent versions. As seconds, this is
@@ -30,7 +26,7 @@ const FIRST_MILLISECONDS: i64 = 100_000_000_000;
 pub fn read(profile: &Path, copies: &Snapshot, now: i64) -> Result<Found, ReadError> {
     let (mut found, mut budget) = (Found::default(), Budget::default());
     if let Some(places) = copies.database(&profile.join("places.sqlite"))? {
-        found.bookmarks = bookmarks(&places, &mut budget)?;
+        (found.bookmarks, found.has_bar) = bookmarks(&places, &mut budget)?;
         found.visits = visits(&places, &mut budget)?;
     }
     found.cookies = Some(match copies.database(&profile.join("cookies.sqlite"))? {
@@ -49,7 +45,7 @@ struct Node {
     position: Option<i64>,
 }
 
-fn bookmarks(places: &Database, budget: &mut Budget) -> Result<Vec<Bookmark>, ReadError> {
+fn bookmarks(places: &Database, budget: &mut Budget) -> Result<(Vec<Bookmark>, bool), ReadError> {
     let columns = ["id", "type", "fk", "parent", "position", "title", "guid"];
     let (mut roots, mut tree) = (HashMap::new(), HashMap::<i64, Vec<Node>>::new());
     let lines = places.lines("moz_bookmarks", columns)?;
@@ -98,12 +94,14 @@ fn bookmarks(places: &Database, budget: &mut Budget) -> Result<Vec<Bookmark>, Re
             budget,
         },
     };
+    let mut has_bar = false;
     for root in ROOTS {
         if let Some(id) = roots.get(root) {
             tree.add_children(*id, "", MAX_DEPTH)?;
         }
+        has_bar |= root == BAR && !tree.shelf.found.is_empty();
     }
-    Ok(tree.shelf.found)
+    Ok((tree.shelf.found, has_bar))
 }
 
 struct Tree<'a> {

@@ -15,7 +15,7 @@ mod types;
 
 use std::collections::HashSet;
 
-pub use cosmetic::Cosmetics;
+pub use cosmetic::{Cosmetics, PageStyle};
 use parse::Line;
 
 /// Static rules made from filter lists.
@@ -32,7 +32,7 @@ impl Compiled {
     }
 
     /// The same rules for WebKit. Those that it cannot express are counted as skipped.
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", test))]
     pub fn for_webkit(&mut self) -> String {
         let (json, lost) = rules::webkit::to_json(&self.rules);
         self.stats.skipped += lost;

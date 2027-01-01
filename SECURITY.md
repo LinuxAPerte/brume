@@ -48,9 +48,11 @@ You do not need to report these. They are open, or they come from a choice.
 | Letters typed behind `Ctrl+L` while the window opens can be lost. None went to the page in a trial of 652 words | Windows |
 | Letters typed before the search of `Ctrl+K` is shown can go to the page | Linux |
 | A site for calls can see your address on the Internet, except in the Mullvad mode | Windows and Linux |
-| SmartScreen is off, so that Microsoft does not receive your addresses. The blocker does not know every dangerous site | Windows |
+| An extension that you add sees the pages that its card announces, and can send what it reads there. The blocker does not stop what an extension sends by itself, trackers included. Nobody answers for its file, and Brume does not check what it does. Brume does not look for its newer versions: a fault corrected by its author stays until you add the new file. Its settings stay on the disk, sometimes with addresses of sites | Windows |
+| Refusing the tracking is a demand made to the sites. The blocker stops the trackers, the demand does not | Windows |
+| SmartScreen is off, so that Microsoft does not receive your addresses. A list of fake sites, compared on your computer, takes a part of its place: it does not know them all, does not look at the frames inside a page, and arrives a few seconds after the very first start. Such a page is never shown, but on a very busy computer the engine can ask for it before it hears the refusal: the site then learns that someone came | Windows |
 | The data of the sites are on the disk while Brume is open. They are then deleted, not overwritten | Windows |
-| After two sudden stops in a row, the data of the session before can stay on the disk until Brume starts again | Windows |
+| After a sudden stop, or if Windows is shut down while Brume is open, the data of the sites and the encrypted addresses of the tabs stay on the disk until Brume starts again. It erases the data before it opens anything; if it is stopped at that very moment, the next start goes on. With “Open my tabs again at each start”, off by default, the encrypted addresses also stay after a normal end | Windows |
 | Another program that runs with your account can read what Brume keeps | Windows and Linux |
 | Whoever takes the key that signs the versions, and our account on GitHub, can offer a false version to everybody. The key is never on GitHub | Windows |
 | The Mullvad mode trusts any proxy that answers at the chosen address | Windows and Linux |

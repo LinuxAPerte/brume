@@ -81,13 +81,16 @@ On Windows:
 ```powershell
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --no-fail-fast
+cargo test --test browser downloads::
 ```
+
+The last line runs the tests that concern your change: put their name in place of `downloads::`. The whole series runs once, before a
+version is published.
 
 A few tests are known to fail now and then: they are in [the list of what is open to help](docs/roadmap.md#to-help). Any other red
 test comes from the change.
 
-On Linux, the tests need `xvfb openbox xdotool dbus`, and only these run:
+On Linux, the tests need `xvfb openbox xdotool dbus gnome-keyring`, and only these run:
 
 ```sh
 cargo fmt --all --check

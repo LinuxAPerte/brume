@@ -324,11 +324,13 @@ unsafe fn questions(
         )?;
         let c = client.clone();
         view.cast::<ICoreWebView2_11>()?.add_ContextMenuRequested(
-            on!(ContextMenuRequestedEventHandler, args => {
-                let Some(args) = args else { return Ok(()) };
-                c.event(ViewEvent::ContextMenu(ContextMenuRequest::new(&args)?));
+            &ContextMenuRequestedEventHandler::create(Box::new(move |page, args| {
+                if let (Some(page), Some(args)) = (page, args) {
+                    let request = ContextMenuRequest::new(&page, &args)?;
+                    c.event(ViewEvent::ContextMenu(request));
+                }
                 Ok(())
-            }),
+            })),
             &mut token,
         )?;
         let c = client.clone();

@@ -97,6 +97,7 @@ fn actions(state: &State, texts: Texts) -> Vec<Found<'static>> {
             is_shown,
             usual("find", &icons::FILE_MAGNIFYING_GLASS, "Ctrl F"),
         ),
+        (is_shown, usual("capture", &icons::SCREENSHOT, "Ctrl Maj S")),
         (is_shown, usual("print", &icons::PRINTER, "Ctrl P")),
         (true, usual("fullscreen", &icons::CORNERS_OUT, "F11")),
         (
@@ -222,7 +223,7 @@ pub fn groups<'a>(state: &'a State, text: &str, texts: Texts) -> Vec<Group<'a>> 
     let web = if is_empty {
         Vec::new()
     } else {
-        let typed = suggest::itself(&Typing::default(), text, texts);
+        let typed = suggest::itself(&Typing::default(), text, &state.settings.search_name, texts);
         vec![if is_simple {
             let title = texts.get("palette.look-up");
             Found {

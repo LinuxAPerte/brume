@@ -82,3 +82,9 @@
 .new-tab:hover > .icon {
   rotate: 90deg;
 }
+
+/* A link that the user holds can be dropped here. */
+.takes-link {
+  outline: 2px solid var(--lamp);
+  outline-offset: -2px;
+}

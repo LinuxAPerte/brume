@@ -27,7 +27,7 @@ data folder and on a hidden desktop: the tests in `tests/browser` control it thr
 the engine. Their sites and their proxy are local. They need the WebView2 runtime.
 
 On Linux, only `cargo test --bin brume` and `cargo test --test linux` can run. The second one starts the real browser
-on a hidden screen and needs `Xvfb`, `openbox`, `xdotool` and `dbus-run-session`.
+on a hidden screen and needs `Xvfb`, `openbox`, `xdotool`, `dbus-run-session` and `gnome-keyring-daemon`.
 
 `cargo test -p brume-native -- --include-ignored` also compares each menu, question, panel and form of the web interface with
 those that Brume draws. `cargo test --test interface -- --include-ignored` tries the button that gives something to a page, with the
@@ -48,7 +48,9 @@ cargo test --features update-tests --test browser updates::
 Without the option, only the tests of what the real program refuses run. Both write the same `brume.exe`: do not run them at the
 same time in one folder of builds.
 
-They must all pass before each commit, except those of [the list of what is open to help](roadmap.md#to-help). `cargo-deny` checks the licences, the sources and the known
+Before each commit, `cargo fmt`, `cargo clippy` and `cargo deny` pass, with the tests that concern the change: `cargo test --test browser downloads::` runs
+one part of them. The whole series passes once, before a version is published, except those of
+[the list of what is open to help](roadmap.md#to-help). `cargo-deny` checks the licences, the sources and the known
 vulnerabilities of the dependencies, with the rules of `deny.toml`.
 
 ## Speed
@@ -163,6 +165,8 @@ film is not measured hidden, and its ten tabs are measured with the first one in
 | `--browsers-dir <folder>` | Looks for the other browsers in the folders `Local` and `Roaming` of this one, instead of those of the user |
 | `--scale <number>` | Draws the interface at this scale, from 0.5 to 4, whatever the screen is |
 | `--sleep-after <seconds>,<seconds>[,<seconds>]` | Times after which a hidden tab stops if it cannot be closed, and is closed if it can, instead of those of the settings. The third one is for the last tab that was left. For tests only |
+| `--link <address>` | An address given by another program. All that follows is part of it, and never an option. Written by the installer |
+| `--default-browser <file>` | Stands for the system: Brume is known there, and is the default browser once the file holds `chosen`. Opening the page of the system writes `asked` in it. For tests only |
 | `--forget-after <seconds>` | Time after which a forgotten tab is closed, instead of the one of the settings, if they ask for it. For tests only |
 | `--memory-file <file>` | Reads the part of free memory in this file, as a percentage, instead of asking the system. For tests only |
 | `--engine-options <text>` | Adds options to the command line of the engine, under Windows and without the Mullvad mode. The last `--enable-features` replaces the others. For measures only |
@@ -221,6 +225,7 @@ Everything is in `%LOCALAPPDATA%\Brume`:
 | `blocker` | Filter lists and the rules made from them | No |
 | `engine` | Data of the sites and of WebView2 | Yes, except for the allowed sites |
 | `vault.bin` | Saved passwords, encrypted | No |
+| `session.bin` | Addresses of the open tabs, encrypted, for the start after a sudden stop | Yes, and as soon as the user answers |
 | `virustotal.bin` | The key for VirusTotal and the count of the requests, encrypted | No |
 | `history.bin`, `imports.bin` | History brought from another browser, and what each import added, encrypted | No |
 | `import` | Copies of the files of another browser, while they are read | Yes, at the next start, or when the reading ends |

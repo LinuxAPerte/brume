@@ -20,7 +20,7 @@ export function render(parent, nodes) {
     const id = identity(node, counts);
     const known = before.get(id);
     before.delete(id);
-    return { id, node, dom: known ? update(known, node) : create(node) };
+    return known ? update(known, node) : create(id, node);
   });
   for (const { dom } of before.values()) dom.remove();
   after.forEach(({ dom }, index) => {
@@ -38,11 +38,12 @@ function identity(node, counts) {
   return `${tag}:${rank}`;
 }
 
-function create(node) {
-  if (!node.tag) return document.createTextNode(node);
+function create(id, node) {
+  if (!node.tag) return { id, node, dom: document.createTextNode(node) };
   const isDrawing = ["svg", "path", "use"].includes(node.tag);
   const dom = isDrawing ? document.createElementNS(SVG, node.tag) : document.createElement(node.tag);
-  for (const [name, value] of Object.entries(node.props)) set(dom, name, value);
+  const item = { id, node, dom };
+  for (const name in node.props) set(item, name, node.props[name]);
   render(dom, node.children);
   // First text of a field that the user then owns.
   if (node.props.initial != null) dom.value = node.props.initial;
@@ -54,31 +55,37 @@ function create(node) {
       dom.select?.();
     });
   }
-  return dom;
+  return item;
 }
 
-function update({ node: old, dom }, node) {
+function update(item, node) {
+  const { node: old, dom } = item;
+  item.node = node;
   if (!node.tag) {
     if (dom.data !== String(node)) dom.data = node;
-    return dom;
+    return item;
   }
-  for (const name of Object.keys(old.props)) if (!(name in node.props)) set(dom, name, null);
-  for (const [name, value] of Object.entries(node.props)) {
+  for (const name in old.props) if (!(name in node.props)) set(item, name, null, old.props[name]);
+  for (const name in node.props) {
+    const value = node.props[name];
     // Fields change by themselves when the user types.
-    if (value !== old.props[name] || name === "value" || name === "checked") set(dom, name, value);
+    if (value !== old.props[name] || name === "value" || name === "checked") set(item, name, value, old.props[name]);
   }
-  render(dom, node.children);
-  return dom;
+  if (node.children.length || old.children.length) render(dom, node.children);
+  return item;
 }
 
-function set(dom, name, value) {
+function set(item, name, value, former) {
+  const { dom } = item;
   if (name === "key" || name === "autofocus" || name === "initial") return;
-  // An answer of `false` would take the key or the press away from the element.
-  if (name.startsWith("on")) dom[name] = value && ((event) => void value(event));
-  else if (name === "value" || name === "checked") {
+  if (name.startsWith("on")) {
+    // The answers are new at each drawing: the element asks for the one of the moment, and is only touched when it gets its
+    // first one or loses it. An answer of `false` would take the key or the press away from the element.
+    if (Boolean(value) !== Boolean(former)) dom[name] = value ? (event) => void item.node.props[name](event) : null;
+  } else if (name === "value" || name === "checked") {
     if (dom[name] !== value) dom[name] = value;
   } else if (name === "vars") {
-    for (const [key, setting] of Object.entries(value ?? {})) dom.style.setProperty(key, setting);
+    for (const key in value) if (value[key] !== former?.[key]) dom.style.setProperty(key, value[key]);
   } else if (value == null || (value === false && !name.startsWith("aria-"))) {
     dom.removeAttribute(name);
   } else dom.setAttribute(name, value === true && !name.startsWith("aria-") ? "" : value);

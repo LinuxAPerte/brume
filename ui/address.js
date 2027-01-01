@@ -1,5 +1,6 @@
 // The address bar, and the larger field of the new tab page. Both work the same way.
 
+import { addButton } from "./adding.js";
 import { change, send, state, view } from "./bridge.js";
 import { h } from "./dom.js";
 import { percent, t } from "./i18n.js";
@@ -224,6 +225,15 @@ export function addressBar() {
           id: "logins-button",
           key: "logins",
           "aria-expanded": view.panel?.name === "logins",
+        }),
+      isPage && page.extension && addButton(),
+      isPage &&
+        (page.readable || page.reading) &&
+        iconButton("book-open", t(page.reading ? "reading.close" : "action.read"), () => send("run", { action: "read" }), {
+          id: "reading-button",
+          key: "reading",
+          class: page.reading ? "is-on" : "",
+          "aria-pressed": String(page.reading),
         }),
       isPage &&
         iconButton(

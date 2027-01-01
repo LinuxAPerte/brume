@@ -116,7 +116,7 @@ fn a_blocked_page_can_be_opened_anyway() {
     browser.interface().eval(
         "window.explanations = [];
          window.chrome.webview.addEventListener('message', ({ data }) => {
-           const problem = data.part === 'page' && data.value?.problem;
+           const problem = data.parts?.page?.problem;
            if (problem) explanations.push(problem.kind);
          })",
     );
@@ -202,4 +202,62 @@ fn what_a_page_asked_for_does_not_count_for_the_next_one() {
     browser.until("S.downloads[0]?.state === 'done' && !S.page.loading");
     assert_eq!(browser.get("S.page.blocked"), 1);
     browser.close();
+}
+
+#[test]
+fn elements_are_hidden_when_they_come_and_after_each_change_of_address() {
+    const GROWING: &str = "<title>G</title><body><p data-ad>Ad</p><p>Text</p>
+        <iframe src='/frame'></iframe><script>
+        const add = (name) => document.body.append(Object.assign(document.createElement('p'), { className: name }));
+        const isHidden = (name, page = document) => getComputedStyle(page.querySelector(name)).display === 'none';
+        </script>";
+    let site = Site::start(&[
+        ("/p", Page(GROWING)),
+        ("/frame", Page("<title>F</title><p data-ad>Ad</p>")),
+    ]);
+    let list = "##[data-ad]\n##.one\n##.two\n##.three\n##.four\n@@/quiet^$elemhide";
+    let profile = Profile::new(list, json!({}));
+    let browser = profile.start();
+    let page = browser.open(&site.url("/p"));
+    let in_frame = "isHidden('[data-ad]', document.querySelector('iframe').contentDocument)";
+    for _ in 0..2 {
+        page.until("isHidden('[data-ad]')");
+        page.until(in_frame);
+        for name in ["one", "two"] {
+            page.eval(&format!("add('{name}')"));
+            page.until(&format!("isHidden('.{name}')"));
+        }
+        // The list leaves this address alone, and the page goes there without loading anything.
+        page.eval("history.pushState(null, '', '/quiet'); add('three')");
+        thread::sleep(Duration::from_secs(1));
+        assert_eq!(page.eval("isHidden('.three')"), false);
+        page.eval("history.pushState(null, '', '/p'); add('four')");
+        page.until("isHidden('.four')");
+        assert_eq!(page.eval("isHidden('[data-ad]')"), true);
+        // The same address again is another document, which has received nothing.
+        page.eval("location.reload()");
+        page.until("document.readyState === 'complete' && !document.querySelector('.four')");
+    }
+}
+
+#[test]
+fn a_page_that_comes_back_still_hides_what_the_next_page_had() {
+    const PAGE: &str = "<title>P</title><body><p class='one'>Ad</p><p>Text</p><script>
+        const add = (name) => document.body.append(Object.assign(document.createElement('p'), { className: name }));
+        const isHidden = (name) => getComputedStyle(document.querySelector(name)).display === 'none';
+        </script>";
+    let site = Site::start(&[("/first", Page(PAGE)), ("/next", Page(PAGE))]);
+    let profile = Profile::new("##.one\n##.two", json!({}));
+    let browser = profile.start();
+    let page = browser.open(&site.url("/first"));
+    page.until("isHidden('.one')");
+    page.eval("location.href = '/next'");
+    page.until("location.pathname === '/next' && isHidden('.one')");
+    page.eval("add('two')");
+    page.until("isHidden('.two')");
+    page.eval("history.back()");
+    // It starts again, or comes back as it was: the engine decides.
+    page.until("location.pathname === '/first' && isHidden('.one')");
+    page.eval("add('two')");
+    page.until("isHidden('.two')");
 }

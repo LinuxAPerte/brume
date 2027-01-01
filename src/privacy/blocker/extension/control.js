@@ -15,25 +15,37 @@ const TURBO = 500;
 const SITE_EXCEPTIONS = 1000;
 const LINK_CLEANING = 2000;
 const HTTPS_ONLY = 3000;
+/** A site without the blocker receives the refusal too. */
+const REFUSAL = 4000;
+
+/** Number of the rule for the fake sites, which the other choices leave where it is. */
+const FAKES = 1_000_000;
 
 /** With it, a site names who receives reports on its pages. The engine sends them without asking the rules. */
 const REPORT_HEADER = "reporting-endpoints";
 
-/** Films wait for a press on these sites. */
-async function holdFilms(sites) {
-  const known = await chrome.scripting.getRegisteredContentScripts({ ids: ["turbo"] });
-  if (known.length) await chrome.scripting.unregisterContentScripts({ ids: ["turbo"] });
-  if (!sites.length) return;
-  const isAddress = (site) => /^[\d.]+$|^\[/.test(site);
-  const matches = sites.flatMap((site) => [`*://${site}/*`, ...(isAddress(site) ? [] : [`*://*.${site}/*`])]);
+/** Replaces a script that runs in some pages, or only takes it away. The one that has no `matches` of its own is for all of them. */
+async function register(id, script) {
+  const known = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
+  if (script && !script.matches && known.length) return;
+  if (known.length) await chrome.scripting.unregisterContentScripts({ ids: [id] });
+  if (!script) return;
   await chrome.scripting.registerContentScripts([
-    { id: "turbo", matches, js: ["turbo.js"], allFrames: true, runAt: "document_start" },
+    { id, js: [`${id}.js`], matches: ["http://*/*", "https://*/*"], allFrames: true, runAt: "document_start", ...script },
   ]);
 }
 
-async function configure({ blocking, unblocked, turbo, parameters, prefix, httpSites }) {
+/** Films wait for a press on these sites. */
+function holdFilms(sites) {
+  const isAddress = (site) => /^[\d.]+$|^\[/.test(site);
+  const matches = sites.flatMap((site) => [`*://${site}/*`, ...(isAddress(site) ? [] : [`*://*.${site}/*`])]);
+  return register("turbo", sites.length > 0 && { matches });
+}
+
+async function configure({ blocking, unblocked, turbo, refusal, parameters, prefix, httpSites }) {
   // The user wants the pages of the other ones as they are.
   await holdFilms(turbo.filter((site) => !unblocked.includes(site)));
+  await register("refusal", refusal && { matchOriginAsFallback: true, world: "MAIN" });
 
   await rules.updateEnabledRulesets(
     blocking ? { enableRulesetIds: ["filters"] } : { disableRulesetIds: ["filters"] },
@@ -52,6 +64,13 @@ async function configure({ blocking, unblocked, turbo, parameters, prefix, httpS
       action: { type: "modifyHeaders", responseHeaders: [{ header: REPORT_HEADER, operation: "remove" }] },
       // Not only pages: a service worker that gives a page asks for it as another kind of request.
       condition: { resourceTypes: Object.values(rules.ResourceType), responseHeaders: [{ header: REPORT_HEADER }] },
+    });
+  }
+  if (refusal) {
+    added.push({
+      priority: REFUSAL,
+      action: { type: "modifyHeaders", requestHeaders: [{ header: "sec-gpc", operation: "set", value: "1" }] },
+      condition: { resourceTypes: Object.values(rules.ResourceType) },
     });
   }
   if (httpSites) {
@@ -120,18 +139,27 @@ async function configure({ blocking, unblocked, turbo, parameters, prefix, httpS
       }),
     );
   }
-  const old = await rules.getSessionRules();
+  const old = (await rules.getSessionRules()).filter((rule) => rule.id !== FAKES);
   await rules.updateSessionRules({
     removeRuleIds: old.map((rule) => rule.id),
     addRules: added.map((rule, index) => ({ id: index + 1, ...rule })),
   });
 }
 
+/** As for `httpSites`: the browser stops these pages itself, but the engine asks for them without waiting. */
+async function stopFakes({ sites, opened }) {
+  const condition = { requestDomains: sites, excludedRequestDomains: opened, resourceTypes: ["main_frame"] };
+  await rules.updateSessionRules({
+    removeRuleIds: [FAKES],
+    addRules: sites.length ? [{ id: FAKES, priority: HTTPS_ONLY, action: { type: "block" }, condition }] : [],
+  });
+}
+
 // One at a time: each configuration replaces the rules that it finds.
 let configured = Promise.resolve();
 
-function configureNext(message) {
-  const done = configured.then(() => configure(message));
+function applyNext(change) {
+  const done = configured.then(change);
   configured = done.catch(() => {});
   return done.then(() => post("configured"));
 }
@@ -213,12 +241,16 @@ async function ask({ id, address, key }, body) {
 }
 
 const operations = {
+  alive: () => post("alive"),
   ask: (message) => ask(message),
-  configure: configureNext,
+  configure: (message) => applyNext(() => configure(message)),
+  fakes: (message) => applyNext(() => stopFakes(message)),
   update,
   hide,
   lists: drawLists,
   look: lookAt,
+  read: readArticle,
+  draw: drawPictures,
   "read-fields": readFields,
   tabs: listTabs,
 };
@@ -242,9 +274,18 @@ browser.addEventListener("sharedbufferreceived", (event) => {
   ask(event.additionalData, body);
 });
 
+/**
+ * The engine gives this page the click or the key that made another one speak, and would pass it on to the next page that is
+ * asked something: that one could then do what only a click allows. Giving it away is the only way to lose it.
+ */
+function loseClick() {
+  if (navigator.userActivation.isActive) postMessage(null, { targetOrigin: origin, delegate: "fullscreen" });
+}
+
 chrome.runtime.onMessage.addListener((message, sender) => {
+  loseClick();
   const { event, ...data } = message;
-  const name = ["typed", "sent", "worked"].includes(event) ? event : "elements";
+  const name = ["typed", "sent", "worked", "side"].includes(event) ? event : "elements";
   if (sender.tab) post(name, { ...data, tab: sender.tab.id, frame: sender.frameId });
 });
 

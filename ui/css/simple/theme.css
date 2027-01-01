@@ -3,31 +3,36 @@
 
 :root[data-style="simple"] {
   /* `mist` is also the colour of the window before the interface is drawn. */
-  --mist: light-dark(rgb(243 244 247), rgb(27 28 32));
-  --surface: light-dark(#ffffff, #212226);
-  --raised: light-dark(#fdfdfe, #2b2c31);
-  --inside: light-dark(#f6f7f9, #2a2b30);
-  --ink: light-dark(#1a1c20, #f3f4f6);
-  --ink-soft: light-dark(#5d626d, #a6abb6);
-  --line: light-dark(rgb(20 22 28 / 9%), rgb(255 255 255 / 9%));
-  --line-strong: light-dark(rgb(20 22 28 / 14%), rgb(255 255 255 / 14%));
-  --hover: light-dark(rgb(20 22 28 / 6%), rgb(255 255 255 / 7%));
-  --press: light-dark(rgb(20 22 28 / 11%), rgb(255 255 255 / 12%));
-  --field: light-dark(rgb(20 22 28 / 6%), rgb(255 255 255 / 8%));
+  --mist: light-dark(rgb(232 237 247), rgb(17 20 29));
+  --surface: light-dark(#ffffff, #1d212c);
+  --raised: light-dark(#fbfcff, #2a2f3d);
+  --inside: light-dark(#f8f9fd, #292d39);
+  --ink: light-dark(#11131a, #f5f6f9);
+  --ink-soft: light-dark(#555c6d, #aab1c1);
+  --line: light-dark(rgb(18 24 48 / 9%), rgb(255 255 255 / 9%));
+  --line-strong: light-dark(rgb(24 32 70 / 15%), rgb(255 255 255 / 14%));
+  --hover: light-dark(rgb(18 24 48 / 6%), rgb(255 255 255 / 8%));
+  --press: light-dark(rgb(18 24 48 / 11%), rgb(255 255 255 / 13%));
+  --field: light-dark(rgb(18 24 48 / 6%), rgb(255 255 255 / 8%));
   --lifted: light-dark(#ffffff, rgb(255 255 255 / 12%));
   --key: light-dark(#ffffff, rgb(255 255 255 / 9%));
 
-  --shade: light-dark(rgb(20 24 40 / 14%), rgb(0 0 0 / 38%));
+  --shade: light-dark(rgb(24 32 70 / 14%), rgb(0 0 0 / 38%));
   --shadow: light-dark(0 0 transparent, 0 0 transparent), 0 18px 50px light-dark(rgb(10 12 24 / 26%), rgb(0 0 0 / 50%)),
     0 3px 10px light-dark(rgb(10 12 24 / 14%), rgb(0 0 0 / 30%));
   --lift: 0 1px 3px var(--shade), inset 0 0 0 var(--cell) var(--line);
 
+  --icon: 20px;
+  --box: 18px;
   --weight: 400;
   --bar: 56px;
   /* Every corner is as round as it says. */
   --cut: 100px;
-  --radius: 8px;
-  --radius-large: 12px;
+  --radius-small: 5px;
+  --radius: 12px;
+  --radius-large: 20px;
+  --radius-sheet: 24px;
+  --pill: 99px;
   --title: 650 20px / 28px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
 
   * {
@@ -49,7 +54,7 @@
   }
 
   /* What is around them shows it. */
-  :is(.field-text, .menu, .popover, .group-card, .palette, [role="dialog"], h1, h2, .settings-page):focus-visible {
+  :is(.field-text, .reading-page, .menu, .popover, .group-card, .palette, [role="dialog"], h1, h2, .settings-page):focus-visible {
     outline: none;
   }
 
@@ -61,8 +66,6 @@
   }
 
   .icon {
-    width: 20px;
-    height: 20px;
     shape-rendering: auto;
   }
 
@@ -175,13 +178,12 @@
     width: 42px;
     height: 24px;
     border: 0;
-    border-radius: 12px;
     background: color-mix(in srgb, var(--ink) 26%, transparent);
   }
 
   .switch::before {
     left: 3px;
-    border-radius: 50%;
+    border-radius: var(--pill);
     background: #ffffff;
     box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
     transition: transform var(--calm) var(--ease);
@@ -205,10 +207,7 @@
   }
 
   .check input {
-    width: 18px;
-    height: 18px;
     border: 0;
-    border-radius: 5px;
     background: var(--field);
     box-shadow: inset 0 0 0 1.5px var(--ink-soft);
   }
@@ -227,7 +226,6 @@
   .choice {
     padding: 3px;
     border: 0;
-    border-radius: 9px;
     background: var(--field);
   }
 
@@ -236,15 +234,11 @@
     min-height: 0;
     padding: 5px 13px;
     border: 0;
-    color: var(--ink-soft);
-    border-radius: 7px;
+    border-radius: var(--pill);
   }
 
-  .choice label.is-chosen {
-    background: light-dark(#ffffff, #5b5e68);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
-    color: light-dark(#1a1c20, #ffffff);
-    font-weight: 600;
+  .choice label:not(.is-chosen) {
+    color: var(--ink-soft);
   }
 
   select {

@@ -125,7 +125,7 @@ fn an_address_replaced_at_once_leaves_no_trace() {
             "Promise.resolve(FILES['bridge.js']).then(({ send }) => {
                window.shown = [];
                window.chrome.webview.addEventListener('message', ({ data }) => {
-                 if (data.part === 'page') window.shown.push(data.value.url);
+                 if (data.parts?.page) window.shown.push(data.parts.page.url);
                });
                send('navigate', { input: 'https://slow.test/' });
                send('navigate', { input: 'https://bank.test/' });

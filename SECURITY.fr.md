@@ -48,9 +48,11 @@ Pas besoin de signaler ceci. C'est encore ouvert, ou c'est un choix.
 | Des lettres tapées derrière `Ctrl+L` pendant l'ouverture de la fenêtre peuvent se perdre. Aucune n'est allée à la page sur 652 mots d'essai | Windows |
 | Des lettres tapées avant que la recherche `Ctrl+K` soit affichée peuvent aller à la page | Linux |
 | Un site d'appels peut voir ton adresse sur Internet, sauf avec le mode Mullvad | Windows et Linux |
-| SmartScreen est coupé, pour que Microsoft ne reçoive pas tes adresses. Le bloqueur ne connaît pas tous les sites dangereux | Windows |
+| Une extension que tu ajoutes voit les pages que sa carte annonce, et peut envoyer ce qu'elle y lit. Le bloqueur n'arrête pas ce qu'une extension envoie d'elle-même, traceurs compris. Personne ne répond de son fichier, et Brume ne vérifie pas ce qu'elle fait. Brume ne cherche pas ses nouvelles versions : une faille corrigée par son auteur reste tant que tu n'ajoutes pas le nouveau fichier. Ses réglages restent sur le disque, parfois avec des adresses de sites | Windows |
+| Refuser le suivi est une demande faite aux sites. Le bloqueur arrête les pisteurs, pas elle | Windows |
+| SmartScreen est coupé, pour que Microsoft ne reçoive pas tes adresses. Une liste de faux sites, comparée sur ton ordinateur, prend une partie de sa place : elle ne les connaît pas tous, ne regarde pas les cadres dans une page, et arrive quelques secondes après le tout premier démarrage. Une telle page n'est jamais montrée, mais sur un ordinateur très chargé, le moteur peut la demander avant d'entendre le refus : le site apprend alors que quelqu'un est venu | Windows |
 | Les données des sites sont sur le disque tant que Brume est ouvert. Elles sont ensuite supprimées, pas réécrites | Windows |
-| Après deux arrêts brutaux de suite, les données de la session d'avant peuvent rester sur le disque jusqu'au prochain démarrage de Brume | Windows |
+| Après un arrêt brutal, ou si Windows est éteint pendant que Brume est ouvert, les données des sites et les adresses chiffrées des onglets restent sur le disque jusqu'au prochain démarrage de Brume. Il efface les données avant d'ouvrir quoi que ce soit ; s'il est arrêté à ce moment précis, le démarrage suivant continue. Avec « Rouvrir mes onglets au démarrage », éteint au départ, les adresses chiffrées restent aussi après une fermeture normale | Windows |
 | Un autre programme qui tourne sous ton compte peut lire ce que Brume garde | Windows et Linux |
 | Quelqu'un qui prendrait la clé qui signe les versions, et notre compte GitHub, pourrait proposer une fausse version à tous. La clé n'est jamais sur GitHub | Windows |
 | Le mode Mullvad fait confiance à tout proxy qui répond à l'adresse choisie | Windows et Linux |

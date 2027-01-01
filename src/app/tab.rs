@@ -11,6 +11,7 @@ use super::{
     outside::OutsideRequest,
     preview::Preview,
     questions::origin_of,
+    reading::Reader,
     sealing::Sealing,
     sleep::Sleep,
     tabs::GroupId,
@@ -86,6 +87,7 @@ pub struct Tab {
     /// Requests stopped on this page, by host.
     pub blocked: Vec<(String, u32)>,
     pub blocked_total: u32,
+    pub reader: Reader,
     /// Tab to go back to when this one is closed.
     pub opener: Option<TabId>,
     /// When the user last looked at it, or when it last did something for them. Until then, when it was opened.
@@ -162,6 +164,7 @@ impl Tab {
             zoom: 1.0,
             blocked: Vec::new(),
             blocked_total: 0,
+            reader: Reader::default(),
             opener: None,
             last_needed: Instant::now(),
             was_chosen: false,
@@ -195,7 +198,10 @@ impl Tab {
 
     /// Tells whether the view must be on screen, instead of a screen of the interface.
     pub fn shows_page(&self) -> bool {
-        self.kind == Kind::Page && self.has_content() && self.problem.is_none()
+        self.kind == Kind::Page
+            && self.has_content()
+            && self.problem.is_none()
+            && !self.reader.is_shown()
     }
 
     /// Tells whether there is something to show until the next page arrives.
@@ -263,6 +269,10 @@ impl Tab {
             .as_ref()
             .is_some_and(|target| target.upgraded_from.is_some());
         let by_user = navigation.by_user && !navigation.redirected && !is_upgrade;
+        if by_user {
+            // The address that waited for the blocker is not wanted any more.
+            self.pending = None;
+        }
         let next = Target {
             url: navigation.url.clone(),
             asked: None,
@@ -364,6 +374,7 @@ impl Tab {
         self.is_page_behind = false;
         self.blocked.clear();
         self.blocked_total = 0;
+        self.reader.leave();
     }
 
     /// Only the certificate of the page being opened stops it, not the one of an image.

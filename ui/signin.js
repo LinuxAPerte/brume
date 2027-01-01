@@ -43,7 +43,7 @@ export function signInPrompt({ id, origin, isExposed, refused }) {
       { onsubmit },
       h("h2", {}, title),
       refused && h("p", { class: "sign-in-refused", role: "alert" }, t("sign-in.refused")),
-      isExposed && h("div", { class: "fact" }, icon("lock-simple-open"), h("p", {}, t("sign-in.insecure"))),
+      isExposed && h("div", { class: "state-line" }, icon("lock-simple-open"), h("p", {}, t("sign-in.insecure"))),
       field("user", {
         type: "text",
         autofocus: mayTakeKeyboard(),

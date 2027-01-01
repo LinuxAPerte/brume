@@ -4,7 +4,7 @@ import { ACTIONS, keys, label } from "./actions.js";
 import { change, send, state, view } from "./bridge.js";
 import { h } from "./dom.js";
 import { isLinux, percent, t } from "./i18n.js";
-import { zoom } from "./look.js";
+import { isSimple, zoom } from "./look.js";
 import { copy, icon, iconButton } from "./parts.js";
 import { backdrop, closePanel, openPanel } from "./panels.js";
 import { open } from "./suggest.js";
@@ -103,7 +103,7 @@ function branch({ label: text, icon: symbol, items }, close) {
   );
 }
 
-export function item({ label: text, icon: symbol, colour, keys: shortcut, isDisabled, run }, close) {
+export function item({ id, label: text, icon: symbol, colour, keys: shortcut, isDisabled, run }, close) {
   return h(
     "button",
     {
@@ -111,7 +111,7 @@ export function item({ label: text, icon: symbol, colour, keys: shortcut, isDisa
       role: "menuitem",
       class: "menu-item",
       disabled: Boolean(isDisabled),
-      key: text,
+      key: id ?? text,
       onclick: (event) => {
         close();
         run(event);
@@ -201,6 +201,7 @@ export function mainMenu() {
     action("fullscreen"),
     action("find"),
     action("bubble"),
+    action("capture"),
     action("print"),
     LINE,
     action("bookmark"),
@@ -231,7 +232,8 @@ const COMMANDS = {
   media: { saveMediaAs: "download-simple", copyLinkToMedia: "link", pictureInPicture: "picture-in-picture" },
   edit: { undo: "arrow-u-up-left", redo: "arrow-u-up-right", cut: "scissors", copy: "copy", paste: "clipboard", selectAll: "selection-all" },
   text: { copy: "copy" },
-  page: { back: "arrow-left", forward: "arrow-right", reload: "arrow-clockwise", saveAs: "download-simple", print: "printer" },
+  page: { saveAs: "download-simple", print: "printer" },
+  wholePage: { back: "arrow-left", forward: "arrow-right", reload: "arrow-clockwise", saveAs: "download-simple", print: "printer" },
 };
 
 function commands(group) {
@@ -248,6 +250,31 @@ function commands(group) {
   });
 }
 
+/** What Windows proposes in place of the word underlined in red. */
+function corrections() {
+  const words = state.menu.items.filter(({ name }) => name === "spellcheck");
+  return words.map(({ label: word, command }) => ({
+    label: word,
+    icon: "pencil-simple",
+    run: () => send("menu", { command }),
+  }));
+}
+
+/** What the simple style shows first, with an icon above each name. */
+function quickRow(close) {
+  const { canGoBack, canGoForward, bookmark } = state.page;
+  const line = (action, symbol, isDisabled) =>
+    item({ label: t(`quick.${action}`), icon: symbol, isDisabled, run: () => send("run", { action }) }, close);
+  return h(
+    "div",
+    { class: "menu-quick", role: "group", key: "quick" },
+    line("back", "arrow-left", !canGoBack),
+    line("forward", "arrow-right", !canGoForward),
+    line("reload", "arrow-clockwise"),
+    line("bookmark", bookmark ? "star-fill" : "star"),
+  );
+}
+
 export function pageMenu() {
   const { target, cleanLink, opensLink, opensImage, inPage } = state.menu;
   const { link, image, selection, editable } = target;
@@ -257,8 +284,8 @@ export function pageMenu() {
     // A command of the engine closes the menu itself.
     queueMicrotask(() => isChosen || send("menu", { command: null }));
   };
-  const engine = (group) =>
-    commands(group).map(
+  const ofEngine = (entries) =>
+    entries.map(
       (entry) =>
         entry && {
           ...entry,
@@ -268,12 +295,17 @@ export function pageMenu() {
           },
         },
     );
+  const engine = (group) => ofEngine(commands(group));
   // The engine of Linux tells that there is a selection, and not its words: they are then empty.
   const isSelected = typeof selection === "string";
   const isPlain = !link && !image && !isSelected && !editable;
   const words = selection?.trim() ?? "";
   const short = words.length > 24 ? `${words.slice(0, 24).trim()}…` : words;
+  const hasQuickRow = isSimple() && inPage && !editable && state.page.site;
   return menu("page", { x: target.x / zoom(), y: target.y / zoom() }, close, [
+    hasQuickRow && quickRow(close),
+    ...ofEngine(corrections()),
+    LINE,
     ...(link
       ? [
           opensLink && { label: t("menu.open-link"), icon: "plus", run: () => openFromMenu(false, false) },
@@ -304,7 +336,7 @@ export function pageMenu() {
           LINE,
         ]
       : []),
-    ...(isPlain ? engine("page") : []),
+    ...(isPlain ? engine(hasQuickRow ? "page" : "wholePage") : []),
   ]);
 }
 

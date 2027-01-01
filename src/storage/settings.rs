@@ -8,113 +8,23 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use super::files::{self, ReadError};
+pub use super::choices::{
+    BarButton, BookmarksBar, CellSize, CloseForgotten, Extension, Language, Letters, MemorySaver,
+    ReaderSize, ReaderTone, SearchEngine, SiteIcons, Style, TabLayout, Theme,
+};
+use super::{
+    files::{self, ReadError},
+    searching,
+};
 use crate::{
     engine::requests::Permission, platform::window::Placement, privacy::site_data::EVERY_SITE,
 };
-
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum TabLayout {
-    #[default]
-    Vertical,
-    Horizontal,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Theme {
-    #[default]
-    System,
-    Light,
-    Dark,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Language {
-    #[default]
-    System,
-    English,
-    French,
-}
-
-/// How the interface looks. The sites never learn it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Style {
-    Simple,
-    /// Drawn in cells, as in the first versions.
-    Cells,
-}
-
-/// A button of the simple style that the user can hide.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum BarButton {
-    /// The view of every tab.
-    Overview,
-    Downloads,
-    Bookmarks,
-    /// Opens again what was just closed.
-    Reopen,
-    Mullvad,
-}
 
 /// Heights of a tab in the column, in logical pixels.
 const TAB_HEIGHTS: std::ops::RangeInclusive<u8> = 28..=44;
 
 /// The blue of Brume.
 pub const ACCENT: &str = "#1f3df0";
-
-/// Size of the cells that the style in cells is drawn with.
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum CellSize {
-    Fine,
-    #[default]
-    Normal,
-    Large,
-}
-
-/// Letters of the style in cells.
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Letters {
-    #[default]
-    Readable,
-    Cells,
-}
-
-/// How the style in cells shows the icons of the sites.
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum SiteIcons {
-    #[default]
-    Cells,
-    Original,
-}
-
-/// Time after which a tab that nobody looks at is closed.
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum CloseForgotten {
-    #[default]
-    Never,
-    Day,
-    Week,
-    Month,
-}
-
-/// How soon the tabs that are not shown give their memory back.
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum MemorySaver {
-    Economical,
-    #[default]
-    Balanced,
-    Off,
-}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -125,10 +35,18 @@ pub struct Settings {
     /// Colour chosen by the user, as `#rrggbb`.
     pub accent: String,
     pub tab_height: u8,
+    /// Of the simple style, from clear (0) to tinted (100).
+    pub glass: u8,
+    pub reader_size: ReaderSize,
+    pub reader_tone: ReaderTone,
     pub bar_buttons: BTreeSet<BarButton>,
     pub cell_size: CellSize,
     pub letters: Letters,
     pub site_icons: SiteIcons,
+    /// The addresses of the tabs are written on the disk while the browser is open, for the start after a sudden stop.
+    pub offer_reopen: bool,
+    /// Open the tabs of the last time at each start. Their addresses then stay on the disk.
+    pub reopen_tabs: bool,
     /// The groups of tabs are written on the disk when the browser closes.
     pub keep_groups: bool,
     /// Proposes groups when many tabs are in none.
@@ -141,9 +59,23 @@ pub struct Settings {
     pub fast_bars: bool,
     pub tab_layout: TabLayout,
     pub sidebar_collapsed: bool,
+    pub bookmarks_bar: BookmarksBar,
+    pub bookmark_names: bool,
+    /// Brume proposed this bar after an import.
+    pub bar_offered: bool,
     pub theme: Theme,
     pub language: Language,
+    pub search_engine: SearchEngine,
+    /// The address of the user for a search, with `%s` in the place of the words.
+    pub search_address: String,
     pub blocker: bool,
+    /// The blocker also hides the banners about cookies. Not for somebody who had Brume before this choice.
+    #[serde(default)]
+    pub hide_banners: bool,
+    /// Tells the sites not to sell nor share what they learn, with the signal "Global Privacy Control". Not for somebody who
+    /// had Brume before this choice.
+    #[serde(default)]
+    pub refuse_tracking: bool,
     /// What is typed stays in the page until the user sends it.
     pub hold_typed: bool,
     /// A file that can act is set aside until the user answers.
@@ -168,6 +100,12 @@ pub struct Settings {
     pub veiled_sites: BTreeSet<String>,
     /// Remembered answers, by origin.
     pub permissions: BTreeMap<String, BTreeMap<Permission, bool>>,
+    /// Extensions that the user added. There are none on Linux.
+    pub extensions: Vec<Extension>,
+    /// Asks the stores for newer versions of the extensions.
+    pub extension_updates: bool,
+    /// When they were last asked, in seconds since 1970.
+    pub extensions_checked: u64,
     /// Folder of the downloads, or the one of Windows.
     pub download_folder: Option<PathBuf>,
     pub ask_download_folder: bool,
@@ -176,6 +114,9 @@ pub struct Settings {
     pub mullvad: bool,
     /// The first opening was seen. A file of an older version says nothing of it: its user knows Brume.
     pub welcomed: bool,
+    /// Days when Brume was opened, up to the one where it proposes to open the links, and the last of them.
+    pub days: u8,
+    pub last_day: u64,
     /// The version that was welcomed last. Empty in the file of a version that did not say it.
     pub arrived: String,
     pub proxy_host: String,
@@ -191,10 +132,15 @@ impl Default for Settings {
             styles: [Style::Cells].into(),
             accent: ACCENT.into(),
             tab_height: 36,
+            glass: 100,
+            reader_size: ReaderSize::Normal,
+            reader_tone: ReaderTone::Auto,
             bar_buttons: [BarButton::Overview, BarButton::Downloads].into(),
             cell_size: CellSize::default(),
             letters: Letters::default(),
             site_icons: SiteIcons::default(),
+            offer_reopen: true,
+            reopen_tabs: false,
             keep_groups: false,
             offer_groups: true,
             offer_open_tab: true,
@@ -202,9 +148,16 @@ impl Default for Settings {
             fast_bars: false,
             tab_layout: TabLayout::default(),
             sidebar_collapsed: false,
+            bookmarks_bar: BookmarksBar::default(),
+            bookmark_names: true,
+            bar_offered: false,
             theme: Theme::default(),
             language: Language::default(),
+            search_engine: SearchEngine::default(),
+            search_address: String::new(),
             blocker: true,
+            hide_banners: true,
+            refuse_tracking: true,
             hold_typed: true,
             isolate_files: true,
             forget_sites: true,
@@ -219,11 +172,16 @@ impl Default for Settings {
             turbo_sites: BTreeSet::new(),
             veiled_sites: BTreeSet::new(),
             permissions: BTreeMap::new(),
+            extensions: Vec::new(),
+            extension_updates: true,
+            extensions_checked: 0,
             download_folder: None,
             ask_download_folder: false,
             update_check: true,
             mullvad: false,
             welcomed: true,
+            days: 0,
+            last_day: 0,
             arrived: String::new(),
             // Address of the proxy inside the Mullvad VPN.
             proxy_host: "10.64.0.1".into(),
@@ -241,6 +199,31 @@ impl Settings {
         } else {
             vec![EVERY_SITE.into()]
         }
+    }
+
+    /// Those that keep their own settings when Brume closes, even turned off.
+    pub fn extensions_to_keep(&self) -> Vec<String> {
+        self.extensions.iter().map(|one| one.id.clone()).collect()
+    }
+
+    pub fn search_address(&self) -> &str {
+        match self.search_engine {
+            SearchEngine::Own if searching::is_address(&self.search_address) => {
+                &self.search_address
+            }
+            engine => searching::address(engine),
+        }
+    }
+
+    /// The name of the engine, or the site of the address that the user gave.
+    pub fn search_name(&self) -> String {
+        let name = searching::name(self.search_engine).map(str::to_owned);
+        name.or_else(|| {
+            searching::search("", self.search_address())?
+                .host_str()
+                .map(str::to_owned)
+        })
+        .unwrap_or_default()
     }
 
     /// An error means that the choices of the user are unknown: the default ones are not a safe
@@ -262,6 +245,7 @@ impl Settings {
             settings.accent = ACCENT.into();
         }
         settings.set_tab_height(settings.tab_height);
+        settings.set_glass(settings.glass);
         settings.styles.insert(settings.style);
         Ok(settings)
     }
@@ -269,6 +253,10 @@ impl Settings {
     pub fn show_in(&mut self, style: Style) {
         self.style = style;
         self.styles.insert(style);
+    }
+
+    pub fn set_glass(&mut self, tint: u8) {
+        self.glass = tint.min(100);
     }
 
     pub fn set_tab_height(&mut self, height: u8) {
@@ -305,6 +293,13 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("brume-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         folder
+    }
+
+    #[test]
+    fn what_the_sites_see_only_changes_by_itself_for_a_new_user() {
+        assert!(Settings::default().hide_banners && Settings::default().refuse_tracking);
+        let former: Settings = serde_json::from_str("{}").unwrap();
+        assert!(!former.hide_banners && !former.refuse_tracking && former.blocker);
     }
 
     #[test]
@@ -378,6 +373,8 @@ mod tests {
                 letters: Letters::Readable,
                 site_icons: SiteIcons::Cells,
                 close_forgotten: CloseForgotten::Never,
+                hide_banners: false,
+                refuse_tracking: false,
                 ..Default::default()
             }
         );
@@ -412,6 +409,8 @@ mod tests {
             Settings::load(&path).unwrap(),
             Settings {
                 theme: Theme::Light,
+                hide_banners: false,
+                refuse_tracking: false,
                 ..Default::default()
             }
         );

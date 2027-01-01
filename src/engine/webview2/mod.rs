@@ -37,12 +37,15 @@ macro_rules! value {
     }};
 }
 
+mod backgrounds;
+mod capture;
 pub mod content;
 mod cookies;
 mod crash_reports;
 pub mod dialogs;
 pub mod downloads;
 pub mod environment;
+mod extensions;
 mod fill;
 mod find;
 mod forms;
@@ -52,8 +55,11 @@ mod listeners;
 mod memory;
 pub mod outgoing;
 mod overrides;
+mod pictures;
+mod protocol;
 pub mod requests;
 mod shares;
 pub mod sign_in;
+mod spelling;
 pub mod view;
 mod weight;

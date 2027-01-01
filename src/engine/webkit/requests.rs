@@ -105,6 +105,8 @@ pub struct NewWindowRequest {
     pub background: bool,
     /// None is made for a page that asks without a click: it could ask for thousands of them.
     popup: Option<Popup>,
+    /// An extension only gave the address, from one of its own pages.
+    is_address: bool,
 }
 
 /// A question of the engine, and what it is about.
@@ -171,13 +173,32 @@ impl NewWindowRequest {
             user_initiated: action.is_user_gesture(),
             background: stays_behind(action) == Some(true),
             popup: web.map(Popup::new),
+            is_address: false,
         }
+    }
+
+    /// The user pressed something in a page of an extension, which opens this address.
+    pub(super) fn asked(url: String) -> Self {
+        Self {
+            url,
+            user_initiated: true,
+            background: false,
+            popup: None,
+            is_address: true,
+        }
+    }
+
+    /// The small window that asks is only closed.
+    pub fn close_after(&mut self, view: View) {
+        drop(view);
     }
 
     /// Lets the page keep a link with its new window, which login windows need. `view` must be new.
     pub fn open_in(self, view: &View) -> Result<()> {
         if let Some(popup) = self.popup {
             view.adopt(popup);
+        } else if self.is_address {
+            view.navigate(&self.url)?;
         }
         Ok(())
     }

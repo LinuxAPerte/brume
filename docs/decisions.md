@@ -37,8 +37,7 @@ same test page, workers and redirects included.
 
 The filter lists are downloaded, converted to rules on the machine and loaded with the extension.
 About 141,000 filters become 25,000 rules, loaded in 0.2 s. The `adblock` crate selects the page
-elements to hide. This extension is part of the browser. Extensions chosen by the user stay out of
-scope.
+elements to hide. This extension is part of the browser. Since 0.5, the user can add others under Windows: see 86.
 
 ## 4. Mullvad mode uses the SOCKS5 support of the engine
 
@@ -63,8 +62,20 @@ this mode. Widevine goes through the proxy and stays available.
 
 ## 7. SmartScreen is off
 
-It sends addresses and downloads to Microsoft. The badware list of uBlock Origin replaces a part of
-it. The README and [network.md](network.md) say so.
+It sends addresses and downloads to Microsoft. The badware list of uBlock Origin and a list of fake sites, both compared on the
+computer, replace a part of it. The README and [network.md](network.md) say so.
+
+The fake sites are compared by Brume when a page is about to open, and not only by rules of the engine. A rule cannot tell the letters of
+two short links that only differ by their case, its exceptions are for a whole site, and thousands of pages of `docs.google.com` are
+named: one mistake would close it for everybody. The warning puts "Go back" first, and opening the page takes a second gesture, for
+this page only and until Brume is closed. When the list comes after the page, what the user wrote there stays under the warning, and the page cannot go elsewhere by itself.
+
+The engine starts some requests while it asks Brume: with six browsers at once, up to two addresses of the list out of a hundred were
+asked, though nothing of them was shown. For the sites that are fake as a whole, about 129,000, one rule of the engine now stops the
+request too. It comes after the first page of a start, so as not to delay it, and changes with each new list. Since 2027-01-01 the list
+only names whole sites. A list can also name single pages of shared services: their request can still leave, to the service and not to
+the thief, and
+`phishing::a_fake_page_is_stopped_and_its_site_stays_open` can still fail for that when the computer is very busy.
 
 ## 8. Dialogs of the pages are drawn by Brume
 
@@ -84,12 +95,26 @@ such as `file:` or `search-ms:`, are refused.
 ## 10. Permissions
 
 An answer is valid until the browser is closed, unless the user asks to remember it. Both kinds are
-listed in the panel of the site. Closing the question without answering refuses once.
+listed in the panel of the site. Closing the question without answering refuses once. The third time,
+the answer is no until the browser is closed: a page could ask again without end.
 
-## 11. Nothing is restored after closing
+## 11. Nothing is restored after closing, but a sudden stop loses nothing
 
-The browser forgets on exit, so it does not reopen the tabs of the last session. Closed tabs come
-back during a session only, from memory. If the engine stops by itself, its tabs are loaded again.
+The browser forgets on exit, so it does not reopen the tabs of the last session. Closed tabs come back during a session
+only, from memory. If the engine stops by itself, its tabs are loaded again.
+
+A person who works all day must not lose thirty tabs with the battery. While Brume is open, `session.bin` holds the addresses
+of the open tabs, encrypted by Windows for this account, and nothing else: no title, no text, no place in the page. It never
+has the veiled pages, those opened under the veil of the window, or the bubble. A normal end erases it. The next start after a
+sudden stop asks « Open your 12 tabs again? », and erases the list with the answer; without an answer, a second stop does not
+lose it. The tabs come back asleep. A switch turns all this off.
+
+Another switch, off at the start, opens the tabs again at each start: the same file then stays after a normal end, and the
+setting says so. The groups come back too if they are kept. After a sudden stop Brume still asks, even then: the page that
+stopped it may be one of them, and it would stop again each time.
+
+When Windows corrects the engine while Brume is open, a card proposes to start the engine again, never by itself. Brume stays
+open meanwhile, so the addresses stay in memory. The veiled pages and the bubble do not come back.
 
 There is one window per data folder. A second start hands its address to the first one.
 
@@ -705,7 +730,8 @@ the shaders, smoothing and number of threads. The JavaScript option for a smalle
 difference between two rounds, and was not kept.
 
 So Brume ends this process, and the engine starts another one within a fifth of a second. This happens above
-220 MB, twenty seconds after the last page arrived, and when the user has not touched the page for five seconds:
+220 MB, twenty seconds after the last page arrived, and when the user has not touched the page for five seconds, nor the
+interface for seven:
 at most every minute once half of the pages have left, and otherwise at most every ten minutes, when no page is
 about to leave. With as many pages as after the last time, the process must also hold a third more. It never
 happens when the user turned the memory saver off. The end is a normal one: after several failures, the engine
@@ -823,11 +849,15 @@ elements, with a record: the SHA-256 of the lists, of the rules and of the filte
 program. Anything that does not match is made again as before, so a damaged file still cannot leave the user
 without protection. A test damages each file, by one byte, by half, then entirely.
 
-## 62. The old folder of the engine is moved, then deleted while the engine starts
+The lists are only read as text when something changed, and a file of the blocker is only written when its bytes are not the ones
+wanted: an antivirus looks again at each file that is written.
 
-After a power cut, a start first deleted what the last session left, and the engine waited. The folder now only changes its
-name, and the engine starts in a new one. What is moved is found again by its name: the end of the program waits until it is
-deleted, and so does the next start if this one is cut too. If it cannot be deleted, Brume says so and stops, as before.
+## 62. The engine waits until the last session is erased
+
+After a sudden stop, the old folder of the engine was moved, then deleted while the engine started in a new one. A second stop
+in these seconds left two sessions on the disk. The engine now waits: the folder still changes its name first, so that a stop
+in the middle is found again by the next start, but nothing opens before it is gone. After a normal end there is nothing to
+delete, and nothing to wait for. If it cannot be deleted, Brume says so and stops, as before.
 
 ## 63. The interface is one document
 
@@ -1082,3 +1112,170 @@ owes its strength to one thing: matter that moves, and a figure made of it. The 
   before the brush writes, it starts again around the new middle.
 - The first time, the graphics card needs about half a second to prepare. The page is there meanwhile and answers: a key or a click
   at that moment also ends the opening.
+
+## 78. Brume proposes to stay signed in when the user signs in
+
+Brume forgets every site when it closes, and the switch to keep one is in the panel of the site: a new user finds it after the
+second time that they typed their password. A card now asks when a form with a password is sent, for the site of the address
+bar. A refusal counts until Brume closes. Nothing is asked for a veiled site, for the bubble, for a site that is kept, or when
+every site is. Reading that a password field is not empty is all it takes: what is in it stays in the page.
+
+## 79. The pages of a tab are listed with a right click on its buttons
+
+The two buttons show the twelve nearest pages, those of the engine and those that Brume kept when it closed the view to save
+memory. The addresses are only read when the user asks for the list. The buttons on the side of the mouse were handled by the
+engine alone, which knows nothing of a view that was closed: after a sleep they did nothing. The extension now tells Brume,
+which does the same as with its own buttons, unless the page took the press for itself.
+
+A link dropped on the tabs is a link of the page that is shown, not an address typed by the user: a page can write what it
+gives to the mouse. It opens in front, only for `http` and `https`, and leaves a bubble no more than its other links do.
+
+## 80. The Simple style is made of glass
+
+The user drew ten pictures of it: bars in capsules over a pale sky, sheets of tinted glass, and a page with round corners.
+
+- Nothing is blurred while the window is used. Behind the bars there is one still picture: the hills of the new tab, which were
+  blurred once and only take the colour of the user (`art/mist-day.webp`). It is painted around the page and never behind it,
+  because the page is a window of its own, seen through the interface when a menu is open.
+- That is also why a menu cannot blur the page. Its sheet is full: at 94 %, a large black title could still be read through it. A test
+  computes that what is written on it keeps a contrast of 4.5, in the light and in the dark, at both ends of the setting.
+- « Glass », in the page about the look, goes from clear to tinted, and starts tinted. It is for the bars and the column only.
+- The mist of the new tab is alive: a near veil and a far one blow at two speeds, rise and fade, thirty times per second. The first
+  version moved so little that the user did not see it. The same mist lies under the bars, the column and the page: two pictures side
+  by side showed a cut where they met. Each veil is painted once and begins again without a seam (`art/mist-near.webp` and
+  `art/mist-far.webp`, made by a program from noise). It costs 7 to 9 % of one core and 0.3 % of the graphics card of this PC, so it
+  stops after a minute without a gesture, in another window, when Windows wants no movement or saves the battery. The Pixel style
+  keeps a still picture.
+- By night no dark line goes around the glass or the page: a thin black stroke is what was seen, not a shadow.
+- The same shapes are full when Windows shows no transparency, has a contrast theme or saves the battery.
+- The corners of the page are plain arcs, cut by the window itself with the size that the interface draws.
+- The fast bars, drawn in Rust, take the new colours and keep their former shapes.
+
+## 81. Closing never loses a text without a question
+
+When the window closes, Brume asks the pages where the user wrote something whether it is still there, and the user whether
+to leave it. Only its place is known, never the text.
+
+The page on the screen is asked too, even when nothing is known to be written there: on a busy computer, the window could
+close before this word came, and the text was lost without a question. It happened in 3 trials out of 39 with 12 busy cores.
+Without an answer, such a page gets 2 more seconds, then counts as empty: a menu, a message or a script can keep it silent, and
+a question without a reason would teach the user to ignore them all.
+
+Many editors refuse the change that the engine would make, and write the text themselves: the field is then looked at when
+the window closes. A text pasted outside of any field, and kept by the page, counts until the page is left.
+
+What can still be lost without a question: a text in a page that stays silent for 2.7 s before it could say that something
+was typed, the one typed during the second when the lists are replaced, the one that a page reads key by key without any
+field, the one written in the settings of an extension, and all of them when Windows itself is shut down.
+
+A page that does not answer in 700 ms may hold a text: Brume asks. The scripts of the extension that watch the pages are cut
+when it starts again with new lists, which happens a few seconds after the very first start and once a day. It now joins the
+pages that are already open, which are then never closed to save memory. What was written there before counts as a text.
+
+## 82. The bar of the bookmarks shows the list as it is
+
+The bar has no list of its own: it shows the bookmarks that are in no folder, and each folder as a menu, in the order of
+the list. It is hidden for everybody at the start, and somebody who had Brume before sees no change. On a new tab, the
+tiles leave when the bar holds the same.
+
+What the mouse moves there is known by a number that Brume drew itself. A page can imitate the rest of what a drag
+holds, so a page only adds a link of the Web, at the place where it is dropped.
+
+The first import that brings the bar of another browser proposes to show it, once, on its last page.
+
+The fast bars do not draw this bar, and its settings are hidden while they are on.
+
+## 83. Only the person chooses the default browser
+
+The installer declares Brume to Windows for its account only, and the uninstaller removes all that it wrote. Windows lets
+no program choose for the person: a button opens its page. Brume proposes it once, the fourth day when it is opened, and
+only when an installer declared this copy. The settings count these four days, and nothing after them.
+
+Another program can give any text as an address. The installer writes `--link` before it, and what follows is one address
+whatever it holds: it can never become an option of the program.
+
+## 84. The banners about cookies are hidden, not answered
+
+EasyList has a list for them, on a server that Brume already asks for its other lists. Nothing answers in the place of
+the user: a site that needs the answer has not received one. On 2026-12-30, 43 large sites were opened with the list and
+without it, then a page inside 15 of them. None was worse with it. Several could be scrolled again, because the list also
+gives back a page that its banner had locked. The banners that a video waits for stay: Brume does not run the scripts of
+this list. The players behind a sign-in were not tried.
+
+It is on for a new user. Somebody who had Brume before this choice finds it off. The switch removes the file of the list,
+and the shield of the address brings the banners of one site back, with everything else that the blocker does.
+
+## 85. Easy reading draws words, not the page
+
+Readability, of Mozilla, finds the article: it runs on a copy of the page, in the process of the page, apart from its
+scripts. What comes out is a list of paragraphs, links and pictures, checked again in Rust, and the interface writes them
+as texts. No line of HTML crosses, so a page can put words there, and nothing else. A link that is not of the Web is only
+words.
+
+The pictures are the ones that the engine already holds. The hidden page of the blocker draws each one again: the interface
+never opens the file of a site. Asking the site again was tried first, and let out what a page had written in the address
+of a picture that it drew itself. A picture that does not come leaves no hole. On Linux, only the words come.
+
+The page stays behind, as it was. Any new address closes the reading, and nothing of it is kept. The fast bars do not draw
+the button; the key F8 works everywhere.
+
+Brume asks each page whether it has an article, and an engine can take a script of the browser for a click. Under Windows, what
+the user presses in Brume is now lost before any page is asked: a page could believe that it had been clicked, for five
+seconds. On Linux, WebKitGTK 2.50 tells the page that it was pressed once (`hasBeenActive`), but no window opens and
+`isActive` stays false: `tests/linux/popups.rs` watches both.
+
+## 86. Extensions come from a file, and Brume checks them itself
+
+WebView2 can load the folder of an extension, and nothing more: no store, no card of permissions, no update. The user gives a file,
+`.crx` or `.zip`. The signature of a `.crx` proves that the file goes with the key that it holds, not who made it. No store answers for it: the card says
+so. Another file never takes the place of an extension that is there: it has to be removed first.
+
+Brume can also read the file from the store of Chrome or Edge, with the link that the user gives, and look for newer versions. The
+terms of the Chrome store are for Google Chrome, and refuse automated requests. This code is left out of the programs that are given to
+people: it needs the option `extension-stores` when Brume is compiled. It then wants two signatures, the one of the author, whose key gives the
+identifier of the link, and the one of the store.
+
+The card tells in plain words what the extension can do, from the strongest right to the weakest. An update that asks for
+more waits for an answer. With `debugger` or `proxy`, an extension could read everything or leave the Mullvad mode: it is refused. With
+`management`, `privacy`, `nativeMessaging` or `downloads`, it could turn off the blocker, start a program or save a file without any check.
+Refusing them turned away too many honest extensions. The engine never hears of these permissions: they are taken out of the manifest, the
+shim answers no in their place, and the card says what will not work. A file to save goes through a page, and so through the checks of Brume.
+
+An extension that waits for its button (`activeTab`) gets every page, because the engine has no button that could give it one. This is more
+than it asked for, and its card says it before the user accepts.
+
+The engine shows every view of the profile to an extension as a tab, the hidden page of the blocker too. So this page opens nothing
+but itself, and Brume makes it again when an extension destroys it. An extension that insists is turned off. The interface has
+another profile, which no extension can reach. While the blocker is being made again, an address chosen by the user waits for it, in a
+new tab as in one that is open. A link pressed in a page does not wait: for a part of a second, a tracker can answer there.
+
+A small file is added to each extension, `brume-shim.js`, for the calls that WebView2 does not answer. The settings of the extensions
+stay when Brume erases the data of the sites, and an extension can have written an address there: the card says it.
+
+The engine guarantees 30,000 rules to each extension, and shares 300,000 more. The blocker used 24,838 on 2026-12-30. Above 30,000,
+the extensions of the user could take its room: the number has to be read again when the lists change.
+
+On Linux, the engine only knows another kind of extensions: Brume runs them itself, as a trial, and their page says so. What was tried is in [extensions.md](extensions.md).
+
+## 87. The refusal of tracking is a signal, and says so
+
+Global Privacy Control is one header and one value in the page. It stops nothing: the blocker does. It is on for a new user, and
+off for somebody who had Brume before, like the banners. The page can read it before its own scripts. It is not on Linux,
+where Brume cannot add a header to every request of a page.
+
+## 88. A picture of the page stays in the window until the user chooses
+
+The engine gives the picture: what is on the screen or the whole page. It stays in memory, in the process of Brume. It is written only with
+"Save", in the folder of the downloads, and copied only with "Copy". Any other end forgets it. A page higher than
+16,384 points is cut there under Windows, and the card says it: the engine draws nothing after that.
+
+## 89. The settings start with what nearly everybody looks for
+
+Thirteen pages with short names, as « Hold » or « Isolate », had to be learned. There are now ten lines at most on the first page, and
+eight pages behind it. A name says what the setting does, one sentence says what it changes, and the rest is behind "Learn more".
+
+- A setting has one place. The first page shows some of them again, with the same line, so both always agree.
+- A yes or no is a switch, two or three choices are side by side, and more are a list. What is chosen is blue everywhere.
+- The search knows the words that people use, as "ads", "dark" or "password" (`ui/texts/settings-words.js`), says in which page the
+  setting is, and goes to its line. The former names of the pages still lead to the right one.
+- The Simple style shows the pages in a column, and the Pixel style as cards. The order and the words are the same.

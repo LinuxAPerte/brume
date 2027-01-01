@@ -1,6 +1,6 @@
 // New tab page: search and bookmarks.
 
-import { coast, emblem } from "./art.js";
+import { emblem, livingCoast } from "./art.js";
 import { send, state } from "./bridge.js";
 import { h } from "./dom.js";
 import { t } from "./i18n.js";
@@ -102,18 +102,26 @@ function backdropImage() {
   return h("img", { class: "new-tab-image", src: `new-tab/${backdrop}`, alt: "", key: `image-${backdrop}` });
 }
 
+/** The bar of the bookmarks holds the same, above the page. */
+export function showsBar() {
+  const { bookmarksBar } = state.settings;
+  const isHere = bookmarksBar === "always" || (bookmarksBar === "new-tab" && state.page?.kind === "new-tab");
+  return isHere && !state.window.fullscreen;
+}
+
 export function newTabPage() {
+  const isInBar = showsBar() && state.bookmarks.length > 0;
   return h(
     "div",
     { class: "new-tab-page", key: "new-tab-page" },
-    backdropImage() ?? coast(),
+    backdropImage() ?? livingCoast(),
     h(
       "div",
       { class: "new-tab-content" },
       h("h1", { class: "new-tab-logo", key: "logo" }, h("img", { src: "art/logo.png", alt: "" }), h("span", {}, "Brume")),
       searchField(),
-      favourites(),
-      keptGroups(),
+      !isInBar && favourites(),
+      !showsBar() && keptGroups(),
     ),
   );
 }

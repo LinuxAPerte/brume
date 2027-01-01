@@ -8,6 +8,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::VK_A;
 use crate::{
     harness::{Browser, profile::Profile, wait_until},
     server::{Answer, Site},
+    settings_pages::in_each_style,
 };
 
 const PAGE: Answer = Answer::Page("<title>Lamp</title><p>lamp</p>");
@@ -361,7 +362,7 @@ fn what_opens_under_the_mouse_leaves_the_keyboard_to_the_page() {
         interface.until(&format!("document.querySelector('{card}')"));
         browser.run("palette");
         interface.until("document.hasFocus() && document.activeElement.closest('.palette')");
-        browser.close();
+        browser.close_with_a_text();
     }
 }
 
@@ -379,4 +380,83 @@ fn the_new_tab_shows_the_image_of_the_user() {
         .until("document.querySelector('.coast') && !document.querySelector('.new-tab-image')");
     assert!(!profile.data().join("new-tab").exists());
     browser.close();
+}
+
+/// Behind a card in the middle, the page goes dark. The tabs and the bar stay clear.
+#[test]
+fn a_card_in_the_middle_darkens_the_page_and_nothing_else() {
+    const DARK: &str = "(() => { const dim = document.querySelector('.backdrop.is-dim');
+        const { left, top } = dim.getBoundingClientRect();
+        const dark = getComputedStyle(dim, '::before');
+        const [x, y, width, height] = [dark.left, dark.top, dark.width, dark.height].map(parseFloat);
+        return [left + x, top + y, width, height].map(Math.round); })()";
+    const PAGE_PLACE: &str = "(() => { const { left, top, width, height } = document.querySelector('#content').getBoundingClientRect();
+        return [left, top, width, height].map(Math.round); })()";
+    let site = Site::start(&[(
+        "/a",
+        Answer::Page(
+            "<title>Lamp</title><button onclick=\"setTimeout(() => prompt('Name?'))\">ask</button>",
+        ),
+    )]);
+    for settings in in_each_style(json!({})) {
+        let profile = Profile::new("", settings);
+        let browser = profile.start();
+        let page = browser.open(&site.url("/a"));
+        let interface = browser.interface();
+        let leave = || {
+            interface.eval("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 0");
+        };
+        browser.run("palette");
+        interface.until("document.querySelector('.palette')");
+        assert_eq!(interface.eval(DARK), interface.eval(PAGE_PLACE));
+        leave();
+        interface.until("!document.querySelector('.palette')");
+        // A panel that comes from a button darkens nothing.
+        interface.click("#site-button");
+        interface.until("document.querySelector('.site-panel')");
+        assert!(
+            interface
+                .eval("document.querySelector('.is-dim')")
+                .is_null()
+        );
+        leave();
+        interface.until("!document.querySelector('.site-panel')");
+        // The question of a page only holds the page, and has the same dark one behind it.
+        page.click("button");
+        interface.until("document.querySelector('.prompt')");
+        assert_eq!(interface.eval(DARK), interface.eval(PAGE_PLACE));
+        interface.click(".prompt .form-actions .button");
+        browser.until("!S.question");
+        browser.close();
+    }
+}
+
+/// Side by side, the chosen one has the colour of the main button, and its mark fills its place.
+#[test]
+fn the_chosen_one_of_two_choices_has_the_colour_of_the_main_button() {
+    const CHOSEN: &str = "(() => { const label = document.querySelector('.capture-card .choice .is-chosen');
+        const mark = getComputedStyle(label.parentElement, '::before');
+        return [mark.backgroundColor, getComputedStyle(label).color, Math.abs(parseFloat(mark.width) - label.offsetWidth) < 1,
+            mark.borderTopLeftRadius === getComputedStyle(label.parentElement).borderTopLeftRadius]; })()";
+    const MAIN: &str = "(() => { const { backgroundColor, color } = getComputedStyle(document.querySelector('.capture-card .is-primary'));
+        return [backgroundColor, color, true, true]; })()";
+    let site = site();
+    for settings in in_each_style(json!({})) {
+        let profile = Profile::new("", settings);
+        let browser = profile.start();
+        browser.open(&site.url("/a"));
+        browser.run("capture");
+        let interface = browser.interface();
+        interface.until("document.querySelector('.capture-card .is-primary:not(:disabled)')");
+        for one in ["first", "last"] {
+            interface.click(&format!(".capture-card .choice label:{one}-child"));
+            interface.until(&format!(
+                "document.querySelector('.capture-card .choice label:{one}-child.is-chosen')"
+            ));
+            interface.until(&format!(
+                "JSON.stringify({CHOSEN}) === JSON.stringify({MAIN})"
+            ));
+        }
+        browser.close();
+    }
 }

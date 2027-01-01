@@ -250,7 +250,9 @@ impl App {
         for address in instance::take_incoming() {
             if address.is_empty() {
                 self.new_tab();
-            } else if let Some(url) = super::address::resolve(&address) {
+            } else if let Some(url) =
+                super::address::resolve(&address, self.settings.search_address())
+            {
                 self.open_in_new_tab(&url, false);
             }
         }

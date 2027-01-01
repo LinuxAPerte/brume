@@ -4,7 +4,6 @@ use std::{cell::Cell, mem, rc::Rc, time::Instant};
 
 use super::{
     App,
-    blocking::{FILTER_TIMER, LINK_TIMER},
     crashes::Crashes,
     demo,
     fatal::Fatal,
@@ -27,7 +26,7 @@ use crate::{
 };
 
 /// Time left to the engine to stop by itself.
-const STOP_TIMER: usize = 1;
+pub(super) const STOP_TIMER: usize = 1;
 const STOP_TIMEOUT: u32 = 8000;
 /// The same when there is nothing to finish writing: no page was open, or everything is erased just
 /// after.
@@ -41,7 +40,7 @@ const PROXY_INTERVAL: u32 = 10_000;
 /// Background of the window before the interface is painted, in the light and in the dark. Must match `--mist` in
 /// `ui/css/theme.css` and in `ui/css/simple/theme.css`.
 const CELLS: [(u8, u8, u8); 2] = [(0xdc, 0xe4, 0xf7), (0x10, 0x15, 0x2e)];
-const SIMPLE: [(u8, u8, u8); 2] = [(0xf3, 0xf4, 0xf7), (0x1b, 0x1c, 0x20)];
+const SIMPLE: [(u8, u8, u8); 2] = [(0xe8, 0xed, 0xf7), (0x11, 0x14, 0x1d)];
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub(super) enum Phase {
@@ -143,24 +142,33 @@ impl App {
         }
     }
 
-    fn engine_started(&mut self, environment: platform::Result<Environment>) {
+    pub(super) fn engine_started(&mut self, environment: platform::Result<Environment>) {
         if !self.engine.is_awaited {
             // Too late: the browser is already leaving without the engine.
             return;
         }
+        #[cfg(not(windows))]
+        let Some(environment) = self.bring_cookies_back(environment) else {
+            return;
+        };
         self.engine.is_awaited = false;
         if self.engine.phase == Phase::Leaving {
             // The engine has no process before its first view.
             return self.go_on_without_engine();
         }
         match environment {
-            Ok(environment) => self.engine.environment = Some(environment),
+            Ok(environment) => {
+                self.listen_to_newer_engines(&environment);
+                self.engine.environment = Some(environment);
+            }
             Err(error) => {
                 return self.fail(Fatal::Engine(error.message()));
             }
         }
         mark("the engine answers");
         self.engine.phase = Phase::Running;
+        #[cfg(not(windows))]
+        self.load_extensions();
         if self.settings.mullvad {
             self.window.set_timer(PROXY_TIMER, PROXY_INTERVAL);
             self.check_proxy();
@@ -372,6 +380,7 @@ impl App {
     fn drop_views(&mut self) {
         self.downloads.clear();
         self.blocker.stop();
+        self.extensions.forget();
         self.forget_requests();
         self.interface = None;
         if let Some(native) = &mut self.native {
@@ -453,42 +462,17 @@ impl App {
         }
     }
 
-    pub(super) fn timer(&mut self, id: usize) {
-        match id {
-            STOP_TIMER => {
-                mark("the engine did not stop in time");
-                self.window.stop_timer(STOP_TIMER);
-                self.engine.end_process();
-                if self.engine.phase == Phase::Leaving && self.engine.is_awaited {
-                    // The engine never answered.
-                    self.engine.environment = None;
-                    return self.go_on_without_engine();
-                }
-                // Those that are not there yet will not come.
-                self.engine.creations = Rc::default();
-                self.engine_exited();
-            }
-            PROXY_TIMER => self.check_proxy(),
-            super::file_checks::HELD_TIMER => self.look_for_held_files(),
-            super::helper::HELPER_TIMER => self.close_helper(),
-            super::handover::HANDOVER_TIMER => self.end_handover(),
-            super::sealing::LOOK_TIMER => self.end_looks(),
-            super::exit::GOODBYE_TIMER => self.wait_for_goodbyes(),
-            FILTER_TIMER => {
-                self.update_filters_if_due();
-                self.look_for_version_if_due();
-            }
-            LINK_TIMER => {
-                self.window.stop_timer(LINK_TIMER);
-                self.blocker.look_again();
-            }
-            super::sleeping::SLEEP_TIMER => self.let_tabs_sleep(),
-            super::early::EARLY_TIMER => self.forget_early_views(),
-            super::early::LATE_TIMER => self.explain_wait(),
-            super::veil::VEIL_TIMER => self.lift_veil(),
-            super::graphics::COVER_TIMER => self.uncover(),
-            super::picture::RETURN_TIMER => self.show_drawn_page(),
-            _ => self.tab_timer(id),
+    pub(super) fn engine_is_late(&mut self) {
+        mark("the engine did not stop in time");
+        self.window.stop_timer(STOP_TIMER);
+        self.engine.end_process();
+        if self.engine.phase == Phase::Leaving && self.engine.is_awaited {
+            // The engine never answered.
+            self.engine.environment = None;
+            return self.go_on_without_engine();
         }
+        // Those that are not there yet will not come.
+        self.engine.creations = Rc::default();
+        self.engine_exited();
     }
 }

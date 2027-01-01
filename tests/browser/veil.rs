@@ -84,7 +84,8 @@ fn the_veil_also_hides_the_lists_of_the_pages() {
     wait_for_capture(&browser, true);
     page.until(&format!("{look} !== 'base-select'"));
     assert_eq!(windows_of_the_list(&browser, &page), 1);
-    browser.close();
+    // A line was chosen in a form.
+    browser.close_with_a_text();
 }
 
 #[test]

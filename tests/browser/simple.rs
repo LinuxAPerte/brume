@@ -2,6 +2,8 @@
 //! `BRUME_PICTURES_SETTINGS` has the settings to change, in JSON, and `BRUME_PICTURES_SCALE` the scale of Windows.
 
 mod bars;
+mod glass;
+mod reading;
 mod tags;
 
 use std::{env, fmt::Write, fs, path::Path, thread, time::Duration};
@@ -13,6 +15,7 @@ use crate::{
     https::untrusted,
     proxy::Proxy,
     server::{Answer::*, Site},
+    settings_pages::{PAGES, show},
 };
 
 /// Address, icon, title and two colours of each page of the pictures.
@@ -384,34 +387,15 @@ fn the_settings_as_they_are() {
             interface.click(".toast .icon-button");
             interface.until("document.querySelector('.home-card')");
             scene.save(&format!("{theme}-settings"));
-            for (index, page) in [
-                "look",
-                "tabs",
-                "privacy",
-                "sites",
-                "passwords",
-                "downloads",
-                "memory",
-                "mullvad",
-                "bookmarks",
-                "moving",
-                "system",
-                "about",
-            ]
-            .iter()
-            .enumerate()
-            {
-                interface.eval(&format!(
-                    "document.querySelectorAll('.home-card')[{index}].click()"
-                ));
-                interface.until(&format!("document.querySelector('.is-{page}')"));
-                if theme == "light" && *page == "look" {
+            for page in PAGES {
+                show(&interface, page);
+                if theme == "light" && page == "look" {
                     scene.browser.set("sidebarCollapsed", json!(true));
                     scene.save("light-settings-look-narrow");
                     scene.browser.set("sidebarCollapsed", json!(false));
                 }
                 scene.save(&format!("{theme}-settings-{page}"));
-                if *page == "tabs" {
+                if page == "tabs" {
                     scene.browser.set("accent", json!("#e0357f"));
                     interface.eval("document.querySelector('.settings-page').scrollTop = 9999; 0");
                     scene.save(&format!("{theme}-settings-tabs-end"));
@@ -419,8 +403,6 @@ fn the_settings_as_they_are() {
                     scene.save(&format!("{theme}-settings-tabs-pink"));
                     scene.browser.set("accent", json!("#1f3df0"));
                 }
-                interface.eval("document.querySelector('.settings-head h1 button').click()");
-                interface.until("document.querySelector('.home-card')");
             }
         });
     }
@@ -457,8 +439,7 @@ fn the_messages_as_they_are() {
             scene.save(&format!("{theme}-message-error"));
             scene.browser.run("find");
             scene.browser.run("settings");
-            interface.until("document.querySelectorAll('.home-card').length === 12");
-            interface.eval("document.querySelectorAll('.home-card')[11].click()");
+            show(&interface, "about");
             scene.save(&format!("{theme}-message-about"));
         });
     }

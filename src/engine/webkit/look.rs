@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use gtk::{gio, glib};
-use serde_json::Value;
+use serde_json::{Value, json};
 use webkit::prelude::*;
 
 use super::{view::WORLD, views::Page};
@@ -56,8 +56,7 @@ pub fn watch(page: &Rc<Page>) {
     });
 }
 
-/// Gives `done` what the blocker answers. Nothing is said about a page that cannot be read: the browser
-/// then leaves it alone.
+/// Gives `done` what the blocker answers. A page that cannot be read is said to be unseen: the browser then leaves it alone.
 pub fn look(page: &Rc<Page>, turn: u32, done: impl FnOnce(Value) + 'static) {
     let seen = page.clone();
     page.web.evaluate_javascript(
@@ -68,7 +67,7 @@ pub fn look(page: &Rc<Page>, turn: u32, done: impl FnOnce(Value) + 'static) {
         move |answer: Result<_, glib::Error>| {
             let answer = answer.map(|answer| answer.to_str()).unwrap_or_default();
             let Ok(mut answer) = serde_json::from_str::<Value>(&answer) else {
-                return;
+                return done(json!({ "event": "unseen", "tab": seen.id, "turn": turn }));
             };
             let off = webkit::MediaCaptureState::None;
             let web = &seen.web;
@@ -76,6 +75,10 @@ pub fn look(page: &Rc<Page>, turn: u32, done: impl FnOnce(Value) + 'static) {
                 web.camera_capture_state() != off || web.microphone_capture_state() != off;
             let is_busy = seen.is_written.get() || web.is_playing_audio() || is_calling;
             answer["turn"] = turn.into();
+            if seen.is_written.get() {
+                // `look.js` does not see the frames.
+                answer["isTyped"] = true.into();
+            }
             done(describe(answer, seen.id, is_busy, seen.is_unique.get()));
         },
     );
@@ -102,8 +105,7 @@ mod tests {
     use crate::privacy::blocker::Message;
 
     /// An answer of `look.js`.
-    const ANSWER: &str =
-        r#"{"isBusy":false,"hasOpener":true,"x":0,"y":12.5,"isUnique":false,"storage":null}"#;
+    const ANSWER: &str = r#"{"isTyped":false,"isBusy":false,"hasOpener":true,"x":0,"y":12.5,"isUnique":false,"storage":null}"#;
 
     #[test]
     fn the_browser_understands_what_is_said_about_a_page() {

@@ -244,6 +244,9 @@ pub struct Settings {
     pub https_only: bool,
     #[serde(default = "is_on")]
     pub forget_sites: bool,
+    /// Something can stay for the next start.
+    #[serde(default = "is_on")]
+    pub can_keep: bool,
     /// The card of the tab where the mouse rests.
     #[serde(default = "is_on")]
     pub hover_preview: bool,
@@ -252,6 +255,7 @@ pub struct Settings {
     pub proxy_port: u16,
     pub system: String,
     pub style: String,
+    pub search_name: String,
     /// The colours of the simple style that come from the one of the user: in the light, then in the dark.
     pub shades: Option<[Shades; 2]>,
     /// In the column of the simple style.

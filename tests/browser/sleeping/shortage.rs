@@ -102,7 +102,7 @@ fn the_heaviest_tab_goes_first_and_a_text_stays() {
     select(&browser, "One");
     browser.loaded(&pages.url("/One"));
     assert_eq!(pages.count("/One"), 2);
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]

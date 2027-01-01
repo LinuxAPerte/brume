@@ -164,7 +164,7 @@ fn a_page_that_is_used_stays_awake() {
     for title in ["Form", "Sound", "Video", "answered"] {
         assert_eq!(browser.get(&step(title)), "awake", "{title}");
     }
-    browser.close();
+    browser.close_with_a_text();
 }
 
 #[test]
@@ -302,5 +302,47 @@ fn a_tab_that_sleeps_forgets_and_holds_again() {
     view.eval("post('/again', field.value).then(() => 0)");
     assert_eq!(sealed::stopped(&browser), json!(["localhost", "email"]));
     assert_eq!(sealed::received(&other), [""; 0]);
-    browser.close();
+    browser.close_with_a_text();
+}
+
+/// The same when the answer to a question of Brume brings the click: it reads the fields before a request leaves.
+#[test]
+fn a_hidden_page_is_not_clicked_by_an_answer_either() {
+    let other = Site::start(&[]);
+    let sender = format!(
+        "<title>Sender</title><p>Text</p><input id=field oninput=\"
+         fetch('{}?' + field.value, {{ mode: 'no-cors' }}).catch(() => 0)\">",
+        other.url_of("localhost", "/taken")
+    );
+    let front = Site::start(&[("/sender", Page(sender.leak()))]);
+    let site = site();
+    let profile = Profile::new("", json!({ "memorySaver": "economical" }));
+    let browser = profile.start_with(&DELAYS);
+    let hidden = browser.open(&site.url("/video"));
+    let front = browser.open_tab(&front.url("/sender"));
+    front.click("#field");
+    for _ in 0..24 {
+        front.type_text("a");
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+    assert_eq!(other.count("/taken"), 0);
+    let clicked = hidden.eval("navigator.userActivation.hasBeenActive");
+    assert_eq!(clicked, false);
+}
+
+/// A hidden page that is asked whether it can sleep does not receive what the user does in another one.
+#[test]
+fn a_hidden_page_is_not_clicked_while_the_user_types_elsewhere() {
+    let site = site();
+    let profile = Profile::new("", json!({ "memorySaver": "economical" }));
+    let browser = profile.start_with(&DELAYS);
+    let hidden = browser.open(&site.url("/video"));
+    let front = browser.open_tab(&site.url("/form"));
+    front.click("#field");
+    for _ in 0..20 {
+        front.type_text("a");
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+    let clicked = hidden.eval("navigator.userActivation.hasBeenActive");
+    assert_eq!(clicked, false);
 }

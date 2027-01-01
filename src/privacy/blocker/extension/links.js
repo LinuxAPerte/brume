@@ -58,3 +58,17 @@ if (window === top && origin !== "null") {
     );
   }
 }
+
+/** The buttons on the side of the mouse. Alone, the engine does not know the pages of a view that was closed. */
+addEventListener("mouseup", (event) => {
+  const step = { 3: -1, 4: 1 }[event.button];
+  if (!step || !event.isTrusted || event.defaultPrevented) return;
+  let heard;
+  try {
+    heard = chrome.runtime.sendMessage({ event: "side", isBack: step < 0 });
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  heard.catch(() => history.go(step));
+});

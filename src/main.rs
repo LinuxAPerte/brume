@@ -4,6 +4,9 @@
 mod app;
 mod clock;
 mod engine;
+// On Linux, only a trial reads the files of the extensions.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod extensions;
 mod import;
 #[cfg(test)]
 mod measures;
@@ -76,6 +79,7 @@ fn main() {
 /// The options of this start, without the address that it opened.
 fn options_without(opened: Option<String>) -> impl Iterator<Item = String> {
     let arguments = std::env::args().skip(1);
+    let arguments = arguments.take_while(|argument| argument != "--link");
     arguments.filter(move |argument| Some(argument) != opened.as_ref())
 }
 
@@ -115,6 +119,12 @@ fn parse(arguments: impl Iterator<Item = String>) -> Result<StartOptions, String
                 let path = std::path::absolute(value()?).map_err(|error| error.to_string())?;
                 options.browsers_dir = Some(path);
             }
+            "--default-browser" => {
+                let path = std::path::absolute(value()?).map_err(|error| error.to_string())?;
+                options.default_browser = Some(path);
+            }
+            // Written by the installer for the links of the other programs. Nothing after it is an option.
+            "--link" => options.address = Some(arguments.by_ref().collect::<Vec<_>>().join(" ")),
             "--engine-options" => options.engine_options = Some(value()?),
             "--timeline" => {
                 let path = std::path::absolute(value()?).map_err(|error| error.to_string())?;
@@ -191,6 +201,13 @@ mod tests {
         assert_eq!(
             (options.scale, options.address.as_deref()),
             (Some(1.5), Some("example.com"))
+        );
+        // What another program gives is never an option.
+        let options = parsed(&["--link", "https://a.test/", "--data-dir", "C:\\x"]).unwrap();
+        assert_eq!(options.data_dir, None);
+        assert_eq!(
+            options.address.as_deref(),
+            Some("https://a.test/ --data-dir C:\\x")
         );
         let delays = parsed(&["--sleep-after", "5,30"]).unwrap().sleep_delays;
         assert_eq!(delays.map(|delays| delays.closed.as_secs()), Some(30));

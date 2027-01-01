@@ -37,6 +37,8 @@ pub enum Stop {
     Unavailable,
     /// The address belongs to another application.
     Outside,
+    /// The list of fake sites names this page.
+    Phishing,
 }
 
 type Work = Box<dyn FnOnce(&mut App) + Send>;

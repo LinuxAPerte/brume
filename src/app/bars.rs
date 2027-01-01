@@ -419,20 +419,16 @@ impl App {
             return;
         };
         let bars = native.bars.clone();
-        self.deliver(
-            &mut native.outbox,
-            parts,
-            &["bookmarks", "vault", "import"],
-            &|part, value| {
-                let mut value = value.clone();
-                if part == "tabs" {
-                    add_clock(&mut value["closedToday"]);
-                }
-                // The state is ours: a part that cannot be read is a programming error.
-                let read = bars.interface.borrow_mut().receive(part, value);
-                debug_assert!(read.is_ok(), "{part}: {read:?}");
-            },
-        );
+        let long = ["bookmarks", "vault", "import"];
+        for changed in self.changes(&mut native.outbox, parts, &long) {
+            let (part, mut value) = (changed.part, changed.value.into_owned());
+            if part == "tabs" {
+                add_clock(&mut value["closedToday"]);
+            }
+            // The state is ours: a part that cannot be read is a programming error.
+            let read = bars.interface.borrow_mut().receive(part, value);
+            debug_assert!(read.is_ok(), "{part}: {read:?}");
+        }
         let missing = bars.interface.borrow().missing_icons();
         for (tab, version) in missing {
             if let Some(file) = self.icons.of_tab(tab) {

@@ -9,6 +9,7 @@ let sent = [];
 const place = { right: 0, bottom: 0 };
 const button = { getBoundingClientRect: () => place, closest: () => button };
 globalThis.window = globalThis;
+globalThis.innerHeight = 800;
 globalThis.chrome = {
   webview: { postMessage: (message) => sent.push(message), addEventListener() {} },
 };
@@ -97,7 +98,7 @@ function line(node) {
 }
 
 const answers = JSON.parse(readFileSync(0, "utf8")).map(({ state: parts, menu }) => {
-  Object.assign(state, parts);
+  Object.assign(state, { page: { site: "sea.test" } }, parts);
   view.panel = menu;
   const shown = {
     main: menus.mainMenu,

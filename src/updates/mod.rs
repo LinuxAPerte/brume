@@ -24,12 +24,12 @@ use self::{
     manifest::{MANIFEST, Manifest, SIGNATURE},
     receiving::Receiving,
     release::Release,
-    request::{News, Request, Wanted},
+    request::{Request, Wanted},
 };
 use crate::clock;
 
 pub use release::is_from_github;
-pub use request::{Fetch, Fetched};
+pub use request::{Fetch, Fetched, News};
 
 /// What signs the versions given to people. `scripts/release/nouvelle-cle.ps1` made it.
 #[cfg(not(feature = "update-tests"))]
@@ -106,6 +106,8 @@ pub struct Updates {
     pub is_postponed: bool,
     /// Brume opens again once the new version is there.
     pub restarts: bool,
+    /// Windows has a newer engine than the one that runs.
+    pub engine_waits: bool,
 }
 
 /// The version of this program.
@@ -135,6 +137,7 @@ impl Updates {
             can_install: false,
             is_postponed: false,
             restarts: false,
+            engine_waits: false,
         }
     }
 

@@ -76,6 +76,7 @@ globalThis.look = () => {
   const isPlaying = (one) => one.paused === false && !one.ended || one.srcObject;
   return {
     isBusy: shown.some(isPlaying) || globalThis.hasTyped() || globalThis.isUndecided(),
+    isTyped: globalThis.hasTyped(),
     draws: shown.map(isLost).includes(true),
     quiet: Math.min(performance.now() - lastUse, Number.MAX_SAFE_INTEGER),
     hasOpener: window.opener !== null,
@@ -83,6 +84,7 @@ globalThis.look = () => {
     y: window.scrollY,
     // Without the network, no page can come back.
     isUnique:
+      globalThis.isLate ||
       !navigator.onLine ||
       isMovedInside ||
       isAsking ||

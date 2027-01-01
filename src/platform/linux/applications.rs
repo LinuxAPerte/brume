@@ -48,6 +48,40 @@ pub fn open(address: &str) -> bool {
     })
 }
 
+/// The entry of the menu that the installer writes, and what it opens.
+const ENTRY: &str = "brume.desktop";
+const KINDS: [&str; 4] = [
+    "x-scheme-handler/https",
+    "x-scheme-handler/http",
+    "text/html",
+    "application/xhtml+xml",
+];
+
+fn is_brume(application: &gio::AppInfo) -> bool {
+    application.id().is_some_and(|id| id == ENTRY)
+}
+
+fn brume() -> Option<gio::AppInfo> {
+    let known = gio::AppInfo::all_for_type(KINDS[0]);
+    known.into_iter().find(is_brume)
+}
+
+/// Tells whether the links of the other programs open in Brume. `None` when the desktop does not know it.
+pub fn is_default_browser() -> Option<bool> {
+    brume()?;
+    let chosen = gio::AppInfo::default_for_type(KINDS[0], false);
+    Some(chosen.is_some_and(|application| is_brume(&application)))
+}
+
+/// The person asked for it: each desktop has its own page for this choice, and some have none.
+pub fn choose_browser() -> bool {
+    brume().is_some_and(|brume| {
+        KINDS
+            .iter()
+            .all(|kind| brume.set_as_default_for_type(kind).is_ok())
+    })
+}
+
 fn application(address: &str) -> Option<gio::AppInfo> {
     gio::AppInfo::default_for_uri_scheme(scheme_of(address)?)
 }

@@ -113,7 +113,8 @@ Out of scope for v0.1: extensions, synchronisation, password manager, mobile, Li
 - No abstraction made in advance, no dead code, no dependency for three lines.
 - No `unwrap()` or `expect()` on an error a user can meet.
 - `unsafe` is forbidden unless justified and isolated.
-- `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test` pass before each commit.
+- `cargo fmt --check`, `cargo clippy -- -D warnings` and the tests that concern the change pass before each commit. The whole series of tests
+  passes once, before a version is published.
 - Small commits in the Conventional Commits format. No secret, token or personal path.
 - Code, commits and technical documents are in English. The README also has a French version.
 

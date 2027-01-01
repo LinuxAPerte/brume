@@ -5,7 +5,7 @@ use std::{io, path::PathBuf, thread};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{App, kept_groups};
+use super::{App, kept_groups, lifecycle::Phase, session};
 use crate::{
     engine::fill::{Filling, Outcome},
     import::journal::Journal,
@@ -64,8 +64,18 @@ impl App {
     pub(super) fn load_private_data(&self) {
         let paths = self.paths.private.clone();
         let groups = (self.settings.keep_groups).then(|| self.paths.groups.clone());
+        let open_tabs = self.paths.session.clone();
+        let reopens = self.settings.reopen_tabs;
+        let is_read = reopens || self.settings.offer_reopen;
         let remote = self.queue.remote();
+        #[cfg(not(windows))]
+        let safe_remote = self.queue.remote();
         thread::spawn(move || {
+            let former = if is_read {
+                session::read(&open_tabs)
+            } else {
+                Default::default()
+            };
             let load = || -> io::Result<Private> {
                 Ok(Private {
                     vault: Vault::load(paths.vault)?,
@@ -79,9 +89,24 @@ impl App {
                 app.private_failed = loaded.is_err();
                 app.private = loaded.ok();
                 app.kept_groups = groups.ok();
+                if app.engine.phase != Phase::Leaving {
+                    // After a sudden stop, one of these pages may be the reason: the user chooses.
+                    let is_offered = !(reopens && former.is_whole);
+                    let offered = is_offered.then(|| former.addresses.clone());
+                    app.session = Some(session::Session::new(
+                        open_tabs,
+                        offered.unwrap_or_default(),
+                    ));
+                    if !is_offered {
+                        app.find_the_tabs_again(former);
+                    }
+                }
                 app.vault_changed();
                 app.importing.changed();
+                app.count_the_day();
             });
+            #[cfg(not(windows))]
+            Self::look_for_safe_place(&safe_remote);
         });
     }
 

@@ -14,10 +14,7 @@ use windows::{
             Dwm::{
                 DWMWA_USE_IMMERSIVE_DARK_MODE, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
             },
-            Gdi::{
-                GetMonitorInfoW, InvalidateRect, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL,
-                MONITORINFO, MonitorFromRect, MonitorFromWindow,
-            },
+            Gdi::InvalidateRect,
         },
         System::LibraryLoader::GetModuleHandleW,
         UI::{
@@ -37,8 +34,10 @@ use crate::platform::{
     window::{DragArea, Placement, WindowEvent},
 };
 
+mod closing;
 mod cover;
 mod host;
+mod placement;
 mod procedures;
 
 pub use cover::Cover;
@@ -137,40 +136,6 @@ impl Window {
             )?;
         }
         Ok(window)
-    }
-
-    fn place(&self, placement: Option<Placement>) {
-        let scale = self.scale();
-        // SAFETY: plain queries and moves on our own window.
-        unsafe {
-            if let Some(p) = placement {
-                let rect = RECT {
-                    left: p.x,
-                    top: p.y,
-                    right: p.x + p.width,
-                    bottom: p.y + p.height,
-                };
-                // The screen may have been unplugged since the last start.
-                if !MonitorFromRect(&rect, MONITOR_DEFAULTTONULL).is_invalid() {
-                    let _ = MoveWindow(self.hwnd, p.x, p.y, p.width, p.height, false);
-                    return;
-                }
-            }
-            let monitor = MonitorFromWindow(self.hwnd, MONITOR_DEFAULTTONEAREST);
-            let mut info = MONITORINFO {
-                cbSize: size_of::<MONITORINFO>() as u32,
-                ..Default::default()
-            };
-            if GetMonitorInfoW(monitor, &mut info).as_bool() {
-                let area = info.rcWork;
-                let (area_width, area_height) = (area.right - area.left, area.bottom - area.top);
-                let width = ((1280.0 * scale) as i32).min(area_width);
-                let height = ((840.0 * scale) as i32).min(area_height);
-                let x = area.left + (area_width - width) / 2;
-                let y = area.top + (area_height - height) / 2;
-                let _ = MoveWindow(self.hwnd, x, y, width, height, false);
-            }
-        }
     }
 
     pub(in crate::platform) fn hwnd(&self) -> HWND {
@@ -309,21 +274,17 @@ impl Window {
                 length: size_of::<WINDOWPLACEMENT>() as u32,
                 ..Default::default()
             };
-            let mut info = MONITORINFO {
-                cbSize: size_of::<MONITORINFO>() as u32,
-                ..Default::default()
+            let Some(screen) = self.screen() else {
+                return;
             };
-            let monitor = MonitorFromWindow(self.hwnd, MONITOR_DEFAULTTONEAREST);
-            if GetWindowPlacement(self.hwnd, &mut placement).is_err()
-                || !GetMonitorInfoW(monitor, &mut info).as_bool()
-            {
+            if GetWindowPlacement(self.hwnd, &mut placement).is_err() {
                 return;
             }
             let style = WINDOW_STYLE(GetWindowLongPtrW(self.hwnd, GWL_STYLE) as u32);
             self.before_fullscreen.set(Some((style, placement)));
             let plain = style & !(WS_OVERLAPPEDWINDOW | WS_MAXIMIZE);
             SetWindowLongPtrW(self.hwnd, GWL_STYLE, plain.0 as isize);
-            let area = info.rcMonitor;
+            let area = screen.rcMonitor;
             let _ = SetWindowPos(
                 self.hwnd,
                 Some(HWND_TOP),
@@ -340,34 +301,6 @@ impl Window {
         let saved = self.before_fullscreen.take();
         self.before_fullscreen.set(saved);
         saved.is_some()
-    }
-
-    /// Position to store for the next start: the normal one, even when maximized or full screen.
-    pub fn placement(&self) -> Option<Placement> {
-        let mut current = WINDOWPLACEMENT {
-            length: size_of::<WINDOWPLACEMENT>() as u32,
-            ..Default::default()
-        };
-        // SAFETY: plain query on our own window.
-        let mut maximized = unsafe {
-            GetWindowPlacement(self.hwnd, &mut current).ok()?;
-            self.is_maximized()
-                || (self.is_minimized() && current.flags.contains(WPF_RESTORETOMAXIMIZED))
-        };
-        let saved = self.before_fullscreen.take();
-        self.before_fullscreen.set(saved);
-        if let Some((style, placement)) = saved {
-            current = placement;
-            maximized = style.contains(WS_MAXIMIZE);
-        }
-        let normal = current.rcNormalPosition;
-        Some(Placement {
-            x: normal.left,
-            y: normal.top,
-            width: normal.right - normal.left,
-            height: normal.bottom - normal.top,
-            maximized,
-        })
     }
 
     pub fn set_title(&self, title: &str) {

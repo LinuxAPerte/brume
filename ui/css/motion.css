@@ -52,21 +52,20 @@
   }
 }
 
-.settings-content > *,
 .settings-body > *,
 .new-tab-content > :not(.search) {
   animation: rise var(--glide) backwards;
 }
 
-:is(.settings-content, .settings-body) > :nth-child(2) {
+.settings-body > :nth-child(2) {
   animation-delay: 15ms;
 }
 
-:is(.settings-content, .settings-body) > :nth-child(3) {
+.settings-body > :nth-child(3) {
   animation-delay: 30ms;
 }
 
-:is(.settings-content, .settings-body) > :nth-child(n + 4) {
+.settings-body > :nth-child(n + 4) {
   animation-delay: 45ms;
 }
 
@@ -92,49 +91,23 @@
     isolation: isolate;
   }
 
-  .choice::before,
-  .settings-index::before {
+  .choice::before {
     position: absolute;
     z-index: -1;
     inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
-    border-radius: var(--radius);
+    border-radius: inherit;
+    background: var(--lamp-fill);
     content: "";
     transition: inset var(--glide);
-  }
-
-  .choice::before {
-    background: var(--lamp-fill);
     position-anchor: --chosen;
   }
 
-  .choice label.is-chosen,
-  :root[data-style="simple"] .choice label.is-chosen {
+  .choice label.is-chosen {
     background: none;
     box-shadow: none;
     anchor-name: --chosen;
   }
 
-  :root[data-style="simple"] .choice::before {
-    border-radius: 7px;
-    background: light-dark(#ffffff, #5b5e68);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
-  }
-
-  .settings-index {
-    isolation: isolate;
-  }
-
-  .settings-index::before {
-    background: var(--raised);
-    box-shadow: inset calc(var(--cell) * 2) 0 0 var(--lamp-fill);
-    position-anchor: --section;
-  }
-
-  .settings-index button[aria-current="true"] {
-    background: none;
-    box-shadow: none;
-    anchor-name: --section;
-  }
 }
 
 .choice label {
@@ -162,13 +135,13 @@
 }
 
 /* A protection that is turned off goes grey. */
-:is(.guard, .home-quick) > :is(.icon, .guard-scene) {
+.guard > :is(.icon, .guard-scene) {
   transition:
     filter var(--glide),
     opacity var(--glide);
 }
 
-:is(.guard, .home-quick).is-off > :is(.icon, .guard-scene) {
+.guard.is-off > :is(.icon, .guard-scene) {
   filter: grayscale(1);
   opacity: 0.5;
 }
